@@ -60,7 +60,8 @@ produire :
   @Remark Propriété JSON "name" de Person.
 |;
 (defun person:name (x)
-  (jsc_get x "name"))
+  (jsc_get x "name")
+)
 ```
 
 Les commentaires suivent le format AutoLispExt et sont placés juste avant chaque

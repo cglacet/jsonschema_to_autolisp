@@ -17,7 +17,8 @@
   (or (null x)
       (and (listp x)
            (listp (car x))
-           (eq (type (caar x)) 'STR))))
+           (eq (type (caar x)) 'STR)))
+)
 
 ;|
   @Description Lit KEY dans un objet, en propageant les sentinelles.
@@ -31,7 +32,8 @@
     ((eq obj 'null) 'null)
     ((not (jsc_object_p obj)) 'missing)
     ((setq pair (assoc key obj)) (cdr pair))
-    (T 'missing)))
+    (T 'missing))
+)
 
 ;|
   @Description Lit INDEX dans un tableau, en propageant les sentinelles.
@@ -47,7 +49,8 @@
     ((not (eq (type index) 'INT)) 'missing)
     ((< index 0) 'missing)
     ((< index (length lst)) (nth index lst))
-    (T 'missing)))
+    (T 'missing))
+)
 
 ;|
   @Description Retourne T quand X est une chaîne.
@@ -55,7 +58,8 @@
   @Returns T ou nil.
 |;
 (defun jsc_string_p (x)
-  (eq (type x) 'STR))
+  (eq (type x) 'STR)
+)
 
 ;|
   @Description Retourne T quand X est un entier ou un réel.
@@ -63,7 +67,8 @@
   @Returns T ou nil.
 |;
 (defun jsc_number_p (x)
-  (or (eq (type x) 'INT) (eq (type x) 'REAL)))
+  (or (eq (type x) 'INT) (eq (type x) 'REAL))
+)
 
 ;|
   @Description Retourne T quand X est un entier.
@@ -71,7 +76,8 @@
   @Returns T ou nil.
 |;
 (defun jsc_integer_p (x)
-  (eq (type x) 'INT))
+  (eq (type x) 'INT)
+)
 
 ;|
   @Description Retourne T quand X est le symbole booléen true ou false.
@@ -79,7 +85,8 @@
   @Returns T ou nil.
 |;
 (defun jsc_boolean_p (x)
-  (or (eq x 'true) (eq x 'false)))
+  (or (eq x 'true) (eq x 'false))
+)
 
 ;|
   @Description Retourne T quand X est le symbole null.
@@ -87,7 +94,8 @@
   @Returns T ou nil.
 |;
 (defun jsc_null_p (x)
-  (eq x 'null))
+  (eq x 'null)
+)
 
 ;|
   @Description Retourne T quand X est la sentinelle 'missing.
@@ -95,4 +103,5 @@
   @Returns T ou nil.
 |;
 (defun jsc_missing_p (x)
-  (eq x 'missing))
+  (eq x 'missing)
+)

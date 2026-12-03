@@ -81,8 +81,13 @@ Si deux propriétés produisent le même symbole, le générateur ajoute un suff
 au lieu d'écraser silencieusement une fonction :
 
 ```lisp
-(defun person:address:city (x) ...)
-(defun person:address:city:2 (x) ...)
+(defun person:address:city (x)
+  ...
+)
+
+(defun person:address:city:2 (x)
+  ...
+)
 ```
 
 ## Limites actuelles

@@ -94,6 +94,12 @@ def test_docstring_standard(schema: dict[str, Any]) -> None:
     assert "|;\n(defun person:name (x)" in output
 
 
+def test_defun_closing_paren_is_on_its_own_line(schema: dict[str, Any]) -> None:
+    output = generate(schema)
+    assert '(defun person:name (x)\n  (jsc_get x "name")\n)\n' in output
+    assert "(defun jsc_string_p (x)\n  (eq (type x) 'STR)\n)\n" in output
+
+
 def test_boolean_return_documentation(schema: dict[str, Any]) -> None:
     output = generate(schema)
     assert "  @Returns 'true, 'false, 'null, or 'missing." in output

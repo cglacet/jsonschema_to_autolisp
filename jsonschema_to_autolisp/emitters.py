@@ -333,7 +333,7 @@ def _emit_accessor(
         remark=f"Propriété JSON {_lisp_string(field.key)} de {display}.",
     )
     body = f"({runtime_get} x {_lisp_string(field.key)})"
-    return f"{doc}\n(defun {function_name} (x)\n  {body})\n"
+    return f"{doc}\n(defun {function_name} (x)\n  {body}\n)\n"
 
 
 def _emit_type(

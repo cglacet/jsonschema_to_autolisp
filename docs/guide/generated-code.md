@@ -17,7 +17,8 @@ fonction est un simple lecteur, jamais un mutateur.
   @Remark Propriété JSON "name" de Person.
 |;
 (defun person:name (x)
-  (jsc_get x "name"))
+  (jsc_get x "name")
+)
 ```
 
 - `person:name` est le nom public de l'accesseur.

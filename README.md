@@ -61,7 +61,8 @@ Pour un schéma `Person` avec une propriété `name`, le générateur produit :
   @Remark Propriété JSON "name" de Person.
 |;
 (defun person:name (x)
-  (jsc_get x "name"))
+  (jsc_get x "name")
+)
 ```
 
 ## CLI
