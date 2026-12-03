@@ -60,7 +60,7 @@ produire :
   @Remark Propriété JSON "name" de Person.
 |;
 (defun person:name (x)
-  (jsc-get x "name"))
+  (jsc_get x "name"))
 ```
 
 Les commentaires suivent le format AutoLispExt et sont placés juste avant chaque
@@ -79,7 +79,7 @@ jsonschema_to_autolisp/
   model.py      # TypeDef et Field
   compiler.py   # validation, $ref, construction du graphe
   emitters.py   # graphe -> commentaires + defun
-  runtime.lsp   # helpers jsc-*
+  runtime.lsp   # helpers jsc_*
   __main__.py   # CLI Cyclopts + Rich
 ```
 
@@ -119,7 +119,7 @@ Règles :
 - découper camelCase/PascalCase, les acronymes et la ponctuation ;
 - retirer les accents ;
 - préfixer un nom qui commence par un chiffre ;
-- réserver les noms runtime `jsc-*` ;
+- réserver les noms runtime `jsc_*` ;
 - suffixer les collisions au lieu d'écraser silencieusement une fonction.
 
 ## CLI

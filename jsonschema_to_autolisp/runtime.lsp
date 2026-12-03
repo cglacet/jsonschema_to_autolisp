@@ -13,7 +13,7 @@
   @Returns T ou nil.
   @Remark Vérifie la première entrée pour garder un coût constant avant assoc.
 |;
-(defun jsc-object-p (x)
+(defun jsc_object_p (x)
   (or (null x)
       (and (listp x)
            (listp (car x))
@@ -25,11 +25,11 @@
   @Param key Clé chaîne.
   @Returns Valeur, 'null, ou 'missing.
 |;
-(defun jsc-get (obj key / pair)
+(defun jsc_get (obj key / pair)
   (cond
     ((eq obj 'missing) 'missing)
     ((eq obj 'null) 'null)
-    ((not (jsc-object-p obj)) 'missing)
+    ((not (jsc_object_p obj)) 'missing)
     ((setq pair (assoc key obj)) (cdr pair))
     (T 'missing)))
 
@@ -39,7 +39,7 @@
   @Param index Index entier.
   @Returns Valeur, 'null, ou 'missing.
 |;
-(defun jsc-at (lst index)
+(defun jsc_at (lst index)
   (cond
     ((eq lst 'missing) 'missing)
     ((eq lst 'null) 'null)
@@ -54,7 +54,7 @@
   @Param x Toute valeur.
   @Returns T ou nil.
 |;
-(defun jsc-string-p (x)
+(defun jsc_string_p (x)
   (eq (type x) 'STR))
 
 ;|
@@ -62,7 +62,7 @@
   @Param x Toute valeur.
   @Returns T ou nil.
 |;
-(defun jsc-number-p (x)
+(defun jsc_number_p (x)
   (or (eq (type x) 'INT) (eq (type x) 'REAL)))
 
 ;|
@@ -70,7 +70,7 @@
   @Param x Toute valeur.
   @Returns T ou nil.
 |;
-(defun jsc-integer-p (x)
+(defun jsc_integer_p (x)
   (eq (type x) 'INT))
 
 ;|
@@ -78,7 +78,7 @@
   @Param x Toute valeur.
   @Returns T ou nil.
 |;
-(defun jsc-boolean-p (x)
+(defun jsc_boolean_p (x)
   (or (eq x 'true) (eq x 'false)))
 
 ;|
@@ -86,7 +86,7 @@
   @Param x Toute valeur.
   @Returns T ou nil.
 |;
-(defun jsc-null-p (x)
+(defun jsc_null_p (x)
   (eq x 'null))
 
 ;|
@@ -94,5 +94,5 @@
   @Param x Toute valeur.
   @Returns T ou nil.
 |;
-(defun jsc-missing-p (x)
+(defun jsc_missing_p (x)
   (eq x 'missing))

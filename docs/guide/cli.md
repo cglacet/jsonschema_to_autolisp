@@ -28,14 +28,14 @@ uv run jsc2lsp person.schema.json > person.lsp
 | `--separator _` | `person_name` |
 | `--separator -` | `person-name` |
 | `--prefix schme_` | `schme_person:name` |
-| `--no-runtime` | ne pas inclure `jsc-get`, `jsc-at`, etc. |
+| `--no-runtime` | ne pas inclure `jsc_get`, `jsc_at`, etc. |
 | `--include-schema` | inclure le schéma JSON en commentaire |
 | `--source-date` | inclure la date de modification du schéma |
 | `--generated-at` | inclure la date de génération |
 | `--quiet` | désactiver couleurs, progression et résumé |
 
 Le préfixe s'applique à toutes les fonctions générées, accesseurs comme runtime
-(`schme_person:name`, `schme_jsc-get`).
+(`schme_person:name`, `schme_jsc_get`).
 
 La sortie par défaut est reproductible : version du paquet et empreinte SHA-256
 du schéma, sans timestamp. Les dates sont opt-in.

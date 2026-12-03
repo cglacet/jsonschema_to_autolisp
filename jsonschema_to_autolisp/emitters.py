@@ -17,15 +17,15 @@ RUNTIME_PATH = Path(__file__).with_name("runtime.lsp")
 # Ces noms sont réservés pour que les accesseurs générés ne masquent jamais
 # les fonctions utilitaires du runtime.
 RUNTIME_FUNCTIONS = {
-    "jsc-object-p",
-    "jsc-get",
-    "jsc-at",
-    "jsc-string-p",
-    "jsc-number-p",
-    "jsc-integer-p",
-    "jsc-boolean-p",
-    "jsc-null-p",
-    "jsc-missing-p",
+    "jsc_object_p",
+    "jsc_get",
+    "jsc_at",
+    "jsc_string_p",
+    "jsc_number_p",
+    "jsc_integer_p",
+    "jsc_boolean_p",
+    "jsc_null_p",
+    "jsc_missing_p",
 }
 
 
@@ -364,7 +364,7 @@ def _emit_type(
             title += f": {first_line}"
 
     chunks = []
-    runtime_get = f"{prefix}jsc-get"
+    runtime_get = f"{prefix}jsc_get"
     for field in td.fields:
         function_name = unique(
             f"{prefix}{td.name}{separator}{field.name}",
@@ -415,6 +415,7 @@ def emit_document(
     generated_at: str | None = None,
     source_modified_at: str | None = None,
     prefix: str = "",
+    runtime_at_end: bool = False,
 ) -> str:
     """Assemble le fichier AutoLISP final.
 
@@ -423,11 +424,12 @@ def emit_document(
         schema: Schéma source, utilisé pour l'empreinte et l'inclusion.
         separator: Séparateur des noms d'accesseurs.
         source_name: Nom du schéma source pour l'en-tête.
-        include_runtime: Inclure le runtime ``jsc-*`` dans la sortie.
+        include_runtime: Inclure le runtime ``jsc_*`` dans la sortie.
         include_schema: Inclure le schéma JSON en commentaire.
         generated_at: Date de génération à afficher, ou ``None``.
         source_modified_at: Date de modification du schéma, ou ``None``.
         prefix: Préfixe commun des fonctions générées.
+        runtime_at_end: Placer le runtime après les accesseurs.
 
     Returns:
         Le contenu complet du fichier AutoLISP.
@@ -466,11 +468,13 @@ def emit_document(
         parts.extend(f";;; {line}" for line in _schema_json(schema).splitlines())
         parts.append("")
 
+    runtime = None
     if include_runtime:
         runtime = RUNTIME_PATH.read_text(encoding="utf-8").rstrip()
         if prefix:
-            runtime = runtime.replace("jsc-", f"{prefix}jsc-")
-        parts.extend([runtime, ""])
+            runtime = runtime.replace("jsc_", f"{prefix}jsc_")
+        if not runtime_at_end:
+            parts.extend([runtime, ""])
 
     used_names = {f"{prefix}{name}" for name in RUNTIME_FUNCTIONS}
     chunks = []
@@ -480,4 +484,6 @@ def emit_document(
             chunks.append(chunk.rstrip())
 
     parts.append("\n\n".join(chunks) if chunks else ";;; Aucun accesseur généré.")
+    if runtime is not None and runtime_at_end:
+        parts.extend(["", runtime])
     return "\n".join(parts).rstrip() + "\n"

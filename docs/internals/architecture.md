@@ -17,7 +17,7 @@ compiler.py ──► TypeDef / Field
 emitters.py ──► commentaires + defun
     │
     ▼
-person.lsp ──► runtime jsc-*
+person.lsp ──► runtime jsc_*
 ```
 
 ## Les trois étages
@@ -29,7 +29,7 @@ person.lsp ──► runtime jsc-*
 4. **Names** : normalise les noms et gère les séparateurs et collisions.
 5. **Emitters** : transforme le graphe en code AutoLISP et en commentaires
    AutoLispExt.
-6. **Runtime** : fournit les fonctions `jsc-*` utilisées par le code généré.
+6. **Runtime** : fournit les fonctions `jsc_*` utilisées par le code généré.
 
 ## Pourquoi un graphe intermédiaire ?
 

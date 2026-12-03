@@ -113,6 +113,7 @@ generate(
     separator=separator,
     prefix=prefix,
     include_runtime=include_runtime,
+    runtime_at_end=True,
 )
 `);
         output.textContent = code;

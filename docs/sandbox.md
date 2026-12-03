@@ -10,7 +10,8 @@ il est traité par Python compilé en WebAssembly via Pyodide.
 !!! note
 
     Le premier lancement télécharge Pyodide et les dépendances Python. Le code
-    AutoLISP est généré dans votre navigateur, sans appel serveur.
+    AutoLISP est généré dans votre navigateur, sans appel serveur. Le runtime,
+    s'il est inclus, est placé après les accesseurs.
 
 <div class="sandbox">
   <div class="sandbox-header">

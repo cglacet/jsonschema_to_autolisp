@@ -60,7 +60,7 @@ Vous obtenez des fonctions comme :
   @Remark Propriété JSON "name" de Person.
 |;
 (defun person:name (x)
-  (jsc-get x "name"))
+  (jsc_get x "name"))
 ```
 
 Il ne reste plus qu'à lire les données :

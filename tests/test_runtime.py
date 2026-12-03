@@ -35,8 +35,8 @@ ASSERTIONS = r"""
 (if (not (equal (person:code p) "ABC")) (exit 1))
 (if (not (equal (person:address:city (person:address p)) "Paris")) (exit 1))
 (if (not (equal (address:city (person:office p)) "Lyon")) (exit 1))
-(if (not (equal (jsc-at (person:tags p) 1) "b")) (exit 1))
-(if (not (equal (address:city (jsc-at (person:previous:addresses p) 0)) "Nice"))
+(if (not (equal (jsc_at (person:tags p) 1) "b")) (exit 1))
+(if (not (equal (address:city (jsc_at (person:previous:addresses p) 0)) "Nice"))
   (exit 1))
 
 ; Missing keys, missing objects, and wrong container types all yield 'missing.
@@ -45,24 +45,24 @@ ASSERTIONS = r"""
 (if (not (eq (person:name '("a" "b")) 'missing)) (exit 1))
 (if (not (eq (person:name '((("name" . "Alice")))) 'missing)) (exit 1))
 (if (not (eq (person:address:city 'missing) 'missing)) (exit 1))
-(if (not (eq (jsc-at (person:tags p) 9) 'missing)) (exit 1))
-(if (not (eq (jsc-at (person:tags p) -1) 'missing)) (exit 1))
-(if (not (eq (jsc-at (person:tags p) 1.0) 'missing)) (exit 1))
-(if (not (eq (jsc-at "not-an-array" 0) 'missing)) (exit 1))
-(if (not (eq (jsc-at 'missing 0) 'missing)) (exit 1))
-(if (not (eq (jsc-at 'null 0) 'null)) (exit 1))
+(if (not (eq (jsc_at (person:tags p) 9) 'missing)) (exit 1))
+(if (not (eq (jsc_at (person:tags p) -1) 'missing)) (exit 1))
+(if (not (eq (jsc_at (person:tags p) 1.0) 'missing)) (exit 1))
+(if (not (eq (jsc_at "not-an-array" 0) 'missing)) (exit 1))
+(if (not (eq (jsc_at 'missing 0) 'missing)) (exit 1))
+(if (not (eq (jsc_at 'null 0) 'null)) (exit 1))
 
 ; Null propagates through nested access.
 (if (not (eq (person:address:city 'null) 'null)) (exit 1))
 
 ; Runtime type helpers.
-(if (not (jsc-string-p "x")) (exit 1))
-(if (jsc-string-p 1) (exit 1))
-(if (not (jsc-number-p 1.0)) (exit 1))
-(if (not (jsc-integer-p 1)) (exit 1))
-(if (not (jsc-boolean-p 'false)) (exit 1))
-(if (not (jsc-null-p 'null)) (exit 1))
-(if (not (jsc-missing-p 'missing)) (exit 1))
+(if (not (jsc_string_p "x")) (exit 1))
+(if (jsc_string_p 1) (exit 1))
+(if (not (jsc_number_p 1.0)) (exit 1))
+(if (not (jsc_integer_p 1)) (exit 1))
+(if (not (jsc_boolean_p 'false)) (exit 1))
+(if (not (jsc_null_p 'null)) (exit 1))
+(if (not (jsc_missing_p 'missing)) (exit 1))
 
 ; Explicit false stays false.
 (setq inactive '(("active" . false)))

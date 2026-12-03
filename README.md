@@ -61,7 +61,7 @@ Pour un schéma `Person` avec une propriété `name`, le générateur produit :
   @Remark Propriété JSON "name" de Person.
 |;
 (defun person:name (x)
-  (jsc-get x "name"))
+  (jsc_get x "name"))
 ```
 
 ## CLI
@@ -77,7 +77,7 @@ uv run jsc2lsp person.schema.json --separator=- -o person.lsp
 | `--separator _` | `person_name` |
 | `--separator -` | `person-name` |
 | `--prefix schme_` | `schme_person:name` |
-| `--no-runtime` | ne pas inclure les helpers `jsc-*` |
+| `--no-runtime` | ne pas inclure les helpers `jsc_*` |
 | `--include-schema` | inclure le schéma JSON en commentaire |
 | `--source-date` | inclure la date de modification du schéma |
 | `--generated-at` | inclure la date de génération |
@@ -87,7 +87,7 @@ Sur un terminal, la commande affiche une barre de progression, un résumé des
 types générés et des messages colorés.
 
 Le préfixe s'applique à toutes les fonctions générées, accesseurs comme runtime
-(`schme_person:name`, `schme_jsc-get`).
+(`schme_person:name`, `schme_jsc_get`).
 
 Par défaut, la sortie est reproductible : elle contient la version du paquet et
 l'empreinte SHA-256 du schéma, mais aucun timestamp. Les dates sont optionnelles.

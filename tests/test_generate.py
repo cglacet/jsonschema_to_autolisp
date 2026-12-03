@@ -62,8 +62,8 @@ def test_separator_names(
 
 def test_accessor_uses_json_key(schema: dict[str, Any]) -> None:
     output = generate(schema)
-    assert '(jsc-get x "deletedAt")' in output
-    assert '(jsc-get x "previousAddresses")' in output
+    assert '(jsc_get x "deletedAt")' in output
+    assert '(jsc_get x "previousAddresses")' in output
 
 
 def test_inline_object_gets_synthetic_type(schema: dict[str, Any]) -> None:
@@ -107,7 +107,7 @@ def test_array_return_documentation(schema: dict[str, Any]) -> None:
 
 def test_no_runtime(schema: dict[str, Any]) -> None:
     output = generate(schema, include_runtime=False)
-    assert "(defun jsc-get" not in output
+    assert "(defun jsc_get" not in output
     assert "(defun person:name (x)" in output
 
 
@@ -144,8 +144,8 @@ def test_schema_digest_ignores_key_order() -> None:
 def test_prefix_applies_to_all_generated_functions(schema: dict[str, Any]) -> None:
     output = generate(schema, prefix="schme_")
     assert "(defun schme_person:name (x)" in output
-    assert "(defun schme_jsc-get (obj key / pair)" in output
-    assert '(schme_jsc-get x "name")' in output
+    assert "(defun schme_jsc_get (obj key / pair)" in output
+    assert '(schme_jsc_get x "name")' in output
     assert ";;; Préfixe : schme_" in output
 
 
@@ -278,9 +278,14 @@ def test_runtime_names_are_reserved() -> None:
         "type": "object",
         "properties": {"get": {"type": "string"}},
     }
-    output = generate(schema, separator="-")
-    assert "(defun jsc-get (obj key / pair)" in output
-    assert "(defun jsc-get-2 (x)" in output
+    output = generate(schema, separator="_")
+    assert "(defun jsc_get (obj key / pair)" in output
+    assert "(defun jsc_get_2 (x)" in output
+
+
+def test_runtime_can_be_emitted_at_end(schema: dict[str, Any]) -> None:
+    output = generate(schema, runtime_at_end=True)
+    assert output.index("(defun person:name") < output.index("(defun jsc_get")
 
 
 def test_titles_cannot_escape_comments() -> None:
@@ -386,5 +391,5 @@ def test_duplicate_normalized_property_names() -> None:
     output = generate(schema)
     assert "(defun thing:first:name (x)" in output
     assert "(defun thing:first:name:2 (x)" in output
-    assert '(jsc-get x "first-name")' in output
-    assert '(jsc-get x "firstName")' in output
+    assert '(jsc_get x "first-name")' in output
+    assert '(jsc_get x "firstName")' in output

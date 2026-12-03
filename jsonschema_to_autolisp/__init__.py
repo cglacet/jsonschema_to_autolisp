@@ -21,6 +21,7 @@ def generate(
     generated_at: str | None = None,
     source_modified_at: str | None = None,
     prefix: str = "",
+    runtime_at_end: bool = False,
 ) -> str:
     """Génère le code AutoLISP correspondant à un schéma JSON.
 
@@ -29,11 +30,12 @@ def generate(
         separator: Séparateur des noms d'accesseurs.
         source_name: Nom affiché dans l'en-tête du fichier généré.
         base_uri: URI de base pour résoudre les ``$ref``.
-        include_runtime: Inclure les helpers ``jsc-*`` dans la sortie.
+        include_runtime: Inclure les helpers ``jsc_*`` dans la sortie.
         include_schema: Inclure le schéma JSON normalisé dans un commentaire.
         generated_at: Date de génération à afficher, ou ``None``.
         source_modified_at: Date de modification du schéma, ou ``None``.
         prefix: Préfixe commun des fonctions générées.
+        runtime_at_end: Placer le runtime après les accesseurs.
 
     Returns:
         Le contenu du fichier AutoLISP généré.
@@ -58,4 +60,5 @@ def generate(
         generated_at=generated_at,
         source_modified_at=source_modified_at,
         prefix=prefix,
+        runtime_at_end=runtime_at_end,
     )

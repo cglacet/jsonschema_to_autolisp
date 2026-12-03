@@ -33,7 +33,7 @@ def test_stdout_and_hyphen_separator() -> None:
     result = run_cli(str(FIXTURE), "--separator=-", "--no-runtime")
     assert result.returncode == 0, result.stderr
     assert "(defun person-name (x)" in result.stdout
-    assert "(defun jsc-get" not in result.stdout
+    assert "(defun jsc_get" not in result.stdout
 
 
 def test_writes_output_file(tmp_path: Path) -> None:
@@ -42,7 +42,7 @@ def test_writes_output_file(tmp_path: Path) -> None:
     assert result.returncode == 0, result.stderr
     text = output.read_text(encoding="utf-8")
     assert "(defun person_name (x)" in text
-    assert "(defun jsc-get" in text
+    assert "(defun jsc_get" in text
 
 
 def test_invalid_schema_reports_error(tmp_path: Path) -> None:
@@ -89,7 +89,7 @@ def test_prefix_option() -> None:
     assert result.returncode == 0, result.stderr
     assert ";;; Préfixe : schme_" in result.stdout
     assert "(defun schme_person:name (x)" in result.stdout
-    assert "(defun schme_jsc-get (obj key / pair)" in result.stdout
+    assert "(defun schme_jsc_get (obj key / pair)" in result.stdout
 
 
 def test_metadata_options() -> None:

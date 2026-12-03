@@ -198,7 +198,7 @@ def _generate(
         schema_path: Chemin du schéma, ou ``-`` pour ``stdin``.
         separator: Séparateur des noms.
         output: Fichier de sortie, ou ``None`` pour ``stdout``.
-        include_runtime: Inclure les helpers ``jsc-*``.
+        include_runtime: Inclure les helpers ``jsc_*``.
         include_schema: Inclure le schéma JSON en commentaire.
         source_date: Inclure la date de modification du fichier source.
         generated_at: Inclure la date de génération.
@@ -283,7 +283,7 @@ def run(
     no_runtime: Annotated[
         bool,
         Parameter(
-            help="Ne pas inclure les helpers jsc-* du runtime.",
+            help="Ne pas inclure les helpers jsc_* du runtime.",
             negative="",
         ),
     ] = False,
@@ -323,7 +323,7 @@ def run(
         output: Fichier de sortie, ou ``None`` pour ``stdout``.
         separator: Séparateur des noms.
         prefix: Préfixe commun des fonctions.
-        no_runtime: Ne pas inclure le runtime ``jsc-*``.
+        no_runtime: Ne pas inclure le runtime ``jsc_*``.
         include_schema: Inclure le schéma JSON en commentaire.
         source_date: Inclure la date de modification du schéma.
         generated_at: Inclure la date de génération.

@@ -17,12 +17,12 @@ fonction est un simple lecteur, jamais un mutateur.
   @Remark Propriété JSON "name" de Person.
 |;
 (defun person:name (x)
-  (jsc-get x "name"))
+  (jsc_get x "name"))
 ```
 
 - `person:name` est le nom public de l'accesseur.
 - `x` est l'objet à lire.
-- `jsc-get` gère les cas limites.
+- `jsc_get` gère les cas limites.
 - Le commentaire `;| ... |;` est compris par AutoLispExt pour l'aide et la
   complétion.
 
@@ -62,11 +62,11 @@ Les accès imbriqués propagent les sentinelles :
 
 ## Les tableaux
 
-Un tableau est une liste AutoLISP. Utilisez `jsc-at` pour un accès sûr :
+Un tableau est une liste AutoLISP. Utilisez `jsc_at` pour un accès sûr :
 
 ```lisp
-(jsc-at (person:tags person) 0) ; premier tag
-(jsc-at (person:tags person) 10) ; 'missing
+(jsc_at (person:tags person) 0) ; premier tag
+(jsc_at (person:tags person) 10) ; 'missing
 ```
 
 ## Les noms
@@ -95,7 +95,7 @@ les niveaux de type.
 La clé JSON d'origine reste toujours intacte :
 
 ```lisp
-(jsc-get x "deletedAt")
+(jsc_get x "deletedAt")
 ```
 
 Un préfixe optionnel s'applique à toutes les fonctions générées, y compris le
@@ -106,7 +106,7 @@ uv run jsc2lsp person.schema.json --prefix schme_
 ```
 
 ```lisp
-(schme_jsc-get x "deletedAt")
+(schme_jsc_get x "deletedAt")
 (schme_person:name person)
 ```
 

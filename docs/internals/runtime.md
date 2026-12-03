@@ -11,30 +11,30 @@ petit et sans dépendance.
 
 | Fonction | Rôle |
 |---|---|
-| `jsc-get` | lit une clé dans un objet, propage `'missing` et `'null` |
-| `jsc-at` | lit un index dans un tableau |
-| `jsc-object-p` | reconnaît une alist objet |
+| `jsc_get` | lit une clé dans un objet, propage `'missing` et `'null` |
+| `jsc_at` | lit un index dans un tableau |
+| `jsc_object_p` | reconnaît une alist objet |
 
 ```lisp
-(jsc-get person "name")        ; valeur, 'null, ou 'missing
-(jsc-at (person:tags person) 0) ; premier élément
+(jsc_get person "name")        ; valeur, 'null, ou 'missing
+(jsc_at (person:tags person) 0) ; premier élément
 ```
 
 ## Prédicats
 
 | Fonction | Test |
 |---|---|
-| `jsc-string-p` | chaîne |
-| `jsc-number-p` | entier ou réel |
-| `jsc-integer-p` | entier |
-| `jsc-boolean-p` | `'true` ou `'false` |
-| `jsc-null-p` | `'null` |
-| `jsc-missing-p` | `'missing` |
+| `jsc_string_p` | chaîne |
+| `jsc_number_p` | entier ou réel |
+| `jsc_integer_p` | entier |
+| `jsc_boolean_p` | `'true` ou `'false` |
+| `jsc_null_p` | `'null` |
+| `jsc_missing_p` | `'missing` |
 
 ## Comportement
 
-- `'missing` et `'null` sont propagés par `jsc-get` et `jsc-at`.
-- `jsc-at` refuse les index négatifs, non entiers ou hors bornes.
+- `'missing` et `'null` sont propagés par `jsc_get` et `jsc_at`.
+- `jsc_at` refuse les index négatifs, non entiers ou hors bornes.
 - Une liste vide vaut `nil`, comme un objet vide : le schéma est la source de
   vérité pour distinguer les deux.
 

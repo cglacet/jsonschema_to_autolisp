@@ -80,7 +80,7 @@ jsonschema_to_autolisp/
   names.py      # normalisation des noms et collisions
   schema.py     # helpers d'inspection JSON Schema
   emitters.py   # graphe -> code et documentation AutoLISP
-  runtime.lsp   # jsc-get, jsc-at, sentinelles et helpers
+  runtime.lsp   # jsc_get, jsc_at, sentinelles et helpers
   __main__.py   # CLI Cyclopts + Rich
 tests/
   test_generate.py
