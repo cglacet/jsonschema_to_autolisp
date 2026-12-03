@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=61"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,7 +7,8 @@ name = "jsonschema-to-autolisp"
 version = "0.1.0"
 description = "Génère des accesseurs AutoLISP en lecture seule depuis un JSON Schema"
 readme = "README.md"
-license = { file = "LICENSE" }
+license = "GPL-3.0-only"
+license-files = ["LICENSE"]
 authors = [{ name = "Christian Glacet" }]
 requires-python = ">=3.13"
 dependencies = [
@@ -32,13 +33,24 @@ jsonschema_to_autolisp = ["runtime.lsp"]
 
 [dependency-groups]
 dev = [
+    "mkdocstrings-python>=2.0.11",
+    "prek>=0.6.0",
     "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
     "ruff>=0.17.6",
+    "ty>=1.1.0",
     "zensical>=0.0.67",
 ]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.coverage.run]
+branch = true
+source = ["jsonschema_to_autolisp"]
+
+[tool.coverage.report]
+show_missing = true
 
 [tool.ruff]
 target-version = "py313"

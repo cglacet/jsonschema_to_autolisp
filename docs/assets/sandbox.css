@@ -1,0 +1,83 @@
+/* Mini bac à sable Pyodide pour la documentation. */
+
+.sandbox {
+  display: grid;
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+
+.sandbox label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 0.35rem;
+}
+
+.sandbox textarea {
+  font-family: var(--md-code-font-family, monospace);
+  font-size: 0.75rem;
+  min-height: 18rem;
+  padding: 0.75rem;
+  resize: vertical;
+  width: 100%;
+}
+
+.sandbox-row {
+  align-items: end;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.sandbox select {
+  display: block;
+  margin-top: 0.25rem;
+}
+
+.sandbox-check {
+  align-items: center;
+  display: flex;
+  gap: 0.4rem;
+}
+
+.sandbox button {
+  background: var(--md-primary-fg-color);
+  border: 0;
+  border-radius: 0.2rem;
+  color: var(--md-primary-bg-color);
+  cursor: pointer;
+  font-weight: 700;
+  padding: 0.55rem 1rem;
+}
+
+.sandbox button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.sandbox-status {
+  margin: 0;
+}
+
+.sandbox-status[data-kind="loading"] {
+  color: var(--md-accent-fg-color);
+}
+
+.sandbox-status[data-kind="error"] {
+  color: #c62828;
+}
+
+.sandbox-status[data-kind="ok"] {
+  color: #1b7f3a;
+}
+
+.sandbox-output {
+  background: var(--md-code-bg-color);
+  border-radius: 0.2rem;
+  font-size: 0.7rem;
+  margin: 0;
+  max-height: 34rem;
+  min-height: 8rem;
+  overflow: auto;
+  padding: 0.75rem;
+  white-space: pre;
+}

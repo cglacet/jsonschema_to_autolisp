@@ -1,0 +1,35 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Ruff : check",
+      "type": "shell",
+      "command": "uv run --frozen ruff check .",
+      "problemMatcher": []
+    },
+    {
+      "label": "Ruff : format",
+      "type": "shell",
+      "command": "uv run --frozen ruff format .",
+      "problemMatcher": []
+    },
+    {
+      "label": "ty : check",
+      "type": "shell",
+      "command": "uv run --frozen ty check",
+      "problemMatcher": []
+    },
+    {
+      "label": "pytest",
+      "type": "shell",
+      "command": "./test.sh",
+      "problemMatcher": []
+    },
+    {
+      "label": "Zensical : build",
+      "type": "shell",
+      "command": "uv run --frozen --group dev zensical build --clean",
+      "problemMatcher": []
+    }
+  ]
+}

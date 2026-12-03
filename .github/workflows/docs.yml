@@ -27,6 +27,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v6
       - run: uv sync --frozen --group dev
+      - run: ./scripts/build_sandbox_wheel.sh
       - run: uv run --frozen --group dev zensical build --clean
       - uses: actions/upload-pages-artifact@v5
         with:

@@ -1,0 +1,50 @@
+# Ligne de commande
+
+La commande `jsc2lsp` est construite avec Cyclopts et Rich. Elle affiche une
+progression, un résumé des types générés et des erreurs lisibles sur un
+terminal.
+
+## Générer un fichier
+
+```bash
+uv run jsc2lsp person.schema.json -o person.lsp
+```
+
+Sans `-o`, le code est écrit sur `stdout` :
+
+```bash
+uv run jsc2lsp person.schema.json > person.lsp
+```
+
+## Options utiles
+
+| Option | Effet |
+|---|---|
+| `--separator :` | `person:name` (défaut) |
+| `--separator _` | `person_name` |
+| `--separator -` | `person-name` |
+| `--no-runtime` | ne pas inclure `jsc-get`, `jsc-at`, etc. |
+| `--quiet` | désactiver couleurs, progression et résumé |
+
+## Entrée standard
+
+```bash
+cat person.schema.json | uv run jsc2lsp - -o person.lsp
+```
+
+## Aide et version
+
+```bash
+uv run jsc2lsp --help
+uv run jsc2lsp --version
+```
+
+## Scripts et CI
+
+Quand `stdout` n'est pas un terminal, la progression et le résumé sont
+désactivés automatiquement : le code reste propre à rediriger. `--quiet` rend
+l'intention explicite.
+
+```bash
+uv run jsc2lsp person.schema.json --quiet > person.lsp
+```

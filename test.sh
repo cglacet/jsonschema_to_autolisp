@@ -17,4 +17,8 @@ if [[ -z "${VELISP:-}" ]]; then
   done
 fi
 
-exec uv run --frozen --group dev pytest -v "$@"
+exec uv run --frozen --group dev pytest -v \
+  --cov=jsonschema_to_autolisp \
+  --cov-report=term-missing \
+  --cov-report=xml \
+  "$@"

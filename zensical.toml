@@ -10,6 +10,19 @@ edit_uri = "edit/master/docs/"
 
 nav = [
   { "Accueil" = "index.md" },
+  { "Guide" = [
+      { "Premiers pas" = "guide/first-steps.md" },
+      { "Code généré" = "guide/generated-code.md" },
+      { "Schémas avancés" = "guide/advanced-schemas.md" },
+      { "Ligne de commande" = "guide/cli.md" },
+  ] },
+  { "Bac à sable" = "sandbox.md" },
+  { "Internals" = [
+      { "Architecture" = "internals/architecture.md" },
+      { "Compilateur" = "internals/compiler.md" },
+      { "Émetteurs" = "internals/emitters.md" },
+      { "Runtime" = "internals/runtime.md" },
+  ] },
   { "Maintenance" = "maintenance.md" },
 ]
 
@@ -49,3 +62,11 @@ pymdownx.superfences = {}
 pymdownx.tabbed.alternate_style = true
 pymdownx.tasklist.custom_checkbox = true
 toc.permalink = true
+
+[project.plugins.mkdocstrings.handlers.python]
+paths = ["."]
+inventories = ["https://docs.python.org/3/objects.inv"]
+options.docstring_style = "google"
+options.inherited_members = true
+options.show_source = false
+options.filters = ["!^__"]

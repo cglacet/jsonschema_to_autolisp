@@ -37,6 +37,17 @@ construction Zensical sur chaque push et pull request.
 ```bash
 uv run --frozen ruff check .
 uv run --frozen ruff format --check .
+uv run --frozen ty check
+```
+
+`pytest-cov` génère `coverage.xml` et un rapport terminal à chaque exécution de
+`./test.sh`.
+
+Les hooks locaux sont gérés par `prek` :
+
+```bash
+uv run prek install
+uv run prek run --all-files
 ```
 
 La configuration SonarQube se trouve dans `sonar-project.properties`. Une
@@ -51,8 +62,8 @@ sonar-scanner
 Le workflow manuel `.github/workflows/sonar.yml` attend les secrets/variables
 `SONAR_TOKEN` et `SONAR_HOST_URL`.
 
-VS Code est préconfiguré dans `.vscode/` : Ruff, pytest, Pylance et SonarLint
-sont recommandés.
+VS Code est préconfiguré dans `.vscode/` : formatage, imports, corrections Ruff,
+ty/pytest en tâches, Pylance en mode strict et SonarLint.
 
 ## Architecture
 
@@ -67,6 +78,10 @@ tests/
   test_naming.py
   test_cli.py
   test_runtime.py
+docs/
+  assets/         # JS/CSS du bac à sable
+scripts/
+  build_sandbox_wheel.sh
 ```
 
 Flux de génération :
@@ -94,6 +109,7 @@ format AutoLispExt (`@Description`, `@Param`, `@Returns`, `@Remark`).
 ## Documentation
 
 ```bash
+./scripts/build_sandbox_wheel.sh
 uv run --group dev zensical serve
 uv run --group dev zensical build --clean
 ```
@@ -104,6 +120,15 @@ Le site est généré dans `site/`. La configuration se trouve dans
 La page d'accueil `docs/index.md` inclut directement `README.md` via
 `pymdownx.snippets` : modifier le README, pas la page d'accueil, pour éviter les
 divergences.
+
+La page [Bac à sable](sandbox.md) charge Pyodide et la roue générée par
+`scripts/build_sandbox_wheel.sh`. Le workflow de documentation construit cette
+roue automatiquement.
+
+La documentation suit trois niveaux de lecture : **Guide** pour démarrer,
+**Bac à sable** pour expérimenter, **Internals** pour les docstrings et les
+détails d'implémentation. Les pages internes utilisent `mkdocstrings` pour
+rendre automatiquement les docstrings Python.
 
 ## Publication GitHub Pages
 

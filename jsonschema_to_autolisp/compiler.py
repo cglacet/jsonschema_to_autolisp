@@ -11,7 +11,7 @@ import re
 import unicodedata
 from collections.abc import Iterator
 from dataclasses import dataclass, field
-from typing import Any, Literal, get_args
+from typing import Any, Literal, TypeGuard, get_args
 
 from jsonschema import validators
 from referencing import Registry, Resource
@@ -102,7 +102,7 @@ def _has_type(schema: Schema, name: str) -> bool:
     return type_ == name or (isinstance(type_, list) and name in type_)
 
 
-def is_object_schema(schema: Schema) -> bool:
+def is_object_schema(schema: Any) -> TypeGuard[dict[str, Any]]:
     """Indique si un nœud de schéma décrit un objet JSON."""
     if not isinstance(schema, dict):
         return False
@@ -111,7 +111,7 @@ def is_object_schema(schema: Schema) -> bool:
     return isinstance(schema.get("properties"), dict)
 
 
-def is_array_schema(schema: Schema) -> bool:
+def is_array_schema(schema: Any) -> TypeGuard[dict[str, Any]]:
     """Indique si un nœud de schéma décrit un tableau JSON."""
     if not isinstance(schema, dict):
         return False
@@ -310,6 +310,8 @@ class SchemaCompiler:
 
     def _process_fields(self, td: TypeDef) -> None:
         """Crée les champs d'un type objet."""
+        if not isinstance(td.schema, dict):
+            return
         properties = td.schema.get("properties")
         if not isinstance(properties, dict):
             return
@@ -361,6 +363,8 @@ class SchemaCompiler:
 
     def _process_items(self, td: TypeDef) -> None:
         """Crée le type des éléments d'un tableau nommé."""
+        if not isinstance(td.schema, dict):
+            return
         td.item_ref = self._item_ref_for(
             td.schema.get("items"),
             name_hint=td.name + self.separator + "item",

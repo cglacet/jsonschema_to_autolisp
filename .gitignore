@@ -13,4 +13,6 @@ coverage.xml
 htmlcov/
 ruff-report.json
 site/
+docs/assets/*.whl
+docs/assets/sandbox-wheel.json
 velisp-*.tar.xz

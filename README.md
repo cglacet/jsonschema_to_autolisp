@@ -75,17 +75,23 @@ imbriqués.
 ./test.sh
 ```
 
-Le script lance `pytest` via `uv` et exécute aussi le code généré avec VeLisp
-lorsqu'un binaire local est disponible. La CI ajoute Ruff et la construction
-Zensical.
+Le script lance `pytest` avec couverture via `uv` et exécute aussi le code généré
+avec VeLisp lorsqu'un binaire local est disponible. La CI ajoute Ruff, ty et la
+construction Zensical.
 
 ## Documentation
 
+Un [bac à sable interactif](https://cglacet.github.io/jsonschema_to_autolisp/sandbox/)
+permet de tester le générateur dans le navigateur avec Pyodide.
+
 ```bash
+./scripts/build_sandbox_wheel.sh
 uv run --group dev zensical serve
 ```
 
-Le [guide de maintenance](https://cglacet.github.io/jsonschema_to_autolisp/maintenance/)
+Le [guide de démarrage](https://cglacet.github.io/jsonschema_to_autolisp/guide/first-steps/)
+et la [documentation interne](https://cglacet.github.io/jsonschema_to_autolisp/internals/architecture/)
+sont aussi disponibles. Le [guide de maintenance](https://cglacet.github.io/jsonschema_to_autolisp/maintenance/)
 contient les limites connues et les instructions de publication.
 
 ## Structure
@@ -93,7 +99,8 @@ contient les limites connues et les instructions de publication.
 ```text
 jsonschema_to_autolisp/  # générateur et CLI
 tests/                   # tests pytest
-docs/                    # documentation Zensical
+docs/                    # documentation Zensical + bac à sable
+scripts/                 # outillage de documentation
 test.sh                  # lance les tests
 ```
 

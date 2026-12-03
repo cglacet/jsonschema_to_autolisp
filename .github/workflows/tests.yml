@@ -16,5 +16,7 @@ jobs:
       - run: uv sync --frozen --group dev
       - run: uv run --frozen ruff check .
       - run: uv run --frozen ruff format --check .
-      - run: uv run --frozen pytest -v
+      - run: uv run --frozen ty check
+      - run: uv run --frozen pytest -v --cov=jsonschema_to_autolisp --cov-report=xml --cov-report=term-missing
+      - run: ./scripts/build_sandbox_wheel.sh
       - run: uv run --frozen --group dev zensical build --clean
