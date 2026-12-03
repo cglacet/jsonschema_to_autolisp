@@ -29,6 +29,9 @@ n'en trouve pas.
 VELISP=/chemin/vers/velisp ./test.sh
 ```
 
+Le workflow `.github/workflows/tests.yml` lance `pytest` et vérifie la
+construction Zensical sur chaque push et pull request.
+
 ## Architecture
 
 ```text
@@ -81,8 +84,8 @@ Le site est généré dans `site/`. La configuration se trouve dans
 Le workflow `.github/workflows/docs.yml` construit le site avec Zensical et le
 déploie sur GitHub Pages à chaque push sur `master` ou `main`.
 
-Dans les paramètres GitHub du dépôt, la source Pages doit être réglée sur
-**GitHub Actions**. Le site est ensuite publié sur :
+La source Pages du dépôt est réglée sur **GitHub Actions**. Le site est publié
+sur :
 
 <https://cglacet.github.io/jsonschema_to_autolisp/>
 

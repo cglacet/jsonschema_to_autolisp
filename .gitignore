@@ -4,7 +4,10 @@ __pycache__/
 build/
 dist/
 *.egg-info/
+.cache/
+.coverage
 .mypy_cache/
 .pytest_cache/
+htmlcov/
 site/
 velisp-*.tar.xz

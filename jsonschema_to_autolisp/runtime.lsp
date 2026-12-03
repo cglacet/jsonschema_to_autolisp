@@ -1,16 +1,17 @@
 ;;; ---------------------------------------------------------------------------
-;;; Runtime helpers for JSON values converted to AutoLISP data.
+;;; Helpers d'exécution pour les valeurs JSON converties en données AutoLISP.
 ;;;
-;;; Objects are dotted alists with string keys. Arrays are lists.
-;;; JSON true/false/null are the symbols 'true, 'false and 'null.
-;;; Accessors return 'missing when a value or key is not available.
+;;; Les objets sont des alists pointées avec des clés chaînes.
+;;; Les tableaux sont des listes.
+;;; true/false/null sont les symboles 'true, 'false et 'null.
+;;; Les accesseurs retournent 'missing quand une valeur ou une clé manque.
 ;;; ---------------------------------------------------------------------------
 
 ;|
-  @Description Return T when X looks like a JSON object dotted alist.
-  @Param x Any value.
-  @Returns T or nil.
-  @Remark Checks the first entry, so lookup stays O(1) before assoc.
+  @Description Retourne T quand X ressemble à un objet JSON (alist pointée).
+  @Param x Toute valeur.
+  @Returns T ou nil.
+  @Remark Vérifie la première entrée pour garder un coût constant avant assoc.
 |;
 (defun jsc-object-p (x)
   (or (null x)
@@ -19,10 +20,10 @@
            (eq (type (caar x)) 'STR))))
 
 ;|
-  @Description Read KEY from an object alist, propagating sentinels.
-  @Param obj Object alist, 'null, or 'missing.
-  @Param key String key.
-  @Returns Value, 'null, or 'missing.
+  @Description Lit KEY dans un objet, en propageant les sentinelles.
+  @Param obj Alist objet, 'null, ou 'missing.
+  @Param key Clé chaîne.
+  @Returns Valeur, 'null, ou 'missing.
 |;
 (defun jsc-get (obj key / pair)
   (cond
@@ -33,10 +34,10 @@
     (T 'missing)))
 
 ;|
-  @Description Read INDEX from an array list, propagating sentinels.
-  @Param lst Array list, 'null, or 'missing.
-  @Param index Integer index.
-  @Returns Value, 'null, or 'missing.
+  @Description Lit INDEX dans un tableau, en propageant les sentinelles.
+  @Param lst Liste tableau, 'null, ou 'missing.
+  @Param index Index entier.
+  @Returns Valeur, 'null, ou 'missing.
 |;
 (defun jsc-at (lst index)
   (cond
@@ -49,49 +50,49 @@
     (T 'missing)))
 
 ;|
-  @Description Return T when X is a string.
-  @Param x Any value.
-  @Returns T or nil.
+  @Description Retourne T quand X est une chaîne.
+  @Param x Toute valeur.
+  @Returns T ou nil.
 |;
 (defun jsc-string-p (x)
   (eq (type x) 'STR))
 
 ;|
-  @Description Return T when X is an integer or a real.
-  @Param x Any value.
-  @Returns T or nil.
+  @Description Retourne T quand X est un entier ou un réel.
+  @Param x Toute valeur.
+  @Returns T ou nil.
 |;
 (defun jsc-number-p (x)
   (or (eq (type x) 'INT) (eq (type x) 'REAL)))
 
 ;|
-  @Description Return T when X is an integer.
-  @Param x Any value.
-  @Returns T or nil.
+  @Description Retourne T quand X est un entier.
+  @Param x Toute valeur.
+  @Returns T ou nil.
 |;
 (defun jsc-integer-p (x)
   (eq (type x) 'INT))
 
 ;|
-  @Description Return T when X is the JSON boolean true or false symbol.
-  @Param x Any value.
-  @Returns T or nil.
+  @Description Retourne T quand X est le symbole booléen true ou false.
+  @Param x Toute valeur.
+  @Returns T ou nil.
 |;
 (defun jsc-boolean-p (x)
   (or (eq x 'true) (eq x 'false)))
 
 ;|
-  @Description Return T when X is the JSON null symbol.
-  @Param x Any value.
-  @Returns T or nil.
+  @Description Retourne T quand X est le symbole null.
+  @Param x Toute valeur.
+  @Returns T ou nil.
 |;
 (defun jsc-null-p (x)
   (eq x 'null))
 
 ;|
-  @Description Return T when X is the accessor missing-value sentinel.
-  @Param x Any value.
-  @Returns T or nil.
+  @Description Retourne T quand X est la sentinelle 'missing.
+  @Param x Toute valeur.
+  @Returns T ou nil.
 |;
 (defun jsc-missing-p (x)
   (eq x 'missing))
