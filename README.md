@@ -157,6 +157,8 @@ Distribué sous **GNU General Public License v3.0 seulement**
 (`GPL-3.0-only`). Voir
 [LICENSE](https://github.com/cglacet/jsonschema_to_autolisp/blob/master/LICENSE).
 
-Le bundle VeLisp du bac à sable est sous GPL-3.0-or-later ; voir
-[`docs/assets/velisp.LICENSE.txt`](docs/assets/velisp.LICENSE.txt) et
-<https://github.com/cglacet/velisp>.
+Le bundle VeLisp du bac à sable provient du fork
+[`cglacet/velisp`](https://github.com/cglacet/velisp), lui-même fork de
+[`ten0s/velisp`](https://github.com/ten0s/velisp). Il est distribué sous
+GPL-3.0-or-later ; voir
+[`docs/assets/velisp.LICENSE.txt`](docs/assets/velisp.LICENSE.txt).

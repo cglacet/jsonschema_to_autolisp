@@ -182,7 +182,8 @@ scripts/build_velisp_browser.sh
 ```
 
 Le bundle `velisp.min.js` est construit depuis le fork
-<https://github.com/cglacet/velisp> et distribué sous GPL-3.0-or-later.
+<https://github.com/cglacet/velisp>, lui-même fork de
+<https://github.com/ten0s/velisp>, et distribué sous GPL-3.0-or-later.
 
 La roue Python est générée à la construction du site et ignorée par Git.
 

@@ -16,9 +16,11 @@ il est traité par Python compilé en WebAssembly via Pyodide.
     source ; `--quiet` ne modifie pas la sortie.
 
     Le code généré peut ensuite être exécuté dans un interpréteur VeLisp
-    embarqué, dans un Web Worker. Le bundle est distribué sous
-    GPL-3.0-or-later ; son source est disponible sur
-    [github.com/cglacet/velisp](https://github.com/cglacet/velisp).
+    embarqué, dans un Web Worker. Ce bundle provient d'un **fork** de
+    [ten0s/velisp](https://github.com/ten0s/velisp), disponible sur
+    [github.com/cglacet/velisp](https://github.com/cglacet/velisp) et
+    documenté sur <https://cglacet.github.io/velisp/>. Il est distribué sous
+    GPL-3.0-or-later.
 
 <div class="sandbox">
   <div class="sandbox-header">
@@ -165,7 +167,7 @@ il est traité par Python compilé en WebAssembly via Pyodide.
           href="https://github.com/cglacet/velisp"
           target="_blank"
           rel="noopener noreferrer"
-          title="Source du bundle VeLisp"
+          title="Fork VeLisp — source du bundle"
         >
           <svg
             viewBox="0 0 24 24"

@@ -138,7 +138,9 @@ La page [Bac à sable](sandbox.md) charge Pyodide et la roue générée par
 roue automatiquement.
 
 Le bundle VeLisp utilisé par l'interpréteur est versionné dans
-`docs/assets/velisp.min.js`. Pour le reconstruire depuis le fork :
+`docs/assets/velisp.min.js`. Il provient du fork
+<https://github.com/cglacet/velisp>, lui-même fork de
+<https://github.com/ten0s/velisp>. Pour le reconstruire :
 
 ```bash
 ./scripts/build_velisp_browser.sh
