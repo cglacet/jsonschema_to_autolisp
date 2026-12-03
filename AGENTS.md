@@ -132,7 +132,7 @@ Options :
 
 - `-o`, `--output` ;
 - `--separator` avec `:`, `_`, `-` ;
-- `--prefix` : préfixe commun de toutes les fonctions générées, runtime inclus ;
+- `--prefix` : préfixe commun des accesseurs ; le runtime garde `jsc_*` ;
 - `--no-runtime` ;
 - `--include-schema` ;
 - `--source-date` ;

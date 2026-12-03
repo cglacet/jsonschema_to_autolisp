@@ -203,7 +203,8 @@ def _generate(
         include_schema: Inclure le schéma JSON en commentaire.
         source_date: Inclure la date de modification du fichier source.
         generated_at: Inclure la date de génération.
-        prefix: Préfixe commun des fonctions générées.
+        prefix: Préfixe commun des accesseurs générés. Le runtime ``jsc_*``
+            conserve un nom prévisible.
         runtime_at_end: Placer le runtime après les accesseurs.
         quiet: Désactiver la progression.
 
@@ -281,7 +282,9 @@ def run(
     ] = ":",
     prefix: Annotated[
         str,
-        Parameter(help="Préfixe commun des fonctions (ex. schme_)."),
+        Parameter(
+            help="Préfixe commun des accesseurs (ex. schme_). Le runtime reste jsc_*."
+        ),
     ] = "",
     no_runtime: Annotated[
         bool,
@@ -332,7 +335,7 @@ def run(
         schema: Chemin du schéma, ou ``-`` pour ``stdin``.
         output: Fichier de sortie, ou ``None`` pour ``stdout``.
         separator: Séparateur des noms.
-        prefix: Préfixe commun des fonctions.
+        prefix: Préfixe commun des accesseurs générés.
         no_runtime: Ne pas inclure le runtime ``jsc_*``.
         include_schema: Inclure le schéma JSON en commentaire.
         source_date: Inclure la date de modification du schéma.

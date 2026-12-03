@@ -98,15 +98,15 @@ La clé JSON d'origine reste toujours intacte :
 (jsc_get x "deletedAt")
 ```
 
-Un préfixe optionnel s'applique à toutes les fonctions générées, y compris le
-runtime :
+Un préfixe optionnel s'applique aux accesseurs. Le runtime garde des noms
+prévisibles :
 
 ```bash
 uv run jsc2lsp person.schema.json --prefix schme_
 ```
 
 ```lisp
-(schme_jsc_get x "deletedAt")
+(jsc_get x "deletedAt")
 (schme_person:name person)
 ```
 

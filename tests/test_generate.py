@@ -141,11 +141,12 @@ def test_schema_digest_ignores_key_order() -> None:
     assert _schema_digest({"a": 1, "b": 2}) == _schema_digest({"b": 2, "a": 1})
 
 
-def test_prefix_applies_to_all_generated_functions(schema: dict[str, Any]) -> None:
+def test_prefix_applies_to_accessors_only(schema: dict[str, Any]) -> None:
     output = generate(schema, prefix="schme_")
     assert "(defun schme_person:name (x)" in output
-    assert "(defun schme_jsc_get (obj key / pair)" in output
-    assert '(schme_jsc_get x "name")' in output
+    assert "(defun jsc_get (obj key / pair)" in output
+    assert '(jsc_get x "name")' in output
+    assert "schme_jsc_get" not in output
     assert ";;; Préfixe : schme_" in output
 
 

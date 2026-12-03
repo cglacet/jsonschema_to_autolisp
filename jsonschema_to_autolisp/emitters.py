@@ -348,7 +348,8 @@ def _emit_type(
         td: Type à émettre.
         separator: Séparateur des noms.
         used_names: Noms de fonctions déjà réservés. Modifié sur place.
-        prefix: Préfixe commun des fonctions générées.
+        prefix: Préfixe commun des accesseurs générés. Le runtime ``jsc_*``
+            conserve un nom prévisible.
 
     Returns:
         Le groupe d'accesseurs, ou une chaîne vide si le type n'est pas objet.
@@ -364,7 +365,7 @@ def _emit_type(
             title += f": {first_line}"
 
     chunks = []
-    runtime_get = f"{prefix}jsc_get"
+    runtime_get = "jsc_get"
     for field in td.fields:
         function_name = unique(
             f"{prefix}{td.name}{separator}{field.name}",
@@ -428,7 +429,8 @@ def emit_document(
         include_schema: Inclure le schéma JSON en commentaire.
         generated_at: Date de génération à afficher, ou ``None``.
         source_modified_at: Date de modification du schéma, ou ``None``.
-        prefix: Préfixe commun des fonctions générées.
+        prefix: Préfixe commun des accesseurs générés. Le runtime ``jsc_*``
+            conserve un nom prévisible.
         runtime_at_end: Placer le runtime après les accesseurs.
 
     Returns:
@@ -471,12 +473,10 @@ def emit_document(
     runtime = None
     if include_runtime:
         runtime = RUNTIME_PATH.read_text(encoding="utf-8").rstrip()
-        if prefix:
-            runtime = runtime.replace("jsc_", f"{prefix}jsc_")
         if not runtime_at_end:
             parts.extend([runtime, ""])
 
-    used_names = {f"{prefix}{name}" for name in RUNTIME_FUNCTIONS}
+    used_names = set(RUNTIME_FUNCTIONS)
     chunks = []
     for td in types:
         chunk = _emit_type(td, separator, used_names, prefix)

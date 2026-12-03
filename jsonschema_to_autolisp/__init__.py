@@ -34,7 +34,8 @@ def generate(
         include_schema: Inclure le schéma JSON normalisé dans un commentaire.
         generated_at: Date de génération à afficher, ou ``None``.
         source_modified_at: Date de modification du schéma, ou ``None``.
-        prefix: Préfixe commun des fonctions générées.
+        prefix: Préfixe commun des accesseurs générés. Le runtime ``jsc_*``
+            conserve un nom prévisible.
         runtime_at_end: Placer le runtime après les accesseurs.
 
     Returns:

@@ -98,7 +98,8 @@ def test_prefix_option() -> None:
     assert result.returncode == 0, result.stderr
     assert ";;; Préfixe : schme_" in result.stdout
     assert "(defun schme_person:name (x)" in result.stdout
-    assert "(defun schme_jsc_get (obj key / pair)" in result.stdout
+    assert "(defun jsc_get (obj key / pair)" in result.stdout
+    assert "schme_jsc_get" not in result.stdout
 
 
 def test_metadata_options() -> None:

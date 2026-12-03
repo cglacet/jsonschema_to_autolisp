@@ -34,9 +34,14 @@ uv run jsc2lsp person.schema.json > person.lsp
 | `--generated-at` | inclure la date de génération |
 | `--runtime-at-end` | placer le runtime après les accesseurs |
 | `--quiet` | désactiver couleurs, progression et résumé |
+| `-o`, `--output` | fichier de sortie |
+| `--help`, `--version` | aide et version |
 
-Le préfixe s'applique à toutes les fonctions générées, accesseurs comme runtime
-(`schme_person:name`, `schme_jsc_get`).
+`--source-date` nécessite un fichier source. `--quiet` ne change pas le code
+généré.
+
+Le préfixe s'applique aux accesseurs générés (`schme_person:name`). Le runtime
+garde des noms prévisibles (`jsc_get`, `jsc_at`, etc.).
 
 La sortie par défaut est reproductible : version du paquet et empreinte SHA-256
 du schéma, sans timestamp. Les dates sont opt-in.

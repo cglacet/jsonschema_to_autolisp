@@ -12,7 +12,8 @@ il est traité par Python compilé en WebAssembly via Pyodide.
     Le premier lancement télécharge Pyodide et les dépendances Python. Le code
     AutoLISP est généré dans votre navigateur, sans appel serveur. Le runtime,
     s'il est inclus, est placé après les accesseurs. La commande CLI équivalente
-    est affichée et peut être copiée.
+    est affichée et peut être copiée. `--source-date` nécessite un fichier
+    source ; `--quiet` ne modifie pas la sortie.
 
 <div class="sandbox">
   <div class="sandbox-header">
