@@ -79,6 +79,10 @@ uv run --group dev zensical build --clean
 Le site est généré dans `site/`. La configuration se trouve dans
 `zensical.toml`.
 
+La page d'accueil `docs/index.md` inclut directement `README.md` via
+`pymdownx.snippets` : modifier le README, pas la page d'accueil, pour éviter les
+divergences.
+
 ## Publication GitHub Pages
 
 Le workflow `.github/workflows/docs.yml` construit le site avec Zensical et le

@@ -1,7 +1,6 @@
 # jsonschema-to-autolisp
 
-> [!WARNING]
-> **Avertissement IA** — Ce projet a été codé par **DeepSeek V4.1 Flash**
+> ⚠️ **Avertissement IA** — Ce projet a été codé par **DeepSeek V4.1 Flash**
 > (`verda/deepseek-4-1-flash-1017`) via **OpenCode** (mode Code), puis testé
 > avec `uv`, `pytest` et VeLisp.
 
@@ -85,8 +84,8 @@ lorsqu'un binaire local est disponible.
 uv run --group dev zensical serve
 ```
 
-Le guide de maintenance, les limites connues et les instructions de publication
-sont sur <https://cglacet.github.io/jsonschema_to_autolisp/>.
+Le [guide de maintenance](https://cglacet.github.io/jsonschema_to_autolisp/maintenance/)
+contient les limites connues et les instructions de publication.
 
 ## Structure
 
@@ -100,4 +99,5 @@ test.sh                  # lance les tests
 ## Licence
 
 Distribué sous **GNU General Public License v3.0 seulement**
-(`GPL-3.0-only`). Voir [LICENSE](LICENSE).
+(`GPL-3.0-only`). Voir
+[LICENSE](https://github.com/cglacet/jsonschema_to_autolisp/blob/master/LICENSE).
