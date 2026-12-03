@@ -9,6 +9,8 @@ from typing import Literal, get_args
 Separator = Literal[":", "_", "-"]
 SEPARATORS = get_args(Separator)
 
+_FORBIDDEN_PREFIX = re.compile(r"""[\s().'";/]""")
+
 
 def _split_words(value: str) -> list[str]:
     """Découpe un nom JSON en mots minuscules.
@@ -70,6 +72,34 @@ def pascal(value: str) -> str:
         'PersonAddress'
     """
     return "".join(word.capitalize() for word in _split_words(value)) or "Value"
+
+
+def validate_prefix(prefix: str) -> str:
+    """Valide un préfixe de fonction AutoLISP.
+
+    Args:
+        prefix: Préfixe brut fourni par l'utilisateur.
+
+    Returns:
+        Le préfixe inchangé s'il est valide.
+
+    Raises:
+        ValueError: Si le préfixe commence par un chiffre ou contient un
+            caractère interdit dans un symbole AutoLISP.
+
+    Example:
+        >>> validate_prefix("schme_")
+        'schme_'
+    """
+    if not prefix:
+        return prefix
+    if prefix[0].isdigit() or _FORBIDDEN_PREFIX.search(prefix):
+        raise ValueError(
+            "préfixe invalide : utiliser un nom de symbole AutoLISP "
+            "sans espace, point, parenthèse, guillemet, apostrophe, "
+            "point-virgule ni slash"
+        )
+    return prefix
 
 
 def unique(base: str, used: set[str], separator: str = ":") -> str:

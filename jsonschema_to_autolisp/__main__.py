@@ -189,6 +189,7 @@ def _generate(
     include_schema: bool,
     source_date: bool,
     generated_at: bool,
+    prefix: str,
     quiet: bool,
 ) -> Generation:
     """Lit, compile, génère et écrit les accesseurs.
@@ -201,6 +202,7 @@ def _generate(
         include_schema: Inclure le schéma JSON en commentaire.
         source_date: Inclure la date de modification du fichier source.
         generated_at: Inclure la date de génération.
+        prefix: Préfixe commun des fonctions générées.
         quiet: Désactiver la progression.
 
     Returns:
@@ -242,6 +244,7 @@ def _generate(
                 else None
             ),
             source_modified_at=source_modified_at,
+            prefix=prefix,
         )
         destination = "Écriture" if output and output != "-" else "Sortie"
         progress.update(task, advance=1, description=destination)
@@ -273,6 +276,10 @@ def run(
         Separator,
         Parameter(help="Séparateur des noms (défaut : ':')."),
     ] = ":",
+    prefix: Annotated[
+        str,
+        Parameter(help="Préfixe commun des fonctions (ex. schme_)."),
+    ] = "",
     no_runtime: Annotated[
         bool,
         Parameter(
@@ -315,6 +322,7 @@ def run(
         schema: Chemin du schéma, ou ``-`` pour ``stdin``.
         output: Fichier de sortie, ou ``None`` pour ``stdout``.
         separator: Séparateur des noms.
+        prefix: Préfixe commun des fonctions.
         no_runtime: Ne pas inclure le runtime ``jsc-*``.
         include_schema: Inclure le schéma JSON en commentaire.
         source_date: Inclure la date de modification du schéma.
@@ -335,6 +343,7 @@ def run(
             include_schema=include_schema,
             source_date=source_date,
             generated_at=generated_at,
+            prefix=prefix,
             quiet=quiet,
         )
     except OSError as exc:

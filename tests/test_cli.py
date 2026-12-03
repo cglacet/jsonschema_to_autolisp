@@ -84,6 +84,14 @@ def test_help_lists_options() -> None:
         assert option in result.stdout
 
 
+def test_prefix_option() -> None:
+    result = run_cli(str(FIXTURE), "--prefix", "schme_")
+    assert result.returncode == 0, result.stderr
+    assert ";;; Préfixe : schme_" in result.stdout
+    assert "(defun schme_person:name (x)" in result.stdout
+    assert "(defun schme_jsc-get (obj key / pair)" in result.stdout
+
+
 def test_metadata_options() -> None:
     result = run_cli(
         str(FIXTURE),

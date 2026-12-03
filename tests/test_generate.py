@@ -141,6 +141,19 @@ def test_schema_digest_ignores_key_order() -> None:
     assert _schema_digest({"a": 1, "b": 2}) == _schema_digest({"b": 2, "a": 1})
 
 
+def test_prefix_applies_to_all_generated_functions(schema: dict[str, Any]) -> None:
+    output = generate(schema, prefix="schme_")
+    assert "(defun schme_person:name (x)" in output
+    assert "(defun schme_jsc-get (obj key / pair)" in output
+    assert '(schme_jsc-get x "name")' in output
+    assert ";;; Préfixe : schme_" in output
+
+
+def test_invalid_prefix(schema: dict[str, Any]) -> None:
+    with pytest.raises(ValueError):
+        generate(schema, prefix="bad prefix")
+
+
 def test_invalid_schema() -> None:
     with pytest.raises(SchemaError):
         generate({"type": 42})

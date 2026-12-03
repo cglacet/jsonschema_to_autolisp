@@ -12,6 +12,7 @@ const SCRIPT_URL = document.currentScript?.src;
   function init() {
     const schemaInput = document.getElementById("sandbox-schema");
     const separatorInput = document.getElementById("sandbox-separator");
+    const prefixInput = document.getElementById("sandbox-prefix");
     const runtimeInput = document.getElementById("sandbox-runtime");
     const runButton = document.getElementById("sandbox-run");
     const copyButton = document.getElementById("sandbox-copy");
@@ -21,6 +22,7 @@ const SCRIPT_URL = document.currentScript?.src;
     if (
       !schemaInput ||
       !separatorInput ||
+      !prefixInput ||
       !runtimeInput ||
       !runButton ||
       !copyButton
@@ -98,6 +100,7 @@ const SCRIPT_URL = document.currentScript?.src;
         setStatus("Génération…", "loading");
         pyodide.globals.set("schema_json", schemaInput.value);
         pyodide.globals.set("separator", separatorInput.value);
+        pyodide.globals.set("prefix", prefixInput.value);
         pyodide.globals.set("include_runtime", runtimeInput.checked);
 
         const code = await pyodide.runPythonAsync(`
@@ -105,7 +108,12 @@ import json
 from jsonschema_to_autolisp import generate
 
 schema = json.loads(schema_json)
-generate(schema, separator=separator, include_runtime=include_runtime)
+generate(
+    schema,
+    separator=separator,
+    prefix=prefix,
+    include_runtime=include_runtime,
+)
 `);
         output.textContent = code;
         copyButton.disabled = !code;

@@ -151,6 +151,21 @@ def test_generated_accessors_run_in_velisp(velisp: str, tmp_path: Path) -> None:
     assert_lisp_ok(velisp, generated + "\n" + ASSERTIONS, tmp_path)
 
 
+def test_prefixed_runtime_executes(velisp: str, tmp_path: Path) -> None:
+    schema = {
+        "title": "Person",
+        "type": "object",
+        "properties": {"name": {"type": "string"}},
+    }
+    script = (
+        generate(schema, prefix="schme_")
+        + '\n(setq p \'(("name" . "Alice")))\n'
+        + '(if (not (equal (schme_person:name p) "Alice")) (exit 1))\n'
+        + "(exit 0)\n"
+    )
+    assert_lisp_ok(velisp, script, tmp_path)
+
+
 @pytest.mark.parametrize(
     ("separator", "accessor"),
     [

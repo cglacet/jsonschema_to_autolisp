@@ -33,6 +33,17 @@ il est traité par Python compilé en WebAssembly via Pyodide.
       </select>
     </label>
 
+    <label class="sandbox-field" for="sandbox-prefix">
+      <span>Préfixe</span>
+      <input
+        id="sandbox-prefix"
+        type="text"
+        placeholder="schme_"
+        autocomplete="off"
+        spellcheck="false"
+      >
+    </label>
+
     <label class="sandbox-switch" for="sandbox-runtime">
       <input id="sandbox-runtime" type="checkbox">
       <span>Inclure le runtime</span>

@@ -34,6 +34,7 @@ Le fichier commence par un en-tête stable :
 ;;; Généré par jsonschema-to-autolisp. Ne pas modifier.
 ;;; Version : 0.1.0
 ;;; Source : person.schema.json
+;;; Préfixe : (aucun)
 ;;; Séparateur : :
 ;;; Schéma SHA-256 : ...
 ;;; Sentinelles : 'true 'false 'null 'missing
@@ -95,6 +96,18 @@ La clé JSON d'origine reste toujours intacte :
 
 ```lisp
 (jsc-get x "deletedAt")
+```
+
+Un préfixe optionnel s'applique à toutes les fonctions générées, y compris le
+runtime :
+
+```bash
+uv run jsc2lsp person.schema.json --prefix schme_
+```
+
+```lisp
+(schme_jsc-get x "deletedAt")
+(schme_person:name person)
 ```
 
 ## Ce que le code ne fait pas

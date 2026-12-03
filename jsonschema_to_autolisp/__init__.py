@@ -20,6 +20,7 @@ def generate(
     include_schema: bool = False,
     generated_at: str | None = None,
     source_modified_at: str | None = None,
+    prefix: str = "",
 ) -> str:
     """Génère le code AutoLISP correspondant à un schéma JSON.
 
@@ -32,13 +33,15 @@ def generate(
         include_schema: Inclure le schéma JSON normalisé dans un commentaire.
         generated_at: Date de génération à afficher, ou ``None``.
         source_modified_at: Date de modification du schéma, ou ``None``.
+        prefix: Préfixe commun des fonctions générées.
 
     Returns:
         Le contenu du fichier AutoLISP généré.
 
     Raises:
         jsonschema.exceptions.SchemaError: Si le schéma est invalide.
-        ValueError: Si une référence est introuvable ou circulaire.
+        ValueError: Si une référence est introuvable, circulaire, ou si le
+            préfixe n'est pas un symbole AutoLISP valide.
 
     Example:
         >>> generate({"type": "string"}, include_runtime=False)
@@ -54,4 +57,5 @@ def generate(
         include_schema=include_schema,
         generated_at=generated_at,
         source_modified_at=source_modified_at,
+        prefix=prefix,
     )

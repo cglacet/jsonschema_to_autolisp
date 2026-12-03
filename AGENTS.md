@@ -132,6 +132,7 @@ Options :
 
 - `-o`, `--output` ;
 - `--separator` avec `:`, `_`, `-` ;
+- `--prefix` : préfixe commun de toutes les fonctions générées, runtime inclus ;
 - `--no-runtime` ;
 - `--include-schema` ;
 - `--source-date` ;

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from jsonschema_to_autolisp.names import identifier, pascal, unique
+from jsonschema_to_autolisp.names import identifier, pascal, unique, validate_prefix
 
 
 @pytest.mark.parametrize(
@@ -51,3 +51,14 @@ def test_unique_appends_a_counter() -> None:
     assert unique("person", used, ":") == "person"
     assert unique("person", used, ":") == "person:2"
     assert unique("person", used, ":") == "person:3"
+
+
+@pytest.mark.parametrize("prefix", ["", "schme_", "my-prefix:", "x1"])
+def test_valid_prefix(prefix: str) -> None:
+    assert validate_prefix(prefix) == prefix
+
+
+@pytest.mark.parametrize("prefix", ["1bad", "bad prefix", "bad.prefix", "bad/prefix"])
+def test_invalid_prefix(prefix: str) -> None:
+    with pytest.raises(ValueError):
+        validate_prefix(prefix)

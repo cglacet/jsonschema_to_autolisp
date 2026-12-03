@@ -8,7 +8,7 @@ from collections.abc import Iterable
 from pathlib import Path
 
 from .model import Field, TypeDef
-from .names import unique
+from .names import unique, validate_prefix
 from .schema import Schema, is_array_schema, is_object_schema
 from .version import __version__
 
@@ -307,13 +307,19 @@ def _doc_comment(
     return "\n".join(lines)
 
 
-def _emit_accessor(td: TypeDef, field: Field, function_name: str) -> str:
+def _emit_accessor(
+    td: TypeDef,
+    field: Field,
+    function_name: str,
+    runtime_get: str,
+) -> str:
     """Génère un accesseur et sa documentation.
 
     Args:
         td: Type parent.
         field: Propriété lue par l'accesseur.
         function_name: Nom AutoLISP de la fonction.
+        runtime_get: Nom préfixé de la fonction runtime de lecture.
 
     Returns:
         Le code AutoLISP du ``defun``.
@@ -326,17 +332,23 @@ def _emit_accessor(td: TypeDef, field: Field, function_name: str) -> str:
         returns=_returns_label(field.schema, field.ref, field.item_ref),
         remark=f"Propriété JSON {_lisp_string(field.key)} de {display}.",
     )
-    body = f"(jsc-get x {_lisp_string(field.key)})"
+    body = f"({runtime_get} x {_lisp_string(field.key)})"
     return f"{doc}\n(defun {function_name} (x)\n  {body})\n"
 
 
-def _emit_type(td: TypeDef, separator: str, used_names: set[str]) -> str:
+def _emit_type(
+    td: TypeDef,
+    separator: str,
+    used_names: set[str],
+    prefix: str,
+) -> str:
     """Génère tous les accesseurs d'un type objet.
 
     Args:
         td: Type à émettre.
         separator: Séparateur des noms.
         used_names: Noms de fonctions déjà réservés. Modifié sur place.
+        prefix: Préfixe commun des fonctions générées.
 
     Returns:
         Le groupe d'accesseurs, ou une chaîne vide si le type n'est pas objet.
@@ -352,13 +364,14 @@ def _emit_type(td: TypeDef, separator: str, used_names: set[str]) -> str:
             title += f": {first_line}"
 
     chunks = []
+    runtime_get = f"{prefix}jsc-get"
     for field in td.fields:
         function_name = unique(
-            f"{td.name}{separator}{field.name}",
+            f"{prefix}{td.name}{separator}{field.name}",
             used_names,
             separator,
         )
-        chunks.append(_emit_accessor(td, field, function_name))
+        chunks.append(_emit_accessor(td, field, function_name, runtime_get))
 
     if not chunks:
         chunks = [f";;; {display} n'a aucune propriété nommée.\n"]
@@ -401,6 +414,7 @@ def emit_document(
     include_schema: bool = False,
     generated_at: str | None = None,
     source_modified_at: str | None = None,
+    prefix: str = "",
 ) -> str:
     """Assemble le fichier AutoLISP final.
 
@@ -413,18 +427,26 @@ def emit_document(
         include_schema: Inclure le schéma JSON en commentaire.
         generated_at: Date de génération à afficher, ou ``None``.
         source_modified_at: Date de modification du schéma, ou ``None``.
+        prefix: Préfixe commun des fonctions générées.
 
     Returns:
         Le contenu complet du fichier AutoLISP.
 
+    Raises:
+        ValueError: Si le préfixe n'est pas un symbole AutoLISP valide.
+
     Example:
-        >>> emit_document([], schema={}, separator=":", source_name="empty.json")
+        >>> emit_document(
+        ...     [], schema={}, separator=":", source_name="empty.json"
+        ... )
         ';;; Généré par jsonschema-to-autolisp. Ne pas modifier.\\n...'
     """
+    prefix = validate_prefix(prefix)
     parts = [
         ";;; Généré par jsonschema-to-autolisp. Ne pas modifier.",
         f";;; Version : {__version__}",
         f";;; Source : {_inline_text(source_name)}",
+        f";;; Préfixe : {_inline_text(prefix) or '(aucun)'}",
     ]
     if source_modified_at:
         parts.append(f";;; Date du schéma : {_inline_text(source_modified_at)}")
@@ -445,12 +467,15 @@ def emit_document(
         parts.append("")
 
     if include_runtime:
-        parts.extend([RUNTIME_PATH.read_text(encoding="utf-8").rstrip(), ""])
+        runtime = RUNTIME_PATH.read_text(encoding="utf-8").rstrip()
+        if prefix:
+            runtime = runtime.replace("jsc-", f"{prefix}jsc-")
+        parts.extend([runtime, ""])
 
-    used_names = set(RUNTIME_FUNCTIONS)
+    used_names = {f"{prefix}{name}" for name in RUNTIME_FUNCTIONS}
     chunks = []
     for td in types:
-        chunk = _emit_type(td, separator, used_names)
+        chunk = _emit_type(td, separator, used_names, prefix)
         if chunk:
             chunks.append(chunk.rstrip())
 
