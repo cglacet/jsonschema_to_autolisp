@@ -29,6 +29,19 @@ SEPARATORS = get_args(Separator)
 
 Schema = dict[str, Any] | bool
 
+_SPECIFICATIONS = (
+    ("2020-12", DRAFT202012),
+    ("2019-09", DRAFT201909),
+    ("draft-07", DRAFT7),
+    ("draft/07", DRAFT7),
+    ("draft-06", DRAFT6),
+    ("draft/06", DRAFT6),
+    ("draft-04", DRAFT4),
+    ("draft/04", DRAFT4),
+    ("draft-03", DRAFT3),
+    ("draft/03", DRAFT3),
+)
+
 
 # ---------------------------------------------------------------------------
 # Noms
@@ -133,18 +146,9 @@ def _ref_tail(ref: str) -> str:
 def _specification(schema: Schema):
     """Choisit la spécification ``referencing`` correspondant au brouillon."""
     uri = str(schema.get("$schema", "")) if isinstance(schema, dict) else ""
-    if "2020-12" in uri:
-        return DRAFT202012
-    if "2019-09" in uri:
-        return DRAFT201909
-    if "draft-07" in uri or "draft/07" in uri:
-        return DRAFT7
-    if "draft-06" in uri or "draft/06" in uri:
-        return DRAFT6
-    if "draft-04" in uri or "draft/04" in uri:
-        return DRAFT4
-    if "draft-03" in uri or "draft/03" in uri:
-        return DRAFT3
+    for marker, specification in _SPECIFICATIONS:
+        if marker in uri:
+            return specification
     return DRAFT202012
 
 
@@ -161,8 +165,8 @@ class Field:
     name: str
     schema: Schema
     description: str | None = None
-    ref: "TypeDef | None" = None
-    item_ref: "TypeDef | None" = None
+    ref: TypeDef | None = None
+    item_ref: TypeDef | None = None
 
 
 @dataclass
@@ -174,7 +178,7 @@ class TypeDef:
     schema: Schema
     description: str | None = None
     fields: list[Field] = field(default_factory=list)
-    item_ref: "TypeDef | None" = None
+    item_ref: TypeDef | None = None
 
     @property
     def is_object(self) -> bool:
@@ -344,9 +348,7 @@ class SchemaCompiler:
             field.ref = self._ensure_type(
                 prop,
                 name_hint=name_hint,
-                display_hint=self._display_name(
-                    prop, f"{td.display}{pascal(key)}"
-                ),
+                display_hint=self._display_name(prop, f"{td.display}{pascal(key)}"),
             )
         elif is_array_schema(prop):
             field.item_ref = self._item_ref_for(
@@ -453,8 +455,7 @@ class SchemaCompiler:
         return self._ensure_type(
             target,
             name_hint=name_hint,
-            display_hint=display_hint
-            or self._display_name(target, _ref_tail(ref)),
+            display_hint=display_hint or self._display_name(target, _ref_tail(ref)),
         )
 
     def _resolve(self, ref: str) -> Schema:
@@ -466,9 +467,7 @@ class SchemaCompiler:
             try:
                 target = self.resolver.lookup(current).contents
             except Exception as exc:  # pragma: no cover - message de la librairie
-                raise ValueError(
-                    f"référence introuvable {current!r} : {exc}"
-                ) from exc
+                raise ValueError(f"référence introuvable {current!r} : {exc}") from exc
 
             key = (current, id(target))
             if key in seen:

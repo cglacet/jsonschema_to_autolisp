@@ -9,7 +9,7 @@ description = "Génère des accesseurs AutoLISP en lecture seule depuis un JSON 
 readme = "README.md"
 license = { file = "LICENSE" }
 authors = [{ name = "Christian Glacet" }]
-requires-python = ">=3.10"
+requires-python = ">=3.13"
 dependencies = [
     "cyclopts>=4.25.3",
     "jsonschema>=4.19",
@@ -33,8 +33,19 @@ jsonschema_to_autolisp = ["runtime.lsp"]
 [dependency-groups]
 dev = [
     "pytest>=9.2.0",
+    "ruff>=0.17.6",
     "zensical>=0.0.67",
 ]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py313"
+line-length = 88
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "PL", "RUF", "FLY"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["jsonschema_to_autolisp"]

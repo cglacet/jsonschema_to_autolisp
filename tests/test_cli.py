@@ -25,6 +25,7 @@ def run_cli(
         text=True,
         input=input,
         timeout=30,
+        check=False,
     )
 
 

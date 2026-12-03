@@ -16,7 +16,7 @@ JSON → AutoLISP.
 
 ## Démarrage rapide
 
-Prérequis : Python 3.10+ et [uv](https://docs.astral.sh/uv/).
+Prérequis : Python 3.13+ et [uv](https://docs.astral.sh/uv/).
 
 ```bash
 uv sync
@@ -76,7 +76,8 @@ imbriqués.
 ```
 
 Le script lance `pytest` via `uv` et exécute aussi le code généré avec VeLisp
-lorsqu'un binaire local est disponible.
+lorsqu'un binaire local est disponible. La CI ajoute Ruff et la construction
+Zensical.
 
 ## Documentation
 

@@ -8,7 +8,7 @@ Petit guide pour modifier, tester et publier le projet.
 
 ## Installation
 
-Prérequis : Python 3.10+, [uv](https://docs.astral.sh/uv/) et, pour les tests
+Prérequis : Python 3.13+, [uv](https://docs.astral.sh/uv/) et, pour les tests
 d'exécution, [VeLisp](https://github.com/ten0s/velisp).
 
 ```bash
@@ -29,8 +29,30 @@ n'en trouve pas.
 VELISP=/chemin/vers/velisp ./test.sh
 ```
 
-Le workflow `.github/workflows/tests.yml` lance `pytest` et vérifie la
+Le workflow `.github/workflows/tests.yml` lance Ruff, `pytest` et vérifie la
 construction Zensical sur chaque push et pull request.
+
+## Qualité
+
+```bash
+uv run --frozen ruff check .
+uv run --frozen ruff format --check .
+```
+
+La configuration SonarQube se trouve dans `sonar-project.properties`. Une
+analyse nécessite un serveur SonarQube et un `SONAR_TOKEN` ; le rapport Ruff peut
+être généré avec :
+
+```bash
+uv run --frozen ruff check --output-format=json --output-file=ruff-report.json .
+sonar-scanner
+```
+
+Le workflow manuel `.github/workflows/sonar.yml` attend les secrets/variables
+`SONAR_TOKEN` et `SONAR_HOST_URL`.
+
+VS Code est préconfiguré dans `.vscode/` : Ruff, pytest, Pylance et SonarLint
+sont recommandés.
 
 ## Architecture
 

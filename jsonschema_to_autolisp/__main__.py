@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Annotated
 
@@ -36,6 +37,15 @@ app = App(
     help="Génère des accesseurs AutoLISP en lecture seule depuis un JSON Schema.",
     help_format="rich",
 )
+
+
+@dataclass(frozen=True)
+class Generation:
+    """Résultat d'une génération réussie."""
+
+    types: list[TypeDef]
+    text: str
+    source_name: str
 
 
 def _read_schema(path: str) -> tuple[Schema, str, str]:
@@ -79,9 +89,7 @@ def _banner(quiet: bool) -> None:
 
 
 def _summary(
-    types: list[TypeDef],
-    text: str,
-    source_name: str,
+    generation: Generation,
     separator: Separator,
     output: str | None,
     quiet: bool,
@@ -99,7 +107,7 @@ def _summary(
     table.add_column("Accesseurs", justify="right")
     table.add_column("Description", style="dim")
 
-    object_types = [td for td in types if td.is_object and td.fields]
+    object_types = [td for td in generation.types if td.is_object and td.fields]
     for td in object_types:
         description = td.description.splitlines()[0] if td.description else ""
         table.add_row(
@@ -112,12 +120,13 @@ def _summary(
     accessor_count = sum(len(td.fields) for td in object_types)
     console.print(table)
     console.print(
-        f"[dim]Source :[/] {escape(source_name)}   "
+        f"[dim]Source :[/] {escape(generation.source_name)}   "
         f"[dim]Séparateur :[/] [bold]{separator}[/]"
     )
     console.print(
         f"[green]✓[/] {accessor_count} accesseurs, "
-        f"{len(object_types)} types, {len(text.encode('utf-8'))} octets "
+        f"{len(object_types)} types, "
+        f"{len(generation.text.encode('utf-8'))} octets "
         f"→ [bold]{escape(destination)}[/]"
     )
 
@@ -134,7 +143,7 @@ def _generate(
     output: str | None,
     include_runtime: bool,
     quiet: bool,
-) -> tuple[list[TypeDef], str, str]:
+) -> Generation:
     """Lit, compile, génère et écrit les accesseurs."""
     with _progress(quiet) as progress:
         task = progress.add_task("Lecture du schéma", total=4)
@@ -161,7 +170,7 @@ def _generate(
             sys.stdout.write(text)
         progress.update(task, advance=1)
 
-    return types, text, source_name
+    return Generation(types, text, source_name)
 
 
 @app.default
@@ -201,7 +210,7 @@ def run(
     _banner(quiet)
 
     try:
-        types, text, source_name = _generate(
+        generation = _generate(
             schema,
             separator=separator,
             output=output,
@@ -221,7 +230,7 @@ def run(
         _error(str(exc))
         return 1
 
-    _summary(types, text, source_name, separator, output, quiet)
+    _summary(generation, separator, output, quiet)
     return 0
 
 

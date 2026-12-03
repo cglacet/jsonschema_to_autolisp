@@ -5,7 +5,7 @@ from __future__ import annotations
 from .compiler import Schema, SchemaCompiler
 from .emitters import emit_document
 
-__all__ = ["generate", "SchemaCompiler"]
+__all__ = ["SchemaCompiler", "generate"]
 
 
 def generate(

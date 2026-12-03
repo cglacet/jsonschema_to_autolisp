@@ -100,6 +100,7 @@ def find_velisp() -> str | None:
                 capture_output=True,
                 text=True,
                 timeout=10,
+                check=False,
             )
         except OSError:
             continue
@@ -130,6 +131,7 @@ def run_lisp(
         capture_output=True,
         text=True,
         timeout=30,
+        check=False,
     )
 
 

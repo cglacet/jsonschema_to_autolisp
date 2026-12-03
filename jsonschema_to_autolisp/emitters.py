@@ -61,8 +61,8 @@ def _inline_text(text: str) -> str:
 def _doc_lines(text: str) -> list[str]:
     """Découpe une description en lignes sûres pour ``;| ... |;``."""
     lines = []
-    for line in text.splitlines():
-        line = _comment_text(line).rstrip()
+    for raw_line in text.splitlines():
+        line = _comment_text(raw_line).rstrip()
         if line.lstrip().startswith("@"):
             line = "- " + line.lstrip()
         lines.append(line)
@@ -72,11 +72,14 @@ def _doc_lines(text: str) -> list[str]:
 def _join_or(items: Iterable[str]) -> str:
     """Joint des alternatives avec « or » et une virgule finale."""
     values = list(items)
-    if len(values) <= 1:
-        return values[0] if values else "Any value"
-    if len(values) == 2:
-        return f"{values[0]} or {values[1]}"
-    return ", ".join(values[:-1]) + ", or " + values[-1]
+    if not values:
+        return "Any value"
+    first, *rest = values
+    if not rest:
+        return first
+    if rest[1:]:
+        return ", ".join(values[:-1]) + ", or " + values[-1]
+    return f"{first} or {rest[0]}"
 
 
 def _dedupe(items: Iterable[str]) -> list[str]:
@@ -112,35 +115,29 @@ def _array_label(schema: dict, item_ref: TypeDef | None) -> str:
     return "Array (list)"
 
 
-def _type_labels(
-    schema: Schema,
-    ref: TypeDef | None = None,
-    item_ref: TypeDef | None = None,
+def _ref_labels(ref: TypeDef) -> list[str]:
+    """Décrit un type nommé référencé."""
+    if ref.is_object:
+        return [f"{ref.display} object (alist)"]
+    inner = _join_or(_type_labels(ref.schema, item_ref=ref.item_ref))
+    return [f"{ref.display} ({inner})"]
+
+
+def _untyped_labels(schema: dict, item_ref: TypeDef | None) -> list[str]:
+    """Décrit un schéma sans mot-clé ``type`` explicite."""
+    if is_object_schema(schema):
+        return ["Object (alist)"]
+    if is_array_schema(schema):
+        return [_array_label(schema, item_ref)]
+    return ["Any value"]
+
+
+def _declared_labels(
+    schema: dict,
+    type_: str | list[str],
+    item_ref: TypeDef | None,
 ) -> list[str]:
-    """Retourne les types possibles d'une valeur."""
-    if ref is not None:
-        if ref.is_object:
-            return [f"{ref.display} object (alist)"]
-        inner = _join_or(_type_labels(ref.schema, item_ref=ref.item_ref))
-        return [f"{ref.display} ({inner})"]
-
-    if schema is True:
-        return ["Any value"]
-    if schema is False:
-        return ["Never"]
-    if not isinstance(schema, dict):
-        return ["Any value"]
-    if "$ref" in schema:
-        return ["Referenced value"]
-
-    type_ = schema.get("type")
-    if type_ is None:
-        if is_object_schema(schema):
-            return ["Object (alist)"]
-        if is_array_schema(schema):
-            return [_array_label(schema, item_ref)]
-        return ["Any value"]
-
+    """Décrit les types déclarés par le mot-clé ``type``."""
     types = type_ if isinstance(type_, list) else [type_]
     labels: list[str] = []
     for name in types:
@@ -149,6 +146,25 @@ def _type_labels(
         else:
             labels.extend(_SCALAR_LABELS.get(name, [str(name)]))
     return _dedupe(labels) or ["Any value"]
+
+
+def _type_labels(
+    schema: Schema,
+    ref: TypeDef | None = None,
+    item_ref: TypeDef | None = None,
+) -> list[str]:
+    """Retourne les types possibles d'une valeur."""
+    if ref is not None:
+        return _ref_labels(ref)
+    if schema is True or not isinstance(schema, dict):
+        return ["Any value"]
+    if schema is False:
+        return ["Never"]
+    if "$ref" in schema:
+        return ["Referenced value"]
+    if schema.get("type") is None:
+        return _untyped_labels(schema, item_ref)
+    return _declared_labels(schema, schema["type"], item_ref)
 
 
 def _returns_label(
@@ -219,7 +235,7 @@ def _emit_type(td: TypeDef, separator: str, used_names: set[str]) -> str:
         chunks = [f";;; {display} n'a aucune propriété nommée.\n"]
 
     underline = ";;; " + "-" * max(0, 72 - len(title))
-    return "\n".join([title, underline]) + "\n" + "\n".join(chunks)
+    return f"{title}\n{underline}\n" + "\n".join(chunks)
 
 
 def emit_document(
