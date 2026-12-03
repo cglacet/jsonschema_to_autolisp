@@ -70,3 +70,8 @@ uv run jsc2lsp person.schema.json --separator=- -o person.lsp
 - [Guide de maintenance](maintenance.md)
 - [README du dépôt](https://github.com/cglacet/jsonschema_to_autolisp#readme)
 - [Code source](https://github.com/cglacet/jsonschema_to_autolisp)
+
+## Licence
+
+Distribué sous **GPL-3.0-only**. Voir
+[LICENSE](https://github.com/cglacet/jsonschema_to_autolisp/blob/master/LICENSE).

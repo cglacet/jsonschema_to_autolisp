@@ -96,3 +96,8 @@ tests/                   # tests pytest
 docs/                    # documentation Zensical
 test.sh                  # lance les tests
 ```
+
+## Licence
+
+Distribué sous **GNU General Public License v3.0 seulement**
+(`GPL-3.0-only`). Voir [LICENSE](LICENSE).
