@@ -26,45 +26,66 @@ il est traité par Python compilé en WebAssembly via Pyodide.
     <span class="sandbox-badge">Pyodide · local</span>
   </div>
 
-  <div class="sandbox-toolbar">
-    <label class="sandbox-field" for="sandbox-separator">
-      <span>Séparateur</span>
-      <select id="sandbox-separator">
-        <option value=":" selected>:</option>
-        <option value="_">_</option>
-        <option value="-">-</option>
-      </select>
-    </label>
+  <div class="sandbox-options">
+    <section class="sandbox-option-group sandbox-option-names">
+      <h3>Noms des accesseurs</h3>
+      <div class="sandbox-fields">
+        <label class="sandbox-field" for="sandbox-separator">
+          <span>Séparateur type / propriété</span>
+          <select id="sandbox-separator">
+            <option value=":" selected>:</option>
+            <option value="_">_</option>
+            <option value="-">-</option>
+          </select>
+        </label>
 
-    <label class="sandbox-field" for="sandbox-prefix">
-      <span>Préfixe</span>
-      <input
-        id="sandbox-prefix"
-        type="text"
-        placeholder="schme_"
-        autocomplete="off"
-        spellcheck="false"
-      >
-    </label>
+        <label class="sandbox-field" for="sandbox-prefix">
+          <span>Préfixe des fonctions</span>
+          <input
+            id="sandbox-prefix"
+            type="text"
+            placeholder="ex. schme_"
+            autocomplete="off"
+            spellcheck="false"
+          >
+        </label>
+      </div>
+      <p class="sandbox-example">
+        Exemple : <code id="sandbox-example">personne:age</code>
+      </p>
+    </section>
 
-    <label class="sandbox-switch" for="sandbox-runtime">
-      <input id="sandbox-runtime" type="checkbox">
-      <span>Inclure le runtime</span>
-    </label>
+    <section class="sandbox-option-group">
+      <h3>Runtime</h3>
+      <label class="sandbox-switch" for="sandbox-runtime">
+        <input id="sandbox-runtime" type="checkbox">
+        <span>Inclure les helpers <code>jsc_*</code></span>
+      </label>
+      <p class="sandbox-hint">
+        Les helpers sont ajoutés après les accesseurs.
+      </p>
+    </section>
 
-    <label class="sandbox-switch" for="sandbox-include-schema">
-      <input id="sandbox-include-schema" type="checkbox">
-      <span>Inclure le schéma</span>
-    </label>
+    <section class="sandbox-option-group">
+      <h3>Commentaires de métadonnées</h3>
+      <p class="sandbox-hint">
+        Ces informations sont injectées dans l'en-tête du fichier AutoLISP.
+      </p>
+      <label class="sandbox-switch" for="sandbox-include-schema">
+        <input id="sandbox-include-schema" type="checkbox">
+        <span>Inclure le schéma JSON d'entrée</span>
+      </label>
+      <label class="sandbox-switch" for="sandbox-generated-at">
+        <input id="sandbox-generated-at" type="checkbox">
+        <span>Inclure la date de génération</span>
+      </label>
+    </section>
 
-    <label class="sandbox-switch" for="sandbox-generated-at">
-      <input id="sandbox-generated-at" type="checkbox">
-      <span>Date de génération</span>
-    </label>
-
-    <button id="sandbox-run" class="sandbox-button" type="button">
-      Générer
-    </button>
+    <div class="sandbox-actions">
+      <button id="sandbox-run" class="sandbox-button" type="button">
+        Générer
+      </button>
+    </div>
   </div>
 
   <section class="sandbox-panel sandbox-command">

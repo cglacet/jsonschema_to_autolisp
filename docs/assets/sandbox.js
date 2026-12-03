@@ -21,6 +21,7 @@ const SCRIPT_URL = document.currentScript?.src;
     const copyCommandButton = document.getElementById("sandbox-copy-command");
     const status = document.getElementById("sandbox-status");
     const commandOutput = document.getElementById("sandbox-command");
+    const exampleOutput = document.getElementById("sandbox-example");
     const output = document.getElementById("sandbox-output");
 
     if (
@@ -33,7 +34,8 @@ const SCRIPT_URL = document.currentScript?.src;
       !runButton ||
       !copyButton ||
       !copyCommandButton ||
-      !commandOutput
+      !commandOutput ||
+      !exampleOutput
     ) {
       return;
     }
@@ -82,6 +84,12 @@ const SCRIPT_URL = document.currentScript?.src;
 
     function updateCommand() {
       commandOutput.textContent = buildCommand();
+    }
+
+    function updateExample() {
+      const prefix = prefixInput.value;
+      const separator = separatorInput.value;
+      exampleOutput.textContent = `${prefix}personne${separator}age`;
     }
 
     function loadScript(src) {
@@ -220,14 +228,21 @@ generate(
       includeSchemaInput,
       generatedAtInput,
     ]) {
-      control.addEventListener("input", updateCommand);
-      control.addEventListener("change", updateCommand);
+      control.addEventListener("input", () => {
+        updateCommand();
+        updateExample();
+      });
+      control.addEventListener("change", () => {
+        updateCommand();
+        updateExample();
+      });
     }
 
     runButton.addEventListener("click", generate);
     copyButton.addEventListener("click", copyOutput);
     copyCommandButton.addEventListener("click", copyCommand);
     updateCommand();
+    updateExample();
   }
 
   if (document.readyState === "loading") {
