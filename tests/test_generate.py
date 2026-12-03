@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import json
-import unittest
 from pathlib import Path
 from typing import Any
 
+import pytest
 from jsonschema.exceptions import SchemaError
 
 from jsonschema_to_autolisp import generate
@@ -14,301 +14,333 @@ from jsonschema_to_autolisp import generate
 FIXTURE = Path(__file__).parent / "fixtures" / "person.schema.json"
 
 
-def load_fixture() -> dict[str, Any]:
-    with FIXTURE.open(encoding="utf-8") as handle:
-        return json.load(handle)
+@pytest.fixture
+def schema() -> dict[str, Any]:
+    return json.loads(FIXTURE.read_text(encoding="utf-8"))
 
 
-class GenerateTests(unittest.TestCase):
-    def setUp(self) -> None:
-        self.schema = load_fixture()
+@pytest.mark.parametrize(
+    ("separator", "names"),
+    [
+        (
+            ":",
+            [
+                "person:name",
+                "person:deleted:at",
+                "person:address:city",
+                "address:city",
+            ],
+        ),
+        (
+            "_",
+            [
+                "person_name",
+                "person_deleted_at",
+                "person_address_city",
+            ],
+        ),
+        (
+            "-",
+            [
+                "person-name",
+                "person-deleted-at",
+                "person-address-city",
+            ],
+        ),
+    ],
+)
+def test_separator_names(
+    schema: dict[str, Any],
+    separator: str,
+    names: list[str],
+) -> None:
+    output = generate(schema, separator=separator)
+    for name in names:
+        assert f"(defun {name} (x)" in output
 
-    def test_default_colon_names(self) -> None:
-        output = generate(self.schema, source_name="person.schema.json")
-        self.assertIn("(defun person:name (x)", output)
-        self.assertIn("(defun person:deleted:at (x)", output)
-        self.assertIn("(defun person:address:city (x)", output)
-        self.assertIn("(defun address:city (x)", output)
 
-    def test_hyphen_names(self) -> None:
-        output = generate(self.schema, separator="-")
-        self.assertIn("(defun person-name (x)", output)
-        self.assertIn("(defun person-deleted-at (x)", output)
-        self.assertIn("(defun person-address-city (x)", output)
+def test_accessor_uses_json_key(schema: dict[str, Any]) -> None:
+    output = generate(schema)
+    assert '(jsc-get x "deletedAt")' in output
+    assert '(jsc-get x "previousAddresses")' in output
 
-    def test_underscore_names(self) -> None:
-        output = generate(self.schema, separator="_")
-        self.assertIn("(defun person_name (x)", output)
-        self.assertIn("(defun person_deleted_at (x)", output)
-        self.assertIn("(defun person_address_city (x)", output)
 
-    def test_accessor_uses_json_key(self) -> None:
-        output = generate(self.schema)
-        self.assertIn('(jsc-get x "deletedAt")', output)
-        self.assertIn('(jsc-get x "previousAddresses")', output)
+def test_inline_object_gets_synthetic_type(schema: dict[str, Any]) -> None:
+    output = generate(schema)
+    assert "(defun person:address (x)" in output
+    assert "(defun person:address:city (x)" in output
 
-    def test_inline_object_gets_synthetic_type(self) -> None:
-        output = generate(self.schema)
-        self.assertIn("(defun person:address (x)", output)
-        self.assertIn("(defun person:address:city (x)", output)
 
-    def test_ref_reuses_named_type(self) -> None:
-        output = generate(self.schema)
-        self.assertIn("(defun address:city (x)", output)
-        self.assertNotIn("(defun person:office:city (x)", output)
+def test_ref_reuses_named_type(schema: dict[str, Any]) -> None:
+    output = generate(schema)
+    assert "(defun address:city (x)" in output
+    assert "(defun person:office:city (x)" not in output
 
-    def test_scalar_definition_does_not_get_accessors(self) -> None:
-        output = generate(self.schema)
-        self.assertIn("Code (String)", output)
-        self.assertNotIn("(defun code:", output)
 
-    def test_docstring_standard(self) -> None:
-        output = generate(self.schema)
-        self.assertIn(";|", output)
-        self.assertIn("  @Description Full name.", output)
-        self.assertIn("  @Param x Person object (alist), 'null, or 'missing.", output)
-        self.assertIn("  @Returns String, 'null, or 'missing.", output)
-        self.assertIn('  @Remark Propriété JSON "name" de Person.', output)
-        self.assertIn("|;\n(defun person:name (x)", output)
+def test_scalar_definition_does_not_get_accessors(schema: dict[str, Any]) -> None:
+    output = generate(schema)
+    assert "Code (String)" in output
+    assert "(defun code:" not in output
 
-    def test_boolean_return_documentation(self) -> None:
-        output = generate(self.schema)
-        self.assertIn("  @Returns 'true, 'false, 'null, or 'missing.", output)
 
-    def test_array_return_documentation(self) -> None:
-        output = generate(self.schema)
-        self.assertIn("  @Returns Array (list of String), 'null, or 'missing.", output)
-        self.assertIn(
-            "  @Returns Array (list of Address object), 'null, or 'missing.",
-            output,
-        )
+def test_docstring_standard(schema: dict[str, Any]) -> None:
+    output = generate(schema)
+    assert ";|" in output
+    assert "  @Description Full name." in output
+    assert "  @Param x Person object (alist), 'null, or 'missing." in output
+    assert "  @Returns String, 'null, or 'missing." in output
+    assert '  @Remark Propriété JSON "name" de Person.' in output
+    assert "|;\n(defun person:name (x)" in output
 
-    def test_no_runtime(self) -> None:
-        output = generate(self.schema, include_runtime=False)
-        self.assertNotIn("(defun jsc-get", output)
-        self.assertIn("(defun person:name (x)", output)
 
-    def test_invalid_schema(self) -> None:
-        with self.assertRaises(SchemaError):
-            generate({"type": 42})
+def test_boolean_return_documentation(schema: dict[str, Any]) -> None:
+    output = generate(schema)
+    assert "  @Returns 'true, 'false, 'null, or 'missing." in output
 
-    def test_scalar_root_is_allowed(self) -> None:
-        output = generate({"type": "string"})
-        self.assertIn("Aucun accesseur généré", output)
 
-    def test_nullable_array_documentation(self) -> None:
-        schema = {
-            "title": "Thing",
+def test_array_return_documentation(schema: dict[str, Any]) -> None:
+    output = generate(schema)
+    assert "  @Returns Array (list of String), 'null, or 'missing." in output
+    assert "  @Returns Array (list of Address object), 'null, or 'missing." in output
+
+
+def test_no_runtime(schema: dict[str, Any]) -> None:
+    output = generate(schema, include_runtime=False)
+    assert "(defun jsc-get" not in output
+    assert "(defun person:name (x)" in output
+
+
+def test_invalid_schema() -> None:
+    with pytest.raises(SchemaError):
+        generate({"type": 42})
+
+
+def test_scalar_root_is_allowed() -> None:
+    output = generate({"type": "string"})
+    assert "Aucun accesseur généré" in output
+
+
+def test_nullable_array_documentation() -> None:
+    schema = {
+        "title": "Thing",
+        "type": "object",
+        "properties": {
+            "aliases": {
+                "type": ["array", "null"],
+                "items": {"type": "string"},
+            }
+        },
+    }
+    output = generate(schema)
+    assert "  @Returns Array (list of String), 'null, or 'missing." in output
+
+
+def test_root_ref_reuses_definition() -> None:
+    schema = {
+        "$ref": "#/$defs/Person",
+        "$defs": {
+            "Person": {
+                "type": "object",
+                "properties": {"name": {"type": "string"}},
+            }
+        },
+    }
+    output = generate(schema)
+    assert "(defun person:name (x)" in output
+    assert output.count("(defun person:name (x)") == 1
+
+
+def test_root_array_with_inline_items() -> None:
+    schema = {
+        "title": "People",
+        "type": "array",
+        "items": {
             "type": "object",
-            "properties": {
-                "aliases": {
-                    "type": ["array", "null"],
-                    "items": {"type": "string"},
-                }
-            },
-        }
-        output = generate(schema)
-        self.assertIn(
-            "  @Returns Array (list of String), 'null, or 'missing.",
-            output,
-        )
+            "properties": {"name": {"type": "string"}},
+        },
+    }
+    output = generate(schema)
+    assert "(defun people:item:name (x)" in output
 
-    def test_root_ref_reuses_definition(self) -> None:
-        schema = {
-            "$ref": "#/$defs/Person",
-            "$defs": {
-                "Person": {
-                    "type": "object",
-                    "properties": {"name": {"type": "string"}},
-                }
-            },
-        }
-        output = generate(schema)
-        self.assertIn("(defun person:name (x)", output)
-        self.assertEqual(output.count("(defun person:name (x)"), 1)
 
-    def test_root_array_with_inline_items(self) -> None:
-        schema = {
-            "title": "People",
-            "type": "array",
-            "items": {
+def test_root_name_wins_over_definition_collision() -> None:
+    schema = {
+        "title": "Person",
+        "type": "object",
+        "properties": {"name": {"type": "string"}},
+        "$defs": {
+            "Person": {
+                "type": "object",
+                "properties": {"other": {"type": "string"}},
+            }
+        },
+    }
+    output = generate(schema)
+    assert "(defun person:name (x)" in output
+    assert "(defun person:2:other (x)" in output
+
+
+def test_reference_chain_is_followed() -> None:
+    schema = {
+        "title": "Person",
+        "type": "object",
+        "properties": {"name": {"$ref": "#/$defs/Alias"}},
+        "$defs": {
+            "Alias": {"$ref": "#/$defs/Name"},
+            "Name": {"type": "string", "description": "A name."},
+        },
+    }
+    output = generate(schema)
+    assert "(defun person:name (x)" in output
+    assert "  @Returns Name (String), 'null, or 'missing." in output
+
+
+def test_root_reference_chain_is_followed() -> None:
+    schema = {
+        "$ref": "#/$defs/Alias",
+        "$defs": {
+            "Alias": {"$ref": "#/$defs/Person"},
+            "Person": {
                 "type": "object",
                 "properties": {"name": {"type": "string"}},
             },
-        }
-        output = generate(schema)
-        self.assertIn("(defun people:item:name (x)", output)
+        },
+    }
+    output = generate(schema)
+    assert "(defun person:name (x)" in output
+    assert output.count("(defun person:name (x)") == 1
 
-    def test_root_name_wins_over_definition_collision(self) -> None:
-        schema = {
-            "title": "Person",
-            "type": "object",
-            "properties": {"name": {"type": "string"}},
-            "$defs": {
-                "Person": {
-                    "type": "object",
-                    "properties": {"other": {"type": "string"}},
-                }
+
+def test_global_accessor_collisions_get_a_suffix() -> None:
+    schema = {
+        "title": "Person",
+        "type": "object",
+        "properties": {
+            "address": {
+                "type": "object",
+                "properties": {"city": {"type": "string"}},
             },
-        }
-        output = generate(schema)
-        self.assertIn("(defun person:name (x)", output)
-        self.assertIn("(defun person:2:other (x)", output)
+            "address.city": {"type": "string"},
+        },
+    }
+    output = generate(schema)
+    assert "(defun person:address:city (x)" in output
+    assert "(defun person:address:city:2 (x)" in output
 
-    def test_reference_chain_is_followed(self) -> None:
-        schema = {
-            "title": "Person",
-            "type": "object",
-            "properties": {"name": {"$ref": "#/$defs/Alias"}},
-            "$defs": {
-                "Alias": {"$ref": "#/$defs/Name"},
-                "Name": {"type": "string", "description": "A name."},
-            },
-        }
-        output = generate(schema)
-        self.assertIn("(defun person:name (x)", output)
-        self.assertIn("  @Returns Name (String), 'null, or 'missing.", output)
 
-    def test_root_reference_chain_is_followed(self) -> None:
-        schema = {
-            "$ref": "#/$defs/Alias",
-            "$defs": {
-                "Alias": {"$ref": "#/$defs/Person"},
-                "Person": {
-                    "type": "object",
-                    "properties": {"name": {"type": "string"}},
+def test_runtime_names_are_reserved() -> None:
+    schema = {
+        "title": "JSC",
+        "type": "object",
+        "properties": {"get": {"type": "string"}},
+    }
+    output = generate(schema, separator="-")
+    assert "(defun jsc-get (obj key / pair)" in output
+    assert "(defun jsc-get-2 (x)" in output
+
+
+def test_titles_cannot_escape_comments() -> None:
+    schema = {
+        "title": "X\n(defun evil () 1)",
+        "type": "object",
+        "properties": {
+            "name": {
+                "type": "string",
+                "description": "bad |; (defun evil2 () 2)",
+            }
+        },
+    }
+    output = generate(schema, source_name="file\n(defun evil3 () 3).json")
+    for name in ("evil", "evil2", "evil3"):
+        assert f"\n(defun {name}" not in output
+
+
+def test_explicit_type_wins_over_properties() -> None:
+    schema = {
+        "title": "Thing",
+        "type": "string",
+        "properties": {"name": {"type": "string"}},
+    }
+    output = generate(schema)
+    assert "Aucun accesseur généré" in output
+    assert "(defun thing:name" not in output
+
+
+def test_whitespace_only_title_uses_root() -> None:
+    schema = {
+        "title": "   ",
+        "type": "object",
+        "properties": {"name": {"type": "string"}},
+    }
+    output = generate(schema)
+    assert "(defun root:name (x)" in output
+
+
+def test_draft7_definitions() -> None:
+    schema = {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "title": "Company",
+        "type": "object",
+        "properties": {"owner": {"$ref": "#/definitions/Person"}},
+        "definitions": {
+            "Person": {
+                "type": "object",
+                "properties": {"name": {"type": "string"}},
+            }
+        },
+    }
+    output = generate(schema)
+    assert "(defun company:owner (x)" in output
+    assert "(defun person:name (x)" in output
+
+
+def test_recursive_ref() -> None:
+    schema = {
+        "title": "Node",
+        "type": "object",
+        "properties": {"child": {"$ref": "#"}},
+    }
+    output = generate(schema)
+    assert "(defun node:child (x)" in output
+    assert "  @Returns Node object (alist), 'null, or 'missing." in output
+
+
+def test_invalid_ref_raises_value_error() -> None:
+    with pytest.raises(ValueError):
+        generate(
+            {
+                "type": "object",
+                "properties": {"x": {"$ref": "#/$defs/Missing"}},
+            }
+        )
+
+
+def test_circular_ref_chain_raises_value_error() -> None:
+    with pytest.raises(ValueError):
+        generate(
+            {
+                "title": "Thing",
+                "type": "object",
+                "properties": {"x": {"$ref": "#/$defs/A"}},
+                "$defs": {
+                    "A": {"$ref": "#/$defs/B"},
+                    "B": {"$ref": "#/$defs/A"},
                 },
-            },
-        }
-        output = generate(schema)
-        self.assertIn("(defun person:name (x)", output)
-        self.assertEqual(output.count("(defun person:name (x)"), 1)
-
-    def test_global_accessor_collisions_get_a_suffix(self) -> None:
-        schema = {
-            "title": "Person",
-            "type": "object",
-            "properties": {
-                "address": {
-                    "type": "object",
-                    "properties": {"city": {"type": "string"}},
-                },
-                "address.city": {"type": "string"},
-            },
-        }
-        output = generate(schema)
-        self.assertIn("(defun person:address:city (x)", output)
-        self.assertIn("(defun person:address:city:2 (x)", output)
-
-    def test_runtime_names_are_reserved(self) -> None:
-        schema = {
-            "title": "JSC",
-            "type": "object",
-            "properties": {"get": {"type": "string"}},
-        }
-        output = generate(schema, separator="-")
-        self.assertIn("(defun jsc-get (obj key / pair)", output)
-        self.assertIn("(defun jsc-get-2 (x)", output)
-
-    def test_titles_cannot_escape_comments(self) -> None:
-        schema = {
-            "title": "X\n(defun evil () 1)",
-            "type": "object",
-            "properties": {
-                "name": {
-                    "type": "string",
-                    "description": "bad |; (defun evil2 () 2)",
-                }
-            },
-        }
-        output = generate(schema, source_name="file\n(defun evil3 () 3).json")
-        for name in ("evil", "evil2", "evil3"):
-            self.assertNotIn(f"\n(defun {name}", output)
-
-    def test_explicit_type_wins_over_properties(self) -> None:
-        schema = {
-            "title": "Thing",
-            "type": "string",
-            "properties": {"name": {"type": "string"}},
-        }
-        output = generate(schema)
-        self.assertIn("Aucun accesseur généré", output)
-        self.assertNotIn("(defun thing:name", output)
-
-    def test_whitespace_only_title_uses_root(self) -> None:
-        schema = {
-            "title": "   ",
-            "type": "object",
-            "properties": {"name": {"type": "string"}},
-        }
-        output = generate(schema)
-        self.assertIn("(defun root:name (x)", output)
-
-    def test_draft7_definitions(self) -> None:
-        schema = {
-            "$schema": "http://json-schema.org/draft-07/schema#",
-            "title": "Company",
-            "type": "object",
-            "properties": {"owner": {"$ref": "#/definitions/Person"}},
-            "definitions": {
-                "Person": {
-                    "type": "object",
-                    "properties": {"name": {"type": "string"}},
-                }
-            },
-        }
-        output = generate(schema)
-        self.assertIn("(defun company:owner (x)", output)
-        self.assertIn("(defun person:name (x)", output)
-
-    def test_recursive_ref(self) -> None:
-        schema = {
-            "title": "Node",
-            "type": "object",
-            "properties": {"child": {"$ref": "#"}},
-        }
-        output = generate(schema)
-        self.assertIn("(defun node:child (x)", output)
-        self.assertIn("  @Returns Node object (alist), 'null, or 'missing.", output)
-
-    def test_invalid_ref_raises_value_error(self) -> None:
-        with self.assertRaises(ValueError):
-            generate(
-                {
-                    "type": "object",
-                    "properties": {"x": {"$ref": "#/$defs/Missing"}},
-                }
-            )
-
-    def test_circular_ref_chain_raises_value_error(self) -> None:
-        with self.assertRaises(ValueError):
-            generate(
-                {
-                    "title": "Thing",
-                    "type": "object",
-                    "properties": {"x": {"$ref": "#/$defs/A"}},
-                    "$defs": {
-                        "A": {"$ref": "#/$defs/B"},
-                        "B": {"$ref": "#/$defs/A"},
-                    },
-                }
-            )
-
-    def test_duplicate_normalized_property_names(self) -> None:
-        schema = {
-            "title": "Thing",
-            "type": "object",
-            "properties": {
-                "first-name": {"type": "string"},
-                "firstName": {"type": "string"},
-            },
-        }
-        output = generate(schema)
-        self.assertIn("(defun thing:first:name (x)", output)
-        self.assertIn("(defun thing:first:name:2 (x)", output)
-        self.assertIn('(jsc-get x "first-name")', output)
-        self.assertIn('(jsc-get x "firstName")', output)
+            }
+        )
 
 
-if __name__ == "__main__":
-    unittest.main()
+def test_duplicate_normalized_property_names() -> None:
+    schema = {
+        "title": "Thing",
+        "type": "object",
+        "properties": {
+            "first-name": {"type": "string"},
+            "firstName": {"type": "string"},
+        },
+    }
+    output = generate(schema)
+    assert "(defun thing:first:name (x)" in output
+    assert "(defun thing:first:name:2 (x)" in output
+    assert '(jsc-get x "first-name")' in output
+    assert '(jsc-get x "firstName")' in output

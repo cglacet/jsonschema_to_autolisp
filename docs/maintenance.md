@@ -1,0 +1,95 @@
+---
+icon: lucide/wrench
+---
+
+# Maintenance
+
+Petit guide pour modifier, tester et publier le projet.
+
+## Installation
+
+Prérequis : Python 3.10+, [uv](https://docs.astral.sh/uv/) et, pour les tests
+d'exécution, [VeLisp](https://github.com/ten0s/velisp).
+
+```bash
+uv sync --group dev
+```
+
+## Tests
+
+```bash
+./test.sh
+```
+
+Le script utilise `uv run --frozen --group dev pytest`. Il détecte
+automatiquement un binaire VeLisp local et ignore les tests d'exécution s'il
+n'en trouve pas.
+
+```bash
+VELISP=/chemin/vers/velisp ./test.sh
+```
+
+## Architecture
+
+```text
+jsonschema_to_autolisp/
+  compiler.py   # JSON Schema -> graphe TypeDef/Field
+  emitters.py   # graphe -> code et documentation AutoLISP
+  runtime.lsp   # jsc-get, jsc-at, sentinelles et helpers
+  __main__.py   # CLI Cyclopts + Rich
+tests/
+  test_generate.py
+  test_naming.py
+  test_cli.py
+  test_runtime.py
+```
+
+Flux de génération :
+
+1. `SchemaCompiler` valide le schéma et résout les `$ref`.
+2. Il construit un petit graphe de `TypeDef` et `Field`.
+3. `emit_document` transforme ce graphe en commentaires AutoLispExt et en
+   `defun`.
+4. La CLI écrit le résultat sur stdout ou dans `--output`.
+
+## Ajouter une fonctionnalité
+
+- **Nouveau type de nœud** : ajouter la découverte dans `compiler.py`, puis
+  exposer les métadonnées nécessaires dans `Field` ou `TypeDef`.
+- **Nouveau rendu** : ajouter un émetteur dans `emitters.py` et couvrir le
+  comportement dans `tests/test_generate.py`.
+- **Nouvelle fonction runtime** : l'ajouter dans `runtime.lsp`, puis réserver
+  son nom dans `RUNTIME_FUNCTIONS`.
+- **Nouvelle option CLI** : l'ajouter dans `run()` dans `__main__.py` et la
+  tester dans `tests/test_cli.py`.
+
+Les docstrings Python sont en français. Les commentaires générés suivent le
+format AutoLispExt (`@Description`, `@Param`, `@Returns`, `@Remark`).
+
+## Documentation
+
+```bash
+uv run --group dev zensical serve
+uv run --group dev zensical build --clean
+```
+
+Le site est généré dans `site/`. La configuration se trouve dans
+`zensical.toml`.
+
+## Publication GitHub Pages
+
+Le workflow `.github/workflows/docs.yml` construit le site avec Zensical et le
+déploie sur GitHub Pages à chaque push sur `master` ou `main`.
+
+Dans les paramètres GitHub du dépôt, la source Pages doit être réglée sur
+**GitHub Actions**. Le site est ensuite publié sur :
+
+<https://cglacet.github.io/jsonschema_to_autolisp/>
+
+## Limites connues
+
+- pas encore de prédicats de validation générés ;
+- `allOf` / `anyOf` / `oneOf` non pris en charge ;
+- `prefixItems` et les scopes `$id` imbriqués ne sont pas pris en charge ;
+- les `$ref` externes ne sont pas récupérés ;
+- les objets et tableaux vides valent tous deux `nil` en AutoLISP.

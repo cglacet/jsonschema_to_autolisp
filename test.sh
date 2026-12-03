@@ -17,4 +17,4 @@ if [[ -z "${VELISP:-}" ]]; then
   done
 fi
 
-exec uv run --frozen python -m unittest discover -s tests -v "$@"
+exec uv run --frozen --group dev pytest -v "$@"

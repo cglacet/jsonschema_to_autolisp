@@ -6,48 +6,14 @@ import json
 import os
 import shutil
 import subprocess
-import tempfile
-import unittest
 from pathlib import Path
 from typing import Any
+
+import pytest
 
 from jsonschema_to_autolisp import generate
 
 FIXTURE = Path(__file__).parent / "fixtures" / "person.schema.json"
-
-
-def load_fixture() -> dict[str, Any]:
-    with FIXTURE.open(encoding="utf-8") as handle:
-        return json.load(handle)
-
-
-def find_velisp() -> str | None:
-    candidates = [
-        os.environ.get("VELISP"),
-        shutil.which("velisp"),
-        str(Path.home() / "velisp" / "linux" / "velisp"),
-    ]
-    for candidate in candidates:
-        if not candidate:
-            continue
-        path = Path(candidate)
-        if not path.is_file():
-            continue
-        try:
-            result = subprocess.run(
-                [str(path), "--no-dcl", "--version"],
-                capture_output=True,
-                text=True,
-                timeout=10,
-            )
-        except OSError:
-            continue
-        if result.returncode == 0:
-            return str(path)
-    return None
-
-
-VELISP = find_velisp()
 
 ASSERTIONS = r"""
 (setq p '(("name" . "Alice")
@@ -110,54 +76,102 @@ ASSERTIONS = r"""
 """
 
 
-def run_lisp(script: str) -> subprocess.CompletedProcess[str]:
-    with tempfile.TemporaryDirectory() as directory:
-        script_path = Path(directory) / "generated_test.lsp"
-        script_path.write_text(script, encoding="utf-8")
-        return subprocess.run(
-            [VELISP, "--no-dcl", str(script_path)],
-            capture_output=True,
-            text=True,
-            timeout=30,
-        )
+def load_fixture() -> dict[str, Any]:
+    return json.loads(FIXTURE.read_text(encoding="utf-8"))
 
 
-@unittest.skipUnless(VELISP, "VeLisp is not available; set VELISP=/path/to/velisp")
-class RuntimeTests(unittest.TestCase):
-    def assert_lisp_ok(self, script: str) -> None:
-        result = run_lisp(script)
-        self.assertEqual(
-            result.returncode,
-            0,
-            msg=f"VeLisp failed\nstdout:\n{result.stdout}\nstderr:\n{result.stderr}",
-        )
-
-    def test_generated_accessors_run_in_velisp(self) -> None:
-        schema = load_fixture()
-        generated = generate(schema, source_name="person.schema.json")
-        self.assert_lisp_ok(generated + "\n" + ASSERTIONS)
-
-    def test_each_separator_produces_valid_lisp(self) -> None:
-        schema = {
-            "title": "Person",
-            "type": "object",
-            "properties": {"name": {"type": "string"}},
-        }
-        for separator, accessor in (
-            (":", "person:name"),
-            ("_", "person_name"),
-            ("-", "person-name"),
-        ):
-            with self.subTest(separator=separator):
-                generated = generate(schema, separator=separator)
-                script = (
-                    generated
-                    + f'\n(setq p \'(("name" . "Alice")))\n'
-                    + f"(if (not (equal ({accessor} p) \"Alice\")) (exit 1))\n"
-                    + "(exit 0)\n"
-                )
-                self.assert_lisp_ok(script)
+def find_velisp() -> str | None:
+    """Retourne un binaire VeLisp fonctionnel, s'il existe."""
+    candidates = [
+        os.environ.get("VELISP"),
+        shutil.which("velisp"),
+        str(Path.home() / "velisp" / "linux" / "velisp"),
+        str(Path.home() / "velisp-0.8.0-linux-x64" / "velisp"),
+    ]
+    for candidate in candidates:
+        if not candidate:
+            continue
+        path = Path(candidate)
+        if not path.is_file():
+            continue
+        try:
+            result = subprocess.run(
+                [str(path), "--no-dcl", "--version"],
+                capture_output=True,
+                text=True,
+                timeout=10,
+            )
+        except OSError:
+            continue
+        if result.returncode == 0:
+            return str(path)
+    return None
 
 
-if __name__ == "__main__":
-    unittest.main()
+@pytest.fixture(scope="session")
+def velisp() -> str:
+    """Fournit VeLisp, ou ignore les tests d'exécution."""
+    path = find_velisp()
+    if path is None:
+        pytest.skip("VeLisp n'est pas disponible ; définir VELISP=/chemin/vers/velisp")
+    return path
+
+
+def run_lisp(
+    velisp_bin: str,
+    script: str,
+    tmp_path: Path,
+) -> subprocess.CompletedProcess[str]:
+    """Écrit et exécute un script AutoLISP avec VeLisp."""
+    script_path = tmp_path / "generated_test.lsp"
+    script_path.write_text(script, encoding="utf-8")
+    return subprocess.run(
+        [velisp_bin, "--no-dcl", str(script_path)],
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+
+
+def assert_lisp_ok(
+    velisp_bin: str,
+    script: str,
+    tmp_path: Path,
+) -> None:
+    result = run_lisp(velisp_bin, script, tmp_path)
+    assert result.returncode == 0, (
+        f"VeLisp a échoué\nstdout:\n{result.stdout}\nstderr:\n{result.stderr}"
+    )
+
+
+def test_generated_accessors_run_in_velisp(velisp: str, tmp_path: Path) -> None:
+    generated = generate(load_fixture(), source_name="person.schema.json")
+    assert_lisp_ok(velisp, generated + "\n" + ASSERTIONS, tmp_path)
+
+
+@pytest.mark.parametrize(
+    ("separator", "accessor"),
+    [
+        (":", "person:name"),
+        ("_", "person_name"),
+        ("-", "person-name"),
+    ],
+)
+def test_each_separator_produces_valid_lisp(
+    velisp: str,
+    tmp_path: Path,
+    separator: str,
+    accessor: str,
+) -> None:
+    schema = {
+        "title": "Person",
+        "type": "object",
+        "properties": {"name": {"type": "string"}},
+    }
+    script = (
+        generate(schema, separator=separator)
+        + '\n(setq p \'(("name" . "Alice")))\n'
+        + f'(if (not (equal ({accessor} p) "Alice")) (exit 1))\n'
+        + "(exit 0)\n"
+    )
+    assert_lisp_ok(velisp, script, tmp_path)

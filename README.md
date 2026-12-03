@@ -1,5 +1,11 @@
 # jsonschema-to-autolisp
 
+> **Avertissement IA** : ce projet a été codé par **DeepSeek V4.1 Flash**
+> (`verda/deepseek-4-1-flash-1017`) via **OpenCode** (mode Code), puis testé
+> avec `uv`, `pytest` et VeLisp.
+>
+> Documentation : <https://cglacet.github.io/jsonschema_to_autolisp/>
+
 Génère une petite bibliothèque d'accesseurs AutoLISP en lecture seule à partir
 d'un JSON Schema.
 
@@ -40,7 +46,7 @@ uv sync
 
 Les dépendances sont `jsonschema` (validation du schéma), `referencing`
 (résolution des `$ref`), `cyclopts` (CLI) et `rich` (couleurs, progression et
-résumé).
+résumé). Les outils de développement sont `pytest` et `zensical` :
 
 ## Utilisation
 
@@ -149,11 +155,19 @@ de manière fiable un alist d'objet passé par erreur.
 ./test.sh
 ```
 
-Le script utilise `uv run --frozen` et détecte automatiquement un binaire VeLisp
-local. Les tests d'exécution sont ignorés si VeLisp n'est pas disponible.
+Le script utilise `uv run --frozen --group dev pytest` et détecte
+automatiquement un binaire VeLisp local. Les tests d'exécution sont ignorés si
+VeLisp n'est pas disponible.
 
 ```bash
 VELISP=/path/to/velisp ./test.sh
+```
+
+La documentation se construit avec Zensical :
+
+```bash
+uv run --group dev zensical serve
+uv run --group dev zensical build --clean
 ```
 
 ## Organisation
@@ -164,6 +178,9 @@ jsonschema_to_autolisp/
   emitters.py   # graphe -> code et documentation AutoLISP
   runtime.lsp   # jsc-get, jsc-at, sentinelles et helpers de type
   __main__.py   # CLI cyclopts + rich
+docs/           # documentation Zensical
+zensical.toml   # configuration du site
+.github/workflows/docs.yml # publication GitHub Pages
 test.sh         # lance les tests avec uv
 uv.lock         # verrouillage des dépendances
 ```

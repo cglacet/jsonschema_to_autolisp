@@ -23,3 +23,12 @@ packages = ["jsonschema_to_autolisp"]
 
 [tool.setuptools.package-data]
 jsonschema_to_autolisp = ["runtime.lsp"]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "zensical>=0.0.67",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
