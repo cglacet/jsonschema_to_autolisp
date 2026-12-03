@@ -124,11 +124,13 @@ construction Zensical.
 ## Documentation
 
 Un [bac à sable interactif](https://cglacet.github.io/jsonschema_to_autolisp/sandbox/)
-permet de tester le générateur dans le navigateur avec Pyodide. Le site est
-construit avec [Zensical](https://zensical.org/docs/).
+permet de tester le générateur dans le navigateur avec Pyodide. Le code généré
+peut aussi être exécuté dans un interpréteur VeLisp embarqué, dans un Web
+Worker. Le site est construit avec [Zensical](https://zensical.org/docs/).
 
 ```bash
 ./scripts/build_sandbox_wheel.sh
+./scripts/build_velisp_browser.sh   # optionnel, bundle déjà versionné
 uv run --group dev zensical serve
 ```
 
@@ -153,3 +155,7 @@ test.sh                  # lance les tests
 Distribué sous **GNU General Public License v3.0 seulement**
 (`GPL-3.0-only`). Voir
 [LICENSE](https://github.com/cglacet/jsonschema_to_autolisp/blob/master/LICENSE).
+
+Le bundle VeLisp du bac à sable est sous GPL-3.0-or-later ; voir
+[`docs/assets/velisp.LICENSE.txt`](docs/assets/velisp.LICENSE.txt) et
+<https://github.com/cglacet/velisp>.

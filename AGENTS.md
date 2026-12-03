@@ -166,14 +166,22 @@ Structure :
 La page d'accueil `docs/index.md` inclut `README.md` via `pymdownx.snippets`.
 Les pages Internals utilisent `mkdocstrings` et les docstrings Google-style.
 
-Le bac à sable est une page Pyodide. Son code vit dans :
+Le bac à sable est une page Pyodide avec un interpréteur VeLisp optionnel
+exécuté dans un Web Worker. Son code vit dans :
 
 ```text
 docs/sandbox.md
 docs/assets/sandbox.js
 docs/assets/sandbox.css
+docs/assets/velisp-worker.js
+docs/assets/velisp.min.js
+docs/assets/velisp.LICENSE.txt
 scripts/build_sandbox_wheel.sh
+scripts/build_velisp_browser.sh
 ```
+
+Le bundle `velisp.min.js` est construit depuis le fork
+<https://github.com/cglacet/velisp> et distribué sous GPL-3.0-or-later.
 
 La roue Python est générée à la construction du site et ignorée par Git.
 

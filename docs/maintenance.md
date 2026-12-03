@@ -9,7 +9,8 @@ Petit guide pour modifier, tester et publier le projet.
 ## Installation
 
 Prérequis : Python 3.13+, [uv](https://docs.astral.sh/uv/) et, pour les tests
-d'exécution, [VeLisp](https://github.com/ten0s/velisp).
+d'exécution, [VeLisp](https://github.com/ten0s/velisp). Node.js et npm sont
+uniquement nécessaires pour reconstruire le bundle navigateur.
 
 ```bash
 uv sync --group dev
@@ -88,9 +89,10 @@ tests/
   test_cli.py
   test_runtime.py
 docs/
-  assets/         # JS/CSS du bac à sable
+  assets/         # JS/CSS du bac à sable et bundle VeLisp
 scripts/
   build_sandbox_wheel.sh
+  build_velisp_browser.sh
 ```
 
 Flux de génération :
@@ -135,6 +137,24 @@ La page [Bac à sable](sandbox.md) charge Pyodide et la roue générée par
 `scripts/build_sandbox_wheel.sh`. Le workflow de documentation construit cette
 roue automatiquement.
 
+Le bundle VeLisp utilisé par l'interpréteur est versionné dans
+`docs/assets/velisp.min.js`. Pour le reconstruire depuis le fork :
+
+```bash
+./scripts/build_velisp_browser.sh
+```
+
+Le script clone <https://github.com/cglacet/velisp> dans `.cache/velisp`,
+installe les dépendances du build navigateur, puis copie le bundle et sa
+licence. Pour travailler sur un checkout local du fork :
+
+```bash
+VELISP_DIR=/chemin/vers/velisp ./scripts/build_velisp_browser.sh
+```
+
+Le bundle est distribué sous GPL-3.0-or-later ; `docs/assets/velisp.LICENSE.txt`
+contient la licence et le source reste disponible sur le fork.
+
 La documentation suit trois niveaux de lecture : **Guide** pour démarrer,
 **Bac à sable** pour expérimenter, **Internals** pour les docstrings et les
 détails d'implémentation. Les pages internes utilisent `mkdocstrings` pour
@@ -173,4 +193,7 @@ uv tool install jsonschema-to-autolisp
 - `allOf` / `anyOf` / `oneOf` non pris en charge ;
 - `prefixItems` et les scopes `$id` imbriqués ne sont pas pris en charge ;
 - les `$ref` externes ne sont pas récupérés ;
-- les objets et tableaux vides valent tous deux `nil` en AutoLISP.
+- les objets et tableaux vides valent tous deux `nil` en AutoLISP ;
+- l'interpréteur navigateur ne fournit ni DCL, ni système de fichiers réel,
+  ni commandes shell ; il exécute uniquement le cœur AutoLISP et les helpers
+  `jsc_*`.

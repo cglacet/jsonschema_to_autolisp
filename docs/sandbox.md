@@ -15,6 +15,11 @@ il est traité par Python compilé en WebAssembly via Pyodide.
     est affichée et peut être copiée. `--source-date` nécessite un fichier
     source ; `--quiet` ne modifie pas la sortie.
 
+    Le code généré peut ensuite être exécuté dans un interpréteur VeLisp
+    embarqué, dans un Web Worker. Le bundle est distribué sous
+    GPL-3.0-or-later ; son source est disponible sur
+    [github.com/cglacet/velisp](https://github.com/cglacet/velisp).
+
 <div class="sandbox">
   <div class="sandbox-header">
     <div>
@@ -58,7 +63,7 @@ il est traité par Python compilé en WebAssembly via Pyodide.
     <section class="sandbox-option-group">
       <h3>Runtime</h3>
       <label class="sandbox-switch" for="sandbox-runtime">
-        <input id="sandbox-runtime" type="checkbox">
+        <input id="sandbox-runtime" type="checkbox" checked>
         <span>Inclure les helpers <code>jsc_*</code></span>
       </label>
       <p class="sandbox-hint">
@@ -129,6 +134,60 @@ il est traité par Python compilé en WebAssembly via Pyodide.
       <pre id="sandbox-output" class="sandbox-output" aria-live="polite"></pre>
     </section>
   </div>
+
+  <section class="sandbox-panel sandbox-interpreter">
+    <div class="sandbox-panel-head">
+      <span>Interpréteur VeLisp</span>
+      <span class="sandbox-hint">local · Web Worker</span>
+    </div>
+    <div class="sandbox-interpreter-body">
+      <p class="sandbox-interpreter-intro">
+        Le code généré est rechargé à chaque exécution. La variable
+        <code>data</code> reçoit la valeur ci-dessous, lue avec
+        <code>read</code>. Les helpers <code>jsc_*</code> doivent être inclus
+        pour que les accesseurs fonctionnent.
+      </p>
+
+      <div class="sandbox-interpreter-fields">
+        <label class="sandbox-field" for="sandbox-data">
+          <span>Données AutoLISP</span>
+          <textarea
+            id="sandbox-data"
+            spellcheck="false"
+            aria-label="Données AutoLISP"
+          >(("name" . "Alice")
+ ("age" . 30)
+ ("tags" . ("lisp" "json")))</textarea>
+        </label>
+
+        <label class="sandbox-field" for="sandbox-expression">
+          <span>Expression à évaluer</span>
+          <input
+            id="sandbox-expression"
+            type="text"
+            value="(person:name data)"
+            autocomplete="off"
+            spellcheck="false"
+          >
+        </label>
+      </div>
+
+      <div class="sandbox-interpreter-actions">
+        <button id="sandbox-eval" class="sandbox-button" type="button" disabled>
+          Exécuter
+        </button>
+        <span id="sandbox-interpreter-status" class="sandbox-hint">
+          En attente du code généré.
+        </span>
+      </div>
+
+      <pre
+        id="sandbox-console"
+        class="sandbox-console"
+        aria-live="polite"
+      >Prêt.</pre>
+    </div>
+  </section>
 
   <p id="sandbox-status" class="sandbox-status" data-kind="ready" aria-live="polite">
     Prêt. Le code s'exécute localement dans votre navigateur.
