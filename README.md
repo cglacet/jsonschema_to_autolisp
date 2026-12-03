@@ -38,8 +38,9 @@ Le projet utilise [uv](https://docs.astral.sh/uv/) et son fichier `uv.lock` :
 uv sync
 ```
 
-Les dépendances sont `jsonschema` (validation du schéma) et `referencing`
-(résolution des `$ref`).
+Les dépendances sont `jsonschema` (validation du schéma), `referencing`
+(résolution des `$ref`), `cyclopts` (CLI) et `rich` (couleurs, progression et
+résumé).
 
 ## Utilisation
 
@@ -55,6 +56,10 @@ uv run python -m jsonschema_to_autolisp person.schema.json -o person.lsp
 
 Par défaut, la sortie contient un petit runtime `jsc-*` et un accesseur par
 propriété d'objet.
+
+Sur un terminal, la commande affiche une barre de progression, un tableau
+récapitulatif et des couleurs. `--quiet` désactive ces éléments ; le code
+AutoLISP reste toujours écrit sur stdout (ou dans `--output`).
 
 ### Séparateur de noms
 
@@ -158,7 +163,7 @@ jsonschema_to_autolisp/
   compiler.py   # JSON Schema -> petit graphe TypeDef/Field
   emitters.py   # graphe -> code et documentation AutoLISP
   runtime.lsp   # jsc-get, jsc-at, sentinelles et helpers de type
-  __main__.py   # CLI
+  __main__.py   # CLI cyclopts + rich
 test.sh         # lance les tests avec uv
 uv.lock         # verrouillage des dépendances
 ```

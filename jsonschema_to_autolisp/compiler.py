@@ -11,7 +11,7 @@ import re
 import unicodedata
 from collections.abc import Iterator
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Literal, get_args
 
 from jsonschema import validators
 from referencing import Registry, Resource
@@ -24,7 +24,8 @@ from referencing.jsonschema import (
     DRAFT202012,
 )
 
-SEPARATORS = (":", "_", "-")
+Separator = Literal[":", "_", "-"]
+SEPARATORS = get_args(Separator)
 
 Schema = dict[str, Any] | bool
 

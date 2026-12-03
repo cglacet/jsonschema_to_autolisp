@@ -70,6 +70,12 @@ class CliTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("jsc2lsp 0.1.0", result.stdout)
 
+    def test_help_lists_options(self) -> None:
+        result = run_cli("--help")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for option in ("--separator", "--no-runtime", "--quiet"):
+            self.assertIn(option, result.stdout)
+
     def test_output_write_error_is_reported(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "missing" / "person.lsp"

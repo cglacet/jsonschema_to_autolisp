@@ -2,17 +2,40 @@
 
 from __future__ import annotations
 
-import argparse
 import json
 import sys
 from pathlib import Path
+from typing import Annotated
 
+from cyclopts import App, Parameter
 from jsonschema.exceptions import SchemaError
+from rich import box
+from rich.console import Console
+from rich.markup import escape
+from rich.panel import Panel
+from rich.progress import (
+    BarColumn,
+    Progress,
+    SpinnerColumn,
+    TaskProgressColumn,
+    TextColumn,
+    TimeElapsedColumn,
+)
+from rich.table import Table
 
-from . import generate
-from .compiler import SEPARATORS, Schema
+from .compiler import Schema, SchemaCompiler, Separator, TypeDef
+from .emitters import emit_document
 
 VERSION = "0.1.0"
+
+console = Console(stderr=True)
+
+app = App(
+    name="jsc2lsp",
+    version=f"jsc2lsp {VERSION}",
+    help="Génère des accesseurs AutoLISP en lecture seule depuis un JSON Schema.",
+    help_format="rich",
+)
 
 
 def _read_schema(path: str) -> tuple[Schema, str, str]:
@@ -27,79 +50,161 @@ def _read_schema(path: str) -> tuple[Schema, str, str]:
     return schema, schema_path.name, schema_path.resolve().as_uri()
 
 
-def _build_parser() -> argparse.ArgumentParser:
-    """Construit le parseur d'arguments."""
-    parser = argparse.ArgumentParser(
-        prog="jsc2lsp",
-        description=(
-            "Génère des accesseurs AutoLISP en lecture seule depuis un JSON "
-            "Schema. Les objets sont des alists pointées, les tableaux des "
-            "listes, et les atomes JSON sont 'true, 'false et 'null."
+def _progress(quiet: bool) -> Progress:
+    """Construit la barre de progression Rich."""
+    return Progress(
+        SpinnerColumn(style="cyan"),
+        TextColumn("[progress.description]{task.description}"),
+        BarColumn(complete_style="cyan", finished_style="green"),
+        TaskProgressColumn(),
+        TimeElapsedColumn(),
+        console=console,
+        transient=True,
+        disable=quiet or not console.is_terminal,
+    )
+
+
+def _banner(quiet: bool) -> None:
+    """Affiche l'en-tête de l'outil sur un terminal."""
+    if quiet or not console.is_terminal:
+        return
+    console.print(
+        Panel.fit(
+            "[bold cyan]jsonschema-to-autolisp[/]\n"
+            "[dim]JSON Schema → accesseurs AutoLISP en lecture seule[/]",
+            border_style="cyan",
+            padding=(0, 2),
+        )
+    )
+
+
+def _summary(
+    types: list[TypeDef],
+    text: str,
+    source_name: str,
+    separator: str,
+    output: str | None,
+    quiet: bool,
+) -> None:
+    """Affiche un résumé coloré de la génération."""
+    if quiet or not console.is_terminal:
+        return
+
+    table = Table(
+        title="[bold]Résumé[/]",
+        box=box.ROUNDED,
+        header_style="bold cyan",
+    )
+    table.add_column("Type")
+    table.add_column("Accesseurs", justify="right")
+    table.add_column("Description", style="dim")
+
+    object_types = [td for td in types if td.is_object and td.fields]
+    for td in object_types:
+        description = td.description.splitlines()[0] if td.description else ""
+        table.add_row(
+            escape(td.display),
+            str(len(td.fields)),
+            escape(description),
+        )
+
+    destination = output if output and output != "-" else "stdout"
+    accessor_count = sum(len(td.fields) for td in object_types)
+    console.print(table)
+    console.print(
+        f"[dim]Source :[/] {escape(source_name)}   "
+        f"[dim]Séparateur :[/] [bold]{separator}[/]"
+    )
+    console.print(
+        f"[green]✓[/] {accessor_count} accesseurs, "
+        f"{len(object_types)} types, {len(text.encode('utf-8'))} octets "
+        f"→ [bold]{escape(destination)}[/]"
+    )
+
+
+def _error(message: str) -> None:
+    """Affiche une erreur sans perdre le code de sortie."""
+    console.print(f"[bold red]erreur :[/] {escape(message)}")
+
+
+@app.default
+def run(
+    schema: Annotated[
+        str,
+        Parameter(
+            help="Fichier JSON Schema, ou - pour lire stdin.",
+            allow_leading_hyphen=True,
         ),
-    )
-    parser.add_argument("schema", help="Fichier JSON Schema, ou - pour stdin.")
-    parser.add_argument(
-        "-o",
-        "--output",
-        help="Fichier .lsp de sortie (défaut : stdout).",
-    )
-    parser.add_argument(
-        "--separator",
-        choices=SEPARATORS,
-        default=":",
-        help="Séparateur des noms (défaut : ':'). Utiliser --separator=- pour '-'.",
-    )
-    parser.add_argument(
-        "--no-runtime",
-        action="store_true",
-        help="Ne pas inclure les helpers jsc-* du runtime.",
-    )
-    parser.add_argument(
-        "--version",
-        action="version",
-        version=f"%(prog)s {VERSION}",
-    )
-    return parser
-
-
-def main(argv: list[str] | None = None) -> int:
-    """Exécute la commande et retourne un code de sortie."""
-    parser = _build_parser()
-    args = parser.parse_args(argv)
+    ],
+    *,
+    output: Annotated[
+        str | None,
+        Parameter(name=["-o", "--output"], help="Fichier .lsp de sortie."),
+    ] = None,
+    separator: Annotated[
+        Separator,
+        Parameter(help="Séparateur des noms (défaut : ':')."),
+    ] = ":",
+    no_runtime: Annotated[
+        bool,
+        Parameter(
+            help="Ne pas inclure les helpers jsc-* du runtime.",
+            negative="",
+        ),
+    ] = False,
+    quiet: Annotated[
+        bool,
+        Parameter(
+            help="Désactiver les couleurs et la progression.",
+            negative="",
+        ),
+    ] = False,
+) -> int:
+    """Génère les accesseurs AutoLISP demandés."""
+    _banner(quiet)
 
     try:
-        schema, source_name, base_uri = _read_schema(args.schema)
-        output = generate(
-            schema,
-            separator=args.separator,
-            source_name=source_name,
-            base_uri=base_uri,
-            include_runtime=not args.no_runtime,
-        )
+        with _progress(quiet) as progress:
+            task = progress.add_task("Lecture du schéma", total=4)
+
+            loaded, source_name, base_uri = _read_schema(schema)
+            progress.update(task, advance=1, description="Compilation")
+
+            compiler = SchemaCompiler(loaded, separator=separator, base_uri=base_uri)
+            types = compiler.build()
+            progress.update(task, advance=1, description="Génération AutoLISP")
+
+            text = emit_document(
+                types,
+                separator=separator,
+                source_name=source_name,
+                include_runtime=not no_runtime,
+            )
+            destination = "Écriture" if output and output != "-" else "Sortie"
+            progress.update(task, advance=1, description=destination)
+
+            if output and output != "-":
+                Path(output).write_text(text, encoding="utf-8")
+            else:
+                sys.stdout.write(text)
+            progress.update(task, advance=1)
+
     except OSError as exc:
-        print(f"erreur : {exc}", file=sys.stderr)
+        _error(str(exc))
         return 1
     except json.JSONDecodeError as exc:
-        print(f"erreur : JSON invalide : {exc}", file=sys.stderr)
+        _error(f"JSON invalide : {exc}")
         return 1
     except SchemaError as exc:
-        print(f"erreur : JSON Schema invalide : {exc.message}", file=sys.stderr)
+        _error(f"JSON Schema invalide : {exc.message}")
         return 1
     except ValueError as exc:
-        print(f"erreur : {exc}", file=sys.stderr)
+        _error(str(exc))
         return 1
 
-    try:
-        if args.output and args.output != "-":
-            Path(args.output).write_text(output, encoding="utf-8")
-        else:
-            sys.stdout.write(output)
-    except OSError as exc:
-        print(f"erreur : {exc}", file=sys.stderr)
-        return 1
-
+    _summary(types, text, source_name, separator, output, quiet)
     return 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    app()

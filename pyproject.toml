@@ -9,12 +9,14 @@ description = "Génère des accesseurs AutoLISP en lecture seule depuis un JSON 
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
+    "cyclopts>=4.25.3",
     "jsonschema>=4.19",
     "referencing>=0.30",
+    "rich>=15.0.0",
 ]
 
 [project.scripts]
-jsc2lsp = "jsonschema_to_autolisp.__main__:main"
+jsc2lsp = "jsonschema_to_autolisp.__main__:app"
 
 [tool.setuptools]
 packages = ["jsonschema_to_autolisp"]
