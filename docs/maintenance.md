@@ -150,6 +150,23 @@ sur :
 
 <https://cglacet.github.io/jsonschema_to_autolisp/>
 
+## Publication PyPI
+
+Le workflow `.github/workflows/release.yml` construit la distribution et la
+publie sur PyPI lorsqu'un tag `v*` est poussé. Il utilise le Trusted Publishing
+de PyPI : un environnement GitHub `pypi` doit être configuré côté PyPI.
+
+```bash
+git tag v0.1.1
+git push origin v0.1.1
+```
+
+Installation publique :
+
+```bash
+uv tool install jsonschema-to-autolisp
+```
+
 ## Limites connues
 
 - pas encore de prédicats de validation générés ;

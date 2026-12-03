@@ -14,12 +14,40 @@ JSON en structures AutoLISP ; ce projet ne génère que les accesseurs nommés
 au-dessus de ces données. La validation reste du côté de la conversion
 JSON → AutoLISP.
 
-## Démarrage rapide
+## Installation
+
+### Depuis PyPI
+
+```bash
+uv tool install jsonschema-to-autolisp
+# ou
+pip install jsonschema-to-autolisp
+```
+
+La publication PyPI est déclenchée par un tag `v*` via le workflow `Release`.
+Tant que la première release n'est pas publiée, utilisez l'installation depuis
+GitHub.
+
+### Depuis GitHub
+
+```bash
+uv tool install "git+https://github.com/cglacet/jsonschema_to_autolisp.git"
+```
+
+Pour ajouter le générateur comme dépendance d'un projet :
+
+```bash
+uv add "jsonschema-to-autolisp @ git+https://github.com/cglacet/jsonschema_to_autolisp.git"
+```
+
+## Développement local
+
+Pour contribuer ou modifier le générateur.
 
 Prérequis : Python 3.13+ et [uv](https://docs.astral.sh/uv/).
 
 ```bash
-uv sync
+uv sync --group dev
 uv run jsc2lsp person.schema.json -o person.lsp
 ```
 

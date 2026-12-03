@@ -164,6 +164,18 @@ scripts/build_sandbox_wheel.sh
 
 La roue Python est générée à la construction du site et ignorée par Git.
 
+## Distribution
+
+Le paquet se construit avec `uv build` et se publie sur PyPI via le workflow
+`Release`, déclenché par un tag `v*`. La publication utilise le Trusted
+Publishing PyPI et l'environnement GitHub `pypi`.
+
+Installation publique :
+
+```bash
+uv tool install jsonschema-to-autolisp
+```
+
 ## Tests et qualité
 
 - Python 3.13, géré par `uv`.
