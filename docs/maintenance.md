@@ -157,6 +157,9 @@ VELISP_DIR=/chemin/vers/velisp ./scripts/build_velisp_browser.sh
 Le bundle est distribué sous GPL-3.0-or-later ; `docs/assets/velisp.LICENSE.txt`
 contient la licence et le source reste disponible sur le fork.
 
+Les éditeurs du bac à sable utilisent CodeMirror 5 chargé depuis jsDelivr. Si le
+CDN est indisponible, les textareas restent utilisables.
+
 La documentation suit trois niveaux de lecture : **Guide** pour démarrer,
 **Bac à sable** pour expérimenter, **Internals** pour les docstrings et les
 détails d'implémentation. Les pages internes utilisent `mkdocstrings` pour

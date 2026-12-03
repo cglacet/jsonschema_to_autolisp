@@ -30,7 +30,13 @@ il est traité par Python compilé en WebAssembly via Pyodide.
         Modifiez le schéma, choisissez vos options, puis générez les accesseurs.
       </p>
     </div>
-    <span class="sandbox-badge">Pyodide · local</span>
+    <a
+      class="sandbox-badge"
+      href="https://pyodide.org/"
+      target="_blank"
+      rel="noopener noreferrer"
+      title="Propulsé par Pyodide"
+    >Pyodide · local</a>
   </div>
 
   <div class="sandbox-options">
@@ -111,7 +117,12 @@ il est traité par Python compilé en WebAssembly via Pyodide.
         <span>Schéma JSON</span>
         <span class="sandbox-hint">éditable</span>
       </div>
-      <textarea id="sandbox-schema" spellcheck="false" aria-label="Schéma JSON">{
+      <textarea
+        id="sandbox-schema"
+        class="sandbox-editor"
+        spellcheck="false"
+        aria-label="Schéma JSON"
+      >{
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Person",
   "type": "object",
@@ -203,7 +214,7 @@ il est traité par Python compilé en WebAssembly via Pyodide.
           </span>
           <textarea
             id="sandbox-data"
-            class="sandbox-data-input"
+            class="sandbox-data-input sandbox-editor"
             spellcheck="false"
             aria-label="Données AutoLISP"
           >(("name" . "Alice")
@@ -218,7 +229,7 @@ il est traité par Python compilé en WebAssembly via Pyodide.
           </span>
           <textarea
             id="sandbox-expression"
-            class="sandbox-expression-input"
+            class="sandbox-expression-input sandbox-editor"
             spellcheck="false"
             autocomplete="off"
             aria-label="Expression AutoLISP à évaluer"
