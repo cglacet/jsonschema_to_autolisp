@@ -70,7 +70,7 @@ def _banner(quiet: bool) -> None:
         return
     console.print(
         Panel.fit(
-            "[bold cyan]jsonschema-to-autolisp[/]\n"
+            f"[bold cyan]jsonschema-to-autolisp[/] [dim]v{VERSION}[/]\n"
             "[dim]JSON Schema → accesseurs AutoLISP en lecture seule[/]",
             border_style="cyan",
             padding=(0, 2),
@@ -82,7 +82,7 @@ def _summary(
     types: list[TypeDef],
     text: str,
     source_name: str,
-    separator: str,
+    separator: Separator,
     output: str | None,
     quiet: bool,
 ) -> None:
@@ -127,6 +127,43 @@ def _error(message: str) -> None:
     console.print(f"[bold red]erreur :[/] {escape(message)}")
 
 
+def _generate(
+    schema_path: str,
+    *,
+    separator: Separator,
+    output: str | None,
+    include_runtime: bool,
+    quiet: bool,
+) -> tuple[list[TypeDef], str, str]:
+    """Lit, compile, génère et écrit les accesseurs."""
+    with _progress(quiet) as progress:
+        task = progress.add_task("Lecture du schéma", total=4)
+
+        loaded, source_name, base_uri = _read_schema(schema_path)
+        progress.update(task, advance=1, description="Compilation")
+
+        compiler = SchemaCompiler(loaded, separator=separator, base_uri=base_uri)
+        types = compiler.build()
+        progress.update(task, advance=1, description="Génération AutoLISP")
+
+        text = emit_document(
+            types,
+            separator=separator,
+            source_name=source_name,
+            include_runtime=include_runtime,
+        )
+        destination = "Écriture" if output and output != "-" else "Sortie"
+        progress.update(task, advance=1, description=destination)
+
+        if output and output != "-":
+            Path(output).write_text(text, encoding="utf-8")
+        else:
+            sys.stdout.write(text)
+        progress.update(task, advance=1)
+
+    return types, text, source_name
+
+
 @app.default
 def run(
     schema: Annotated[
@@ -164,31 +201,13 @@ def run(
     _banner(quiet)
 
     try:
-        with _progress(quiet) as progress:
-            task = progress.add_task("Lecture du schéma", total=4)
-
-            loaded, source_name, base_uri = _read_schema(schema)
-            progress.update(task, advance=1, description="Compilation")
-
-            compiler = SchemaCompiler(loaded, separator=separator, base_uri=base_uri)
-            types = compiler.build()
-            progress.update(task, advance=1, description="Génération AutoLISP")
-
-            text = emit_document(
-                types,
-                separator=separator,
-                source_name=source_name,
-                include_runtime=not no_runtime,
-            )
-            destination = "Écriture" if output and output != "-" else "Sortie"
-            progress.update(task, advance=1, description=destination)
-
-            if output and output != "-":
-                Path(output).write_text(text, encoding="utf-8")
-            else:
-                sys.stdout.write(text)
-            progress.update(task, advance=1)
-
+        types, text, source_name = _generate(
+            schema,
+            separator=separator,
+            output=output,
+            include_runtime=not no_runtime,
+            quiet=quiet,
+        )
     except OSError as exc:
         _error(str(exc))
         return 1
