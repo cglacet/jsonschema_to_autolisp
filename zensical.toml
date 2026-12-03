@@ -60,6 +60,7 @@ toggle.name = "Passer en mode clair"
 admonition = {}
 attr_list = {}
 footnotes = {}
+pymdownx.details = {}
 pymdownx.highlight.anchor_linenums = true
 pymdownx.inlinehilite = {}
 pymdownx.snippets.base_path = "."

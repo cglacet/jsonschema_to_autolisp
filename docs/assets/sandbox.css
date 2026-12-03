@@ -348,9 +348,29 @@
   color: var(--md-primary-fg-color);
 }
 
-.sandbox-interpreter-repo:focus-visible {
+.sandbox-interpreter-repo:focus-visible,
+.sandbox-interpreter-help:focus-visible {
   outline: 2px solid var(--md-accent-fg-color);
   outline-offset: 2px;
+}
+
+.sandbox-interpreter-help {
+  align-items: center;
+  border-radius: 999px;
+  color: var(--sandbox-muted);
+  display: inline-flex;
+  justify-content: center;
+  text-decoration: none;
+  transition: color 120ms ease;
+}
+
+.sandbox-interpreter-help svg {
+  height: 0.9rem;
+  width: 0.9rem;
+}
+
+.sandbox-interpreter-help:hover {
+  color: var(--md-primary-fg-color);
 }
 
 .sandbox-interpreter-fields {
@@ -426,6 +446,62 @@
 
 .sandbox-console[data-kind="error"] {
   color: #c62828;
+}
+
+.sandbox-html {
+  border: 1px solid var(--sandbox-border);
+  border-radius: 0.4rem;
+  overflow: hidden;
+}
+
+.sandbox-html[hidden],
+.sandbox-lol-notice[hidden] {
+  display: none;
+}
+
+.sandbox-html-head {
+  align-items: center;
+  background: color-mix(in srgb, var(--md-default-fg-color) 5%, transparent);
+  border-bottom: 1px solid var(--sandbox-border);
+  display: flex;
+  font-size: 0.62rem;
+  font-weight: 700;
+  justify-content: space-between;
+  letter-spacing: 0.04em;
+  padding: 0.45rem 0.7rem;
+  text-transform: uppercase;
+}
+
+.sandbox-html-frame {
+  background: #fff;
+  border: 0;
+  display: block;
+  height: 18rem;
+  width: 100%;
+}
+
+.sandbox-lol-notice {
+  background: color-mix(in srgb, var(--md-primary-fg-color) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--md-primary-fg-color) 35%, transparent);
+  border-radius: 0.35rem;
+  color: var(--md-default-fg-color);
+  font-size: 0.75rem;
+  margin: 0;
+  padding: 0.6rem 0.75rem;
+}
+
+.sandbox-lol-notice a {
+  color: var(--md-primary-fg-color);
+  font-weight: 700;
+}
+
+.sandbox-confetti {
+  height: 100vh;
+  inset: 0;
+  pointer-events: none;
+  position: fixed;
+  width: 100vw;
+  z-index: 9999;
 }
 
 .sandbox-status {

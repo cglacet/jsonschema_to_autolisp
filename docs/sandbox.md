@@ -141,6 +141,26 @@ il est traité par Python compilé en WebAssembly via Pyodide.
       <span class="sandbox-panel-actions">
         <span class="sandbox-hint">local · Web Worker</span>
         <a
+          class="sandbox-interpreter-help"
+          href="#fonctions-web-lol"
+          title="Fonctions web LOL"
+          aria-label="Fonctions web LOL"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M12 16v-4"></path>
+            <path d="M12 8h.01"></path>
+          </svg>
+        </a>
+        <a
           class="sandbox-interpreter-repo"
           href="https://github.com/cglacet/velisp"
           target="_blank"
@@ -221,6 +241,23 @@ il est traité par Python compilé en WebAssembly via Pyodide.
         class="sandbox-console"
         aria-live="polite"
       >Prêt.</pre>
+
+      <div id="sandbox-html" class="sandbox-html" hidden>
+        <div class="sandbox-html-head">
+          <span>HTML généré</span>
+          <button id="sandbox-html-close" class="sandbox-copy" type="button">
+            Fermer
+          </button>
+        </div>
+        <iframe
+          id="sandbox-html-frame"
+          class="sandbox-html-frame"
+          sandbox="allow-scripts"
+          title="HTML généré par AutoLISP"
+        ></iframe>
+      </div>
+
+      <p id="sandbox-lol-notice" class="sandbox-lol-notice" hidden></p>
     </div>
   </section>
 
@@ -228,3 +265,32 @@ il est traité par Python compilé en WebAssembly via Pyodide.
     Prêt. Le code s'exécute localement dans votre navigateur.
   </p>
 </div>
+
+<a id="fonctions-web-lol"></a>
+
+??? info "Fonctions web LOL"
+
+    Ces fonctions ne sont disponibles que dans l'interpréteur du bac à sable.
+    Elles sont exécutées par le navigateur, pas par AutoCAD.
+
+    | Fonction | Effet |
+    |---|---|
+    | `(alert "Coucou")` | Affiche une alerte native du navigateur. |
+    | `(html "<h1>Hello</h1>")` | Rend du HTML dans un iframe isolé sous la console. |
+    | `(clear-html)` | Ferme la sortie HTML. |
+    | `(open-url "https://example.com")` | Ouvre un onglet ; le navigateur peut le bloquer. |
+    | `(set-title "LOL")` | Change le titre de l'onglet. |
+    | `(confetti)` | Lance une pluie de confettis. |
+    | `(speak "Bonjour")` | Utilise la synthèse vocale du navigateur. |
+    | `(beep)` ou `(beep 880)` | Joue un bip Web Audio. |
+    | `(vibrate)` ou `(vibrate 300)` | Fait vibrer un appareil mobile compatible. |
+    | `(rickroll)` | Ouvre une vidéo que vous connaissez probablement. |
+    | `(lol)` | Déclenche un effet aléatoire parmi les précédents. |
+
+    Exemple :
+
+    ```lisp
+    (alert "Prêt à tester ?")
+    (html "<h1>Bonjour</h1><p>Ce HTML vient d'AutoLISP.</p>")
+    (confetti)
+    ```

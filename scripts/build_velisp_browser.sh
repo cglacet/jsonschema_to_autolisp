@@ -4,7 +4,7 @@ set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 repo="${VELISP_REPO:-https://github.com/cglacet/velisp.git}"
-ref="${VELISP_REF:-a7c4fdb}"
+ref="${VELISP_REF:-3eebebd}"
 
 if ! command -v node >/dev/null 2>&1 || ! command -v npm >/dev/null 2>&1; then
   echo "node et npm sont requis pour construire le bundle VeLisp." >&2

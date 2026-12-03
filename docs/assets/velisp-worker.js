@@ -18,8 +18,26 @@ function lispString(value) {
     .replace(/\n/g, "\\n")}"`;
 }
 
+function sendAction(action, payload = {}) {
+  self.postMessage({ type: "action", action, ...payload });
+}
+
 function evaluate(message) {
-  const interpreter = VeLispBrowser.createInterpreter();
+  const interpreter = VeLispBrowser.createInterpreter({
+    host: {
+      alert: (message) => sendAction("alert", { message }),
+      html: (markup) => sendAction("html", { markup }),
+      clearHtml: () => sendAction("clear-html"),
+      openUrl: (url) => sendAction("open-url", { url }),
+      setTitle: (title) => sendAction("set-title", { title }),
+      confetti: () => sendAction("confetti"),
+      speak: (message) => sendAction("speak", { message }),
+      beep: (frequency) => sendAction("beep", { frequency }),
+      vibrate: (duration) => sendAction("vibrate", { duration }),
+      rickroll: () => sendAction("rickroll"),
+      lol: () => sendAction("lol"),
+    },
+  });
   interpreter.eval(message.code);
 
   if (message.data && message.data.trim()) {

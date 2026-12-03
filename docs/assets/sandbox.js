@@ -30,6 +30,10 @@ const SCRIPT_URL = document.currentScript?.src;
       "sandbox-interpreter-status",
     );
     const consoleOutput = document.getElementById("sandbox-console");
+    const htmlPanel = document.getElementById("sandbox-html");
+    const htmlFrame = document.getElementById("sandbox-html-frame");
+    const htmlClose = document.getElementById("sandbox-html-close");
+    const lolNotice = document.getElementById("sandbox-lol-notice");
 
     if (
       !schemaInput ||
@@ -47,7 +51,11 @@ const SCRIPT_URL = document.currentScript?.src;
       !expressionInput ||
       !evalButton ||
       !interpreterStatus ||
-      !consoleOutput
+      !consoleOutput ||
+      !htmlPanel ||
+      !htmlFrame ||
+      !htmlClose ||
+      !lolNotice
     ) {
       return;
     }
@@ -57,7 +65,18 @@ const SCRIPT_URL = document.currentScript?.src;
     let expressionEdited = false;
     let veLispWorker = null;
     let veLispRequestId = 0;
+    let pendingPopup = null;
     const veLispPending = new Map();
+    const lolHelp = document.querySelector(".sandbox-interpreter-help");
+    const lolDetails = document
+      .getElementById("fonctions-web-lol")
+      ?.closest("p")?.nextElementSibling;
+
+    if (lolHelp && lolDetails && "open" in lolDetails) {
+      lolHelp.addEventListener("click", () => {
+        lolDetails.open = true;
+      });
+    }
 
     function setStatus(message, kind = "ready") {
       status.textContent = message;
@@ -75,6 +94,10 @@ const SCRIPT_URL = document.currentScript?.src;
     }
 
     function onWorkerMessage(event) {
+      if (event.data?.type === "action") {
+        handleLolAction(event.data);
+        return;
+      }
       const { id, ok, result, error } = event.data || {};
       const request = veLispPending.get(id);
       if (!request) {
@@ -139,6 +162,259 @@ const SCRIPT_URL = document.currentScript?.src;
         veLispPending.set(id, { resolve, reject, timer });
         worker.postMessage({ id, ...payload });
       });
+    }
+
+    function showLolNotice(text, link) {
+      lolNotice.textContent = "";
+      lolNotice.append(document.createTextNode(text));
+      if (link) {
+        lolNotice.append(link);
+      }
+      lolNotice.hidden = false;
+    }
+
+    function clearLolNotice() {
+      lolNotice.hidden = true;
+      lolNotice.textContent = "";
+    }
+
+    function renderHtml(markup) {
+      htmlFrame.srcdoc = String(markup ?? "");
+      htmlPanel.hidden = false;
+    }
+
+    function clearHtml() {
+      htmlFrame.srcdoc = "";
+      htmlPanel.hidden = true;
+    }
+
+    function preparePopup() {
+      if (pendingPopup) {
+        pendingPopup.close();
+        pendingPopup = null;
+      }
+      if (!/\(\s*(open-url|rickroll)\b/i.test(expressionInput.value)) {
+        return;
+      }
+      pendingPopup = window.open("about:blank", "_blank");
+      if (pendingPopup) {
+        pendingPopup.opener = null;
+      }
+    }
+
+    function openUrl(raw) {
+      let target;
+      try {
+        target = new URL(raw, window.location.href);
+      } catch {
+        showLolNotice("URL invalide.");
+        return;
+      }
+      if (target.protocol !== "http:" && target.protocol !== "https:") {
+        showLolNotice("Seules les URL http(s) sont autorisées.");
+        return;
+      }
+
+      if (pendingPopup) {
+        try {
+          pendingPopup.location.replace(target.href);
+          pendingPopup = null;
+          clearLolNotice();
+          return;
+        } catch {
+          pendingPopup.close();
+          pendingPopup = null;
+        }
+      }
+
+      const popup = window.open(target.href, "_blank", "noopener,noreferrer");
+      if (popup) {
+        clearLolNotice();
+        return;
+      }
+
+      const link = document.createElement("a");
+      link.href = target.href;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = "Ouvrir l'onglet";
+      showLolNotice("Le navigateur a bloqué l'ouverture. ", link);
+    }
+
+    function speak(text) {
+      if (!("speechSynthesis" in window)) {
+        showLolNotice("La synthèse vocale n'est pas disponible.");
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = "fr-FR";
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function playBeep(frequency = 440) {
+      const AudioCtor = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtor) {
+        showLolNotice("Web Audio n'est pas disponible.");
+        return;
+      }
+      if (!playBeep.context) {
+        playBeep.context = new AudioCtor();
+      }
+      const audio = playBeep.context;
+      if (audio.state === "suspended") {
+        audio.resume();
+      }
+
+      const now = audio.currentTime;
+      const oscillator = audio.createOscillator();
+      const gain = audio.createGain();
+      oscillator.type = "sine";
+      oscillator.frequency.value = Number(frequency) || 440;
+      gain.gain.setValueAtTime(0.05, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.2);
+      oscillator.connect(gain);
+      gain.connect(audio.destination);
+      oscillator.start(now);
+      oscillator.stop(now + 0.2);
+    }
+
+    function vibrate(duration = 200) {
+      if (!navigator.vibrate) {
+        showLolNotice("La vibration n'est pas disponible sur cet appareil.");
+        return;
+      }
+      const value = Math.max(20, Math.min(Number(duration) || 200, 1000));
+      navigator.vibrate(value);
+    }
+
+    function launchConfetti() {
+      const canvas = document.createElement("canvas");
+      canvas.className = "sandbox-confetti";
+      document.body.appendChild(canvas);
+      const context = canvas.getContext("2d");
+      if (!context) {
+        canvas.remove();
+        return;
+      }
+
+      const ratio = window.devicePixelRatio || 1;
+      const width = window.innerWidth;
+      const height = window.innerHeight;
+      canvas.width = width * ratio;
+      canvas.height = height * ratio;
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      context.setTransform(ratio, 0, 0, ratio, 0, 0);
+
+      const colors = [
+        "#2457d6",
+        "#f59e0b",
+        "#ef4444",
+        "#10b981",
+        "#8b5cf6",
+        "#ec4899",
+      ];
+      const particles = Array.from({ length: 160 }, () => ({
+        x: Math.random() * width,
+        y: -20 - Math.random() * height * 0.5,
+        vx: (Math.random() - 0.5) * 2.2,
+        vy: 2 + Math.random() * 3,
+        size: 4 + Math.random() * 6,
+        rotation: Math.random() * Math.PI,
+        spin: (Math.random() - 0.5) * 0.2,
+        color: colors[Math.floor(Math.random() * colors.length)],
+      }));
+
+      const started = performance.now();
+      function frame(now) {
+        if (now - started > 2600) {
+          canvas.remove();
+          return;
+        }
+        context.clearRect(0, 0, width, height);
+        for (const particle of particles) {
+          particle.x += particle.vx;
+          particle.y += particle.vy;
+          particle.vy += 0.06;
+          particle.rotation += particle.spin;
+          context.save();
+          context.translate(particle.x, particle.y);
+          context.rotate(particle.rotation);
+          context.fillStyle = particle.color;
+          context.fillRect(
+            -particle.size / 2,
+            -particle.size / 4,
+            particle.size,
+            particle.size / 2,
+          );
+          context.restore();
+        }
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    }
+
+    function randomLol() {
+      const effects = [
+        launchConfetti,
+        () => playBeep(880),
+        () => {
+          document.title = "LOL";
+        },
+        () => speak("LOL"),
+      ];
+      effects[Math.floor(Math.random() * effects.length)]();
+      if (Math.random() < 0.5) {
+        launchConfetti();
+      }
+    }
+
+    function handleLolAction(message) {
+      try {
+        switch (message.action) {
+          case "alert":
+            window.alert(message.message ?? "");
+            break;
+          case "html":
+            renderHtml(message.markup);
+            break;
+          case "clear-html":
+            clearHtml();
+            break;
+          case "open-url":
+            openUrl(message.url);
+            break;
+          case "set-title":
+            document.title = message.title ?? document.title;
+            break;
+          case "confetti":
+            launchConfetti();
+            break;
+          case "speak":
+            speak(message.message ?? "");
+            break;
+          case "beep":
+            playBeep(message.frequency);
+            break;
+          case "vibrate":
+            vibrate(message.duration);
+            break;
+          case "rickroll":
+            openUrl("https://www.youtube.com/watch?v=dQw4w9WgXcQ");
+            break;
+          case "lol":
+            randomLol();
+            break;
+          default:
+            break;
+        }
+      } catch (error) {
+        setInterpreterStatus(
+          `Action web impossible : ${error instanceof Error ? error.message : error}`,
+          "error",
+        );
+      }
     }
 
     function shellQuote(value) {
@@ -243,6 +519,8 @@ const SCRIPT_URL = document.currentScript?.src;
       output.textContent = "";
       consoleOutput.textContent = "";
       consoleOutput.dataset.kind = "ready";
+      clearHtml();
+      clearLolNotice();
       setInterpreterStatus("En attente du code généré.", "ready");
       setStatus("Chargement de Pyodide…", "loading");
 
@@ -309,6 +587,7 @@ generate(
       consoleOutput.textContent = "Exécution…";
       consoleOutput.dataset.kind = "ready";
       setInterpreterStatus("Exécution dans VeLisp…", "loading");
+      preparePopup();
       const started = performance.now();
 
       try {
@@ -327,6 +606,10 @@ generate(
         consoleOutput.dataset.kind = "error";
         setInterpreterStatus("Échec de l'exécution.", "error");
       } finally {
+        if (pendingPopup) {
+          pendingPopup.close();
+          pendingPopup = null;
+        }
         evalButton.disabled = false;
       }
     }
@@ -394,6 +677,7 @@ generate(
     copyButton.addEventListener("click", copyOutput);
     copyCommandButton.addEventListener("click", copyCommand);
     evalButton.addEventListener("click", evaluateExpression);
+    htmlClose.addEventListener("click", clearHtml);
     updateCommand();
     updateExample();
   }
