@@ -79,9 +79,18 @@ def test_help_lists_options() -> None:
         "--include-schema",
         "--source-date",
         "--generated-at",
+        "--runtime-at-end",
         "--quiet",
     ):
         assert option in result.stdout
+
+
+def test_runtime_at_end_option() -> None:
+    result = run_cli(str(FIXTURE), "--runtime-at-end")
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.index("(defun person:name") < result.stdout.index(
+        "(defun jsc_get"
+    )
 
 
 def test_prefix_option() -> None:

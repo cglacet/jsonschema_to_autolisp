@@ -81,6 +81,7 @@ uv run jsc2lsp person.schema.json --separator=- -o person.lsp
 | `--include-schema` | inclure le schéma JSON en commentaire |
 | `--source-date` | inclure la date de modification du schéma |
 | `--generated-at` | inclure la date de génération |
+| `--runtime-at-end` | placer le runtime après les accesseurs |
 | `--quiet` | désactiver couleurs, progression et résumé |
 
 Sur un terminal, la commande affiche une barre de progression, un résumé des

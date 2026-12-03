@@ -11,7 +11,8 @@ il est traité par Python compilé en WebAssembly via Pyodide.
 
     Le premier lancement télécharge Pyodide et les dépendances Python. Le code
     AutoLISP est généré dans votre navigateur, sans appel serveur. Le runtime,
-    s'il est inclus, est placé après les accesseurs.
+    s'il est inclus, est placé après les accesseurs. La commande CLI équivalente
+    est affichée et peut être copiée.
 
 <div class="sandbox">
   <div class="sandbox-header">
@@ -50,10 +51,30 @@ il est traité par Python compilé en WebAssembly via Pyodide.
       <span>Inclure le runtime</span>
     </label>
 
+    <label class="sandbox-switch" for="sandbox-include-schema">
+      <input id="sandbox-include-schema" type="checkbox">
+      <span>Inclure le schéma</span>
+    </label>
+
+    <label class="sandbox-switch" for="sandbox-generated-at">
+      <input id="sandbox-generated-at" type="checkbox">
+      <span>Date de génération</span>
+    </label>
+
     <button id="sandbox-run" class="sandbox-button" type="button">
       Générer
     </button>
   </div>
+
+  <section class="sandbox-panel sandbox-command">
+    <div class="sandbox-panel-head">
+      <span>Commande équivalente</span>
+      <button id="sandbox-copy-command" class="sandbox-copy" type="button">
+        Copier
+      </button>
+    </div>
+    <pre id="sandbox-command" class="sandbox-command-output"></pre>
+  </section>
 
   <div class="sandbox-grid">
     <section class="sandbox-panel">

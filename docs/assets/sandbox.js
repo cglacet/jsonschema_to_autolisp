@@ -14,9 +14,13 @@ const SCRIPT_URL = document.currentScript?.src;
     const separatorInput = document.getElementById("sandbox-separator");
     const prefixInput = document.getElementById("sandbox-prefix");
     const runtimeInput = document.getElementById("sandbox-runtime");
+    const includeSchemaInput = document.getElementById("sandbox-include-schema");
+    const generatedAtInput = document.getElementById("sandbox-generated-at");
     const runButton = document.getElementById("sandbox-run");
     const copyButton = document.getElementById("sandbox-copy");
+    const copyCommandButton = document.getElementById("sandbox-copy-command");
     const status = document.getElementById("sandbox-status");
+    const commandOutput = document.getElementById("sandbox-command");
     const output = document.getElementById("sandbox-output");
 
     if (
@@ -24,8 +28,12 @@ const SCRIPT_URL = document.currentScript?.src;
       !separatorInput ||
       !prefixInput ||
       !runtimeInput ||
+      !includeSchemaInput ||
+      !generatedAtInput ||
       !runButton ||
-      !copyButton
+      !copyButton ||
+      !copyCommandButton ||
+      !commandOutput
     ) {
       return;
     }
@@ -36,6 +44,44 @@ const SCRIPT_URL = document.currentScript?.src;
     function setStatus(message, kind = "ready") {
       status.textContent = message;
       status.dataset.kind = kind;
+    }
+
+    function shellQuote(value) {
+      return `"${value.replace(/["\\$`]/g, "\\$&")}"`;
+    }
+
+    function buildCommand() {
+      const parts = ["uv run jsc2lsp schema.json", "-o", "schema.lsp"];
+
+      if (separatorInput.value === "-") {
+        parts.push("--separator=-");
+      } else if (separatorInput.value !== ":") {
+        parts.push("--separator", separatorInput.value);
+      }
+
+      if (prefixInput.value) {
+        parts.push("--prefix", shellQuote(prefixInput.value));
+      }
+
+      if (runtimeInput.checked) {
+        parts.push("--runtime-at-end");
+      } else {
+        parts.push("--no-runtime");
+      }
+
+      if (includeSchemaInput.checked) {
+        parts.push("--include-schema");
+      }
+
+      if (generatedAtInput.checked) {
+        parts.push("--generated-at");
+      }
+
+      return parts.join(" ");
+    }
+
+    function updateCommand() {
+      commandOutput.textContent = buildCommand();
     }
 
     function loadScript(src) {
@@ -102,6 +148,11 @@ const SCRIPT_URL = document.currentScript?.src;
         pyodide.globals.set("separator", separatorInput.value);
         pyodide.globals.set("prefix", prefixInput.value);
         pyodide.globals.set("include_runtime", runtimeInput.checked);
+        pyodide.globals.set("include_schema", includeSchemaInput.checked);
+        pyodide.globals.set(
+          "generated_at",
+          generatedAtInput.checked ? new Date().toISOString() : null,
+        );
 
         const code = await pyodide.runPythonAsync(`
 import json
@@ -113,6 +164,8 @@ generate(
     separator=separator,
     prefix=prefix,
     include_runtime=include_runtime,
+    include_schema=include_schema,
+    generated_at=generated_at,
     runtime_at_end=True,
 )
 `);
@@ -144,8 +197,37 @@ generate(
       }
     }
 
+    async function copyCommand() {
+      const text = commandOutput.textContent;
+      if (!text) {
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(text);
+        setStatus("Commande copiée dans le presse-papiers.", "ok");
+      } catch (error) {
+        setStatus(
+          `Copie impossible : ${error instanceof Error ? error.message : error}`,
+          "error",
+        );
+      }
+    }
+
+    for (const control of [
+      separatorInput,
+      prefixInput,
+      runtimeInput,
+      includeSchemaInput,
+      generatedAtInput,
+    ]) {
+      control.addEventListener("input", updateCommand);
+      control.addEventListener("change", updateCommand);
+    }
+
     runButton.addEventListener("click", generate);
     copyButton.addEventListener("click", copyOutput);
+    copyCommandButton.addEventListener("click", copyCommand);
+    updateCommand();
   }
 
   if (document.readyState === "loading") {

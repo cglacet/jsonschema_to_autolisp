@@ -231,6 +231,22 @@
   white-space: pre;
 }
 
+.sandbox-command {
+  margin-bottom: 1rem;
+}
+
+.sandbox-command-output {
+  background: transparent;
+  color: var(--md-default-fg-color);
+  font-family: var(--md-code-font-family, monospace);
+  font-size: 0.72rem;
+  margin: 0;
+  overflow: auto;
+  padding: 0.8rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
 .sandbox-status {
   align-items: center;
   color: var(--sandbox-muted);

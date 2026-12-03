@@ -137,6 +137,7 @@ Options :
 - `--include-schema` ;
 - `--source-date` ;
 - `--generated-at` ;
+- `--runtime-at-end` ;
 - `--quiet` ;
 - `--help`, `--version`.
 

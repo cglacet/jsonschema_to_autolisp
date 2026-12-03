@@ -190,6 +190,7 @@ def _generate(
     source_date: bool,
     generated_at: bool,
     prefix: str,
+    runtime_at_end: bool,
     quiet: bool,
 ) -> Generation:
     """Lit, compile, génère et écrit les accesseurs.
@@ -203,6 +204,7 @@ def _generate(
         source_date: Inclure la date de modification du fichier source.
         generated_at: Inclure la date de génération.
         prefix: Préfixe commun des fonctions générées.
+        runtime_at_end: Placer le runtime après les accesseurs.
         quiet: Désactiver la progression.
 
     Returns:
@@ -245,6 +247,7 @@ def _generate(
             ),
             source_modified_at=source_modified_at,
             prefix=prefix,
+            runtime_at_end=runtime_at_end,
         )
         destination = "Écriture" if output and output != "-" else "Sortie"
         progress.update(task, advance=1, description=destination)
@@ -308,6 +311,13 @@ def run(
             negative="",
         ),
     ] = False,
+    runtime_at_end: Annotated[
+        bool,
+        Parameter(
+            help="Placer le runtime après les accesseurs.",
+            negative="",
+        ),
+    ] = False,
     quiet: Annotated[
         bool,
         Parameter(
@@ -327,6 +337,7 @@ def run(
         include_schema: Inclure le schéma JSON en commentaire.
         source_date: Inclure la date de modification du schéma.
         generated_at: Inclure la date de génération.
+        runtime_at_end: Placer le runtime après les accesseurs.
         quiet: Désactiver couleurs, progression et résumé.
 
     Returns:
@@ -344,6 +355,7 @@ def run(
             source_date=source_date,
             generated_at=generated_at,
             prefix=prefix,
+            runtime_at_end=runtime_at_end,
             quiet=quiet,
         )
     except OSError as exc:
