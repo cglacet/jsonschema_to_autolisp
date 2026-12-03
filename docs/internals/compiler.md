@@ -10,11 +10,11 @@ choisis.
 synthétique pour un objet inline. `Field` représente une propriété et pointe
 éventuellement vers un autre type.
 
-::: jsonschema_to_autolisp.compiler.TypeDef
+::: jsonschema_to_autolisp.model.TypeDef
     options:
       members: [is_object]
 
-::: jsonschema_to_autolisp.compiler.Field
+::: jsonschema_to_autolisp.model.Field
 
 ## Le compilateur
 
@@ -49,29 +49,29 @@ l'ordre d'émission ; les méthodes `_...` sont internes.
 Les noms JSON sont découpés en mots, translittérés, puis assemblés avec le
 séparateur choisi. Les collisions reçoivent un suffixe numérique.
 
-::: jsonschema_to_autolisp.compiler.identifier
+::: jsonschema_to_autolisp.names.identifier
 
-::: jsonschema_to_autolisp.compiler.pascal
+::: jsonschema_to_autolisp.names.pascal
 
-::: jsonschema_to_autolisp.compiler.unique
+::: jsonschema_to_autolisp.names.unique
 
 ## Détection et métadonnées
 
 Ces helpers répondent à des questions simples sur un schéma. Ils sont
 documentés pour les mainteneurs.
 
-::: jsonschema_to_autolisp.compiler.is_object_schema
+::: jsonschema_to_autolisp.schema.is_object_schema
 
-::: jsonschema_to_autolisp.compiler.is_array_schema
+::: jsonschema_to_autolisp.schema.is_array_schema
 
-::: jsonschema_to_autolisp.compiler._has_type
+::: jsonschema_to_autolisp.schema.has_type
 
-::: jsonschema_to_autolisp.compiler._title
+::: jsonschema_to_autolisp.schema.title
 
-::: jsonschema_to_autolisp.compiler._description
+::: jsonschema_to_autolisp.schema.description
 
-::: jsonschema_to_autolisp.compiler._ref_tail
+::: jsonschema_to_autolisp.schema.ref_tail
 
-::: jsonschema_to_autolisp.compiler._specification
+::: jsonschema_to_autolisp.schema.specification
 
-::: jsonschema_to_autolisp.compiler._split_words
+::: jsonschema_to_autolisp.names._split_words

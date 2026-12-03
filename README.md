@@ -82,7 +82,8 @@ construction Zensical.
 ## Documentation
 
 Un [bac à sable interactif](https://cglacet.github.io/jsonschema_to_autolisp/sandbox/)
-permet de tester le générateur dans le navigateur avec Pyodide.
+permet de tester le générateur dans le navigateur avec Pyodide. Le site est
+construit avec [Zensical](https://zensical.org/docs/).
 
 ```bash
 ./scripts/build_sandbox_wheel.sh

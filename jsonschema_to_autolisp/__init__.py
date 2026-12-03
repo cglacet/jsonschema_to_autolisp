@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from .compiler import Schema, SchemaCompiler
+from .compiler import SchemaCompiler
 from .emitters import emit_document
+from .schema import Schema
 
 __all__ = ["SchemaCompiler", "generate"]
 
@@ -16,7 +17,26 @@ def generate(
     base_uri: str = "urn:root",
     include_runtime: bool = True,
 ) -> str:
-    """Génère le code AutoLISP correspondant à un schéma JSON."""
+    """Génère le code AutoLISP correspondant à un schéma JSON.
+
+    Args:
+        schema: Schéma JSON à compiler.
+        separator: Séparateur des noms d'accesseurs.
+        source_name: Nom affiché dans l'en-tête du fichier généré.
+        base_uri: URI de base pour résoudre les ``$ref``.
+        include_runtime: Inclure les helpers ``jsc-*`` dans la sortie.
+
+    Returns:
+        Le contenu du fichier AutoLISP généré.
+
+    Raises:
+        jsonschema.exceptions.SchemaError: Si le schéma est invalide.
+        ValueError: Si une référence est introuvable ou circulaire.
+
+    Example:
+        >>> generate({"type": "string"}, include_runtime=False)
+        ';;; Généré par jsonschema-to-autolisp. Ne pas modifier.\\n...'
+    """
     compiler = SchemaCompiler(schema, separator=separator, base_uri=base_uri)
     return emit_document(
         compiler.build(),

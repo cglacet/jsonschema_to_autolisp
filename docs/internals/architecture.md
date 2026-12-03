@@ -1,6 +1,6 @@
 # Architecture
 
-Le projet tient en deux modules Python et un petit runtime AutoLISP. Le bac à
+Le projet tient en quatre modules Python et un petit runtime AutoLISP. Le bac à
 sable et la documentation vivent en dehors du paquet.
 
 ```text
@@ -20,9 +20,12 @@ person.lsp ──► runtime jsc-*
 
 1. **Compiler** : valide le schéma avec `jsonschema`, résout les `$ref` avec
    `referencing`, puis construit un graphe de types.
-2. **Emitters** : transforme ce graphe en code AutoLISP et en commentaires
+2. **Model** : définit les objets `TypeDef` et `Field`.
+3. **Schema** : fournit les helpers d'inspection des nœuds JSON Schema.
+4. **Names** : normalise les noms et gère les séparateurs et collisions.
+5. **Emitters** : transforme le graphe en code AutoLISP et en commentaires
    AutoLispExt.
-3. **Runtime** : fournit les fonctions `jsc-*` utilisées par le code généré.
+6. **Runtime** : fournit les fonctions `jsc-*` utilisées par le code généré.
 
 ## Pourquoi un graphe intermédiaire ?
 

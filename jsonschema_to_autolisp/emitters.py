@@ -1,22 +1,13 @@
-"""Mise en forme AutoLISP du graphe de types.
-
-Ce module transforme les objets ``TypeDef`` et ``Field`` produits par
-``compiler`` en commentaires de documentation et en fonctions d'accès.
-"""
+"""Mise en forme AutoLISP du graphe de types."""
 
 from __future__ import annotations
 
 from collections.abc import Iterable
 from pathlib import Path
 
-from .compiler import (
-    Field,
-    Schema,
-    TypeDef,
-    is_array_schema,
-    is_object_schema,
-    unique,
-)
+from .model import Field, TypeDef
+from .names import unique
+from .schema import Schema, is_array_schema, is_object_schema
 
 RUNTIME_PATH = Path(__file__).with_name("runtime.lsp")
 
@@ -36,7 +27,18 @@ RUNTIME_FUNCTIONS = {
 
 
 def _lisp_string(value: str) -> str:
-    """Retourne une chaîne Python sous forme de littéral AutoLISP."""
+    """Retourne une chaîne Python sous forme de littéral AutoLISP.
+
+    Args:
+        value: Texte à échapper.
+
+    Returns:
+        Le littéral AutoLISP entouré de guillemets.
+
+    Example:
+        >>> _lisp_string('a"b')
+        '"a\\\\"b"'
+    """
     escaped = (
         value.replace("\\", "\\\\")
         .replace('"', '\\"')
@@ -48,18 +50,39 @@ def _lisp_string(value: str) -> str:
 
 
 def _comment_text(text: str) -> str:
-    """Empêche un texte de fermer prématurément un commentaire bloc."""
+    """Empêche un texte de fermer prématurément un commentaire bloc.
+
+    Args:
+        text: Texte à sécuriser.
+
+    Returns:
+        Le texte sans caractère ``|``.
+    """
     return text.replace("|", "/")
 
 
 def _inline_text(text: str) -> str:
-    """Ramène un texte sur une seule ligne, sans caractères de contrôle."""
+    """Ramène un texte sur une seule ligne, sans caractères de contrôle.
+
+    Args:
+        text: Texte à aplatir.
+
+    Returns:
+        Le texte aplati et nettoyé.
+    """
     text = _comment_text(text)
     return " ".join(text.replace("\r", " ").replace("\n", " ").split())
 
 
 def _doc_lines(text: str) -> list[str]:
-    """Découpe une description en lignes sûres pour ``;| ... |;``."""
+    """Découpe une description en lignes sûres pour ``;| ... |;``.
+
+    Args:
+        text: Description multi-ligne.
+
+    Returns:
+        Les lignes prêtes pour un commentaire AutoLISP.
+    """
     lines = []
     for raw_line in text.splitlines():
         line = _comment_text(raw_line).rstrip()
@@ -70,7 +93,18 @@ def _doc_lines(text: str) -> list[str]:
 
 
 def _join_or(items: Iterable[str]) -> str:
-    """Joint des alternatives avec « or » et une virgule finale."""
+    """Joint des alternatives avec « or » et une virgule finale.
+
+    Args:
+        items: Alternatives à joindre.
+
+    Returns:
+        Une énumération lisible.
+
+    Example:
+        >>> _join_or(["A", "B", "C"])
+        'A, B, or C'
+    """
     values = list(items)
     if not values:
         return "Any value"
@@ -83,12 +117,26 @@ def _join_or(items: Iterable[str]) -> str:
 
 
 def _dedupe(items: Iterable[str]) -> list[str]:
-    """Supprime les doublons en conservant l'ordre."""
+    """Supprime les doublons en conservant l'ordre.
+
+    Args:
+        items: Éléments à dédupliquer.
+
+    Returns:
+        Les éléments uniques, dans leur ordre initial.
+    """
     return list(dict.fromkeys(items))
 
 
 def _sentence(text: str) -> str:
-    """Ajoute un point final si nécessaire."""
+    """Ajoute un point final si nécessaire.
+
+    Args:
+        text: Texte à terminer.
+
+    Returns:
+        Le texte terminé par une ponctuation finale.
+    """
     return text if text.endswith((".", "!", "?")) else text + "."
 
 
@@ -103,7 +151,15 @@ _SCALAR_LABELS = {
 
 
 def _array_label(schema: dict, item_ref: TypeDef | None) -> str:
-    """Décrit un tableau et, si possible, le type de ses éléments."""
+    """Décrit un tableau et, si possible, le type de ses éléments.
+
+    Args:
+        schema: Schéma du tableau.
+        item_ref: Type des éléments, ou ``None``.
+
+    Returns:
+        Un label lisible pour ``@Returns``.
+    """
     if item_ref is not None:
         if item_ref.is_object:
             return f"Array (list of {item_ref.display} object)"
@@ -116,7 +172,14 @@ def _array_label(schema: dict, item_ref: TypeDef | None) -> str:
 
 
 def _ref_labels(ref: TypeDef) -> list[str]:
-    """Décrit un type nommé référencé."""
+    """Décrit un type nommé référencé.
+
+    Args:
+        ref: Type référencé.
+
+    Returns:
+        Les labels possibles pour ce type.
+    """
     if ref.is_object:
         return [f"{ref.display} object (alist)"]
     inner = _join_or(_type_labels(ref.schema, item_ref=ref.item_ref))
@@ -124,7 +187,15 @@ def _ref_labels(ref: TypeDef) -> list[str]:
 
 
 def _untyped_labels(schema: dict, item_ref: TypeDef | None) -> list[str]:
-    """Décrit un schéma sans mot-clé ``type`` explicite."""
+    """Décrit un schéma sans mot-clé ``type`` explicite.
+
+    Args:
+        schema: Schéma sans ``type``.
+        item_ref: Type des éléments pour un tableau.
+
+    Returns:
+        Les labels possibles.
+    """
     if is_object_schema(schema):
         return ["Object (alist)"]
     if is_array_schema(schema):
@@ -137,7 +208,16 @@ def _declared_labels(
     type_: str | list[str],
     item_ref: TypeDef | None,
 ) -> list[str]:
-    """Décrit les types déclarés par le mot-clé ``type``."""
+    """Décrit les types déclarés par le mot-clé ``type``.
+
+    Args:
+        schema: Schéma source.
+        type_: Valeur de ``type`` (chaîne ou liste).
+        item_ref: Type des éléments pour un tableau.
+
+    Returns:
+        Les labels correspondant aux types déclarés.
+    """
     types = type_ if isinstance(type_, list) else [type_]
     labels: list[str] = []
     for name in types:
@@ -153,7 +233,16 @@ def _type_labels(
     ref: TypeDef | None = None,
     item_ref: TypeDef | None = None,
 ) -> list[str]:
-    """Retourne les types possibles d'une valeur."""
+    """Retourne les types possibles d'une valeur.
+
+    Args:
+        schema: Schéma de la valeur.
+        ref: Type nommé éventuellement associé.
+        item_ref: Type des éléments pour un tableau.
+
+    Returns:
+        Les labels de types possibles.
+    """
     if ref is not None:
         return _ref_labels(ref)
     if schema is True or not isinstance(schema, dict):
@@ -172,7 +261,16 @@ def _returns_label(
     ref: TypeDef | None = None,
     item_ref: TypeDef | None = None,
 ) -> str:
-    """Décrit la valeur retournée par un accesseur."""
+    """Décrit la valeur retournée par un accesseur.
+
+    Args:
+        schema: Schéma de la valeur.
+        ref: Type nommé éventuellement associé.
+        item_ref: Type des éléments pour un tableau.
+
+    Returns:
+        Un label incluant ``'null`` et ``'missing``.
+    """
     labels = _dedupe([*_type_labels(schema, ref, item_ref), "'null", "'missing"])
     return _join_or(labels)
 
@@ -184,7 +282,17 @@ def _doc_comment(
     returns: str,
     remark: str,
 ) -> str:
-    """Construit un commentaire de documentation au format AutoLispExt."""
+    """Construit un commentaire de documentation au format AutoLispExt.
+
+    Args:
+        description: Description principale.
+        param: Description du paramètre ``x``.
+        returns: Description de la valeur retournée.
+        remark: Remarque complémentaire.
+
+    Returns:
+        Le bloc ``;| ... |;`` complet.
+    """
     lines = [";|"]
     description_lines = _doc_lines(description)
     lines.append(f"  @Description {description_lines[0]}")
@@ -197,11 +305,20 @@ def _doc_comment(
 
 
 def _emit_accessor(td: TypeDef, field: Field, function_name: str) -> str:
-    """Génère un accesseur et sa documentation."""
+    """Génère un accesseur et sa documentation.
+
+    Args:
+        td: Type parent.
+        field: Propriété lue par l'accesseur.
+        function_name: Nom AutoLISP de la fonction.
+
+    Returns:
+        Le code AutoLISP du ``defun``.
+    """
     display = _inline_text(td.display)
-    description = field.description or f'Accès à la propriété "{field.key}".'
+    field_description = field.description or f'Accès à la propriété "{field.key}".'
     doc = _doc_comment(
-        description=description,
+        description=field_description,
         param=_join_or([f"{display} object (alist)", "'null", "'missing"]),
         returns=_returns_label(field.schema, field.ref, field.item_ref),
         remark=f"Propriété JSON {_lisp_string(field.key)} de {display}.",
@@ -211,7 +328,16 @@ def _emit_accessor(td: TypeDef, field: Field, function_name: str) -> str:
 
 
 def _emit_type(td: TypeDef, separator: str, used_names: set[str]) -> str:
-    """Génère tous les accesseurs d'un type objet."""
+    """Génère tous les accesseurs d'un type objet.
+
+    Args:
+        td: Type à émettre.
+        separator: Séparateur des noms.
+        used_names: Noms de fonctions déjà réservés. Modifié sur place.
+
+    Returns:
+        Le groupe d'accesseurs, ou une chaîne vide si le type n'est pas objet.
+    """
     if not td.is_object:
         return ""
 
@@ -245,7 +371,21 @@ def emit_document(
     source_name: str,
     include_runtime: bool = True,
 ) -> str:
-    """Assemble le fichier AutoLISP final."""
+    """Assemble le fichier AutoLISP final.
+
+    Args:
+        types: Types à émettre.
+        separator: Séparateur des noms d'accesseurs.
+        source_name: Nom du schéma source pour l'en-tête.
+        include_runtime: Inclure le runtime ``jsc-*`` dans la sortie.
+
+    Returns:
+        Le contenu complet du fichier AutoLISP.
+
+    Example:
+        >>> emit_document([], separator=":", source_name="empty.json")
+        ';;; Généré par jsonschema-to-autolisp. Ne pas modifier.\\n...'
+    """
     parts = [
         ";;; Généré par jsonschema-to-autolisp. Ne pas modifier.",
         f";;; Source : {_inline_text(source_name)}",

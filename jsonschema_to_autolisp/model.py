@@ -1,0 +1,58 @@
+"""Modèle intermédiaire produit par le compilateur."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+from .schema import Schema, is_object_schema
+
+
+@dataclass
+class Field:
+    """Une propriété d'objet et le type qu'elle référence.
+
+    Attributes:
+        key: Clé JSON d'origine.
+        name: Nom normalisé utilisé dans le symbole AutoLISP.
+        schema: Nœud de schéma de la propriété.
+        description: Description destinée à la documentation.
+        ref: Type de la propriété, si elle référence un objet.
+        item_ref: Type des éléments, si la propriété est un tableau.
+    """
+
+    key: str
+    name: str
+    schema: Schema
+    description: str | None = None
+    ref: TypeDef | None = None
+    item_ref: TypeDef | None = None
+
+
+@dataclass
+class TypeDef:
+    """Un schéma nommé : racine, entrée de ``$defs`` ou type synthétique.
+
+    Attributes:
+        name: Nom normalisé utilisé dans les symboles AutoLISP.
+        display: Nom lisible pour la documentation.
+        schema: Nœud de schéma d'origine.
+        description: Description destinée à la documentation.
+        fields: Propriétés du type lorsqu'il décrit un objet.
+        item_ref: Type des éléments lorsqu'il décrit un tableau.
+    """
+
+    name: str
+    display: str
+    schema: Schema
+    description: str | None = None
+    fields: list[Field] = field(default_factory=list)
+    item_ref: TypeDef | None = None
+
+    @property
+    def is_object(self) -> bool:
+        """Indique si ce type doit produire des accesseurs de propriétés.
+
+        Returns:
+            ``True`` si le schéma sous-jacent décrit un objet.
+        """
+        return is_object_schema(self.schema)

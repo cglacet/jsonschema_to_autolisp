@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from jsonschema_to_autolisp.compiler import identifier, pascal, unique
+from jsonschema_to_autolisp.names import identifier, pascal, unique
 
 
 @pytest.mark.parametrize(

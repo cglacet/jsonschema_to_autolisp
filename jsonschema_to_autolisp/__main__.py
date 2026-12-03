@@ -24,8 +24,11 @@ from rich.progress import (
 )
 from rich.table import Table
 
-from .compiler import Schema, SchemaCompiler, Separator, TypeDef
+from .compiler import SchemaCompiler
 from .emitters import emit_document
+from .model import TypeDef
+from .names import Separator
+from .schema import Schema
 
 VERSION = "0.1.0"
 
@@ -41,7 +44,13 @@ app = App(
 
 @dataclass(frozen=True)
 class Generation:
-    """Résultat d'une génération réussie."""
+    """Résultat d'une génération réussie.
+
+    Attributes:
+        types: Types émis.
+        text: Contenu AutoLISP généré.
+        source_name: Nom du schéma source.
+    """
 
     types: list[TypeDef]
     text: str
@@ -49,7 +58,18 @@ class Generation:
 
 
 def _read_schema(path: str) -> tuple[Schema, str, str]:
-    """Lit un schéma depuis un fichier ou depuis l'entrée standard."""
+    """Lit un schéma depuis un fichier ou depuis l'entrée standard.
+
+    Args:
+        path: Chemin du fichier, ou ``-`` pour lire ``stdin``.
+
+    Returns:
+        Un triplet ``(schéma, nom_source, base_uri)``.
+
+    Raises:
+        OSError: Si le fichier ne peut pas être lu.
+        json.JSONDecodeError: Si le contenu n'est pas du JSON valide.
+    """
     if path == "-":
         return json.load(sys.stdin), "<stdin>", "urn:root"
 
@@ -61,7 +81,14 @@ def _read_schema(path: str) -> tuple[Schema, str, str]:
 
 
 def _progress(quiet: bool) -> Progress:
-    """Construit la barre de progression Rich."""
+    """Construit la barre de progression Rich.
+
+    Args:
+        quiet: Désactiver l'affichage.
+
+    Returns:
+        Une instance ``Progress`` configurée.
+    """
     return Progress(
         SpinnerColumn(style="cyan"),
         TextColumn("[progress.description]{task.description}"),
@@ -75,7 +102,11 @@ def _progress(quiet: bool) -> Progress:
 
 
 def _banner(quiet: bool) -> None:
-    """Affiche l'en-tête de l'outil sur un terminal."""
+    """Affiche l'en-tête de l'outil sur un terminal.
+
+    Args:
+        quiet: Désactiver l'affichage.
+    """
     if quiet or not console.is_terminal:
         return
     console.print(
@@ -94,7 +125,14 @@ def _summary(
     output: str | None,
     quiet: bool,
 ) -> None:
-    """Affiche un résumé coloré de la génération."""
+    """Affiche un résumé coloré de la génération.
+
+    Args:
+        generation: Résultat de la génération.
+        separator: Séparateur utilisé.
+        output: Fichier de sortie, ou ``None`` pour ``stdout``.
+        quiet: Désactiver l'affichage.
+    """
     if quiet or not console.is_terminal:
         return
 
@@ -132,7 +170,11 @@ def _summary(
 
 
 def _error(message: str) -> None:
-    """Affiche une erreur sans perdre le code de sortie."""
+    """Affiche une erreur sans perdre le code de sortie.
+
+    Args:
+        message: Message d'erreur à afficher.
+    """
     console.print(f"[bold red]erreur :[/] {escape(message)}")
 
 
@@ -144,7 +186,24 @@ def _generate(
     include_runtime: bool,
     quiet: bool,
 ) -> Generation:
-    """Lit, compile, génère et écrit les accesseurs."""
+    """Lit, compile, génère et écrit les accesseurs.
+
+    Args:
+        schema_path: Chemin du schéma, ou ``-`` pour ``stdin``.
+        separator: Séparateur des noms.
+        output: Fichier de sortie, ou ``None`` pour ``stdout``.
+        include_runtime: Inclure les helpers ``jsc-*``.
+        quiet: Désactiver la progression.
+
+    Returns:
+        Le résultat de la génération.
+
+    Raises:
+        OSError: Si un fichier ne peut pas être lu ou écrit.
+        json.JSONDecodeError: Si l'entrée n'est pas du JSON valide.
+        jsonschema.exceptions.SchemaError: Si le schéma est invalide.
+        ValueError: Si une référence est introuvable ou circulaire.
+    """
     with _progress(quiet) as progress:
         task = progress.add_task("Lecture du schéma", total=4)
 
@@ -206,7 +265,18 @@ def run(
         ),
     ] = False,
 ) -> int:
-    """Génère les accesseurs AutoLISP demandés."""
+    """Génère les accesseurs AutoLISP demandés.
+
+    Args:
+        schema: Chemin du schéma, ou ``-`` pour ``stdin``.
+        output: Fichier de sortie, ou ``None`` pour ``stdout``.
+        separator: Séparateur des noms.
+        no_runtime: Ne pas inclure le runtime ``jsc-*``.
+        quiet: Désactiver couleurs, progression et résumé.
+
+    Returns:
+        ``0`` en cas de succès, ``1`` en cas d'erreur.
+    """
     _banner(quiet)
 
     try:

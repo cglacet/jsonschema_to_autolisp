@@ -70,6 +70,9 @@ ty/pytest en tâches, Pylance en mode strict et SonarLint.
 ```text
 jsonschema_to_autolisp/
   compiler.py   # JSON Schema -> graphe TypeDef/Field
+  model.py      # TypeDef et Field
+  names.py      # normalisation des noms et collisions
+  schema.py     # helpers d'inspection JSON Schema
   emitters.py   # graphe -> code et documentation AutoLISP
   runtime.lsp   # jsc-get, jsc-at, sentinelles et helpers
   __main__.py   # CLI Cyclopts + Rich
@@ -103,8 +106,9 @@ Flux de génération :
 - **Nouvelle option CLI** : l'ajouter dans `run()` dans `__main__.py` et la
   tester dans `tests/test_cli.py`.
 
-Les docstrings Python sont en français. Les commentaires générés suivent le
-format AutoLispExt (`@Description`, `@Param`, `@Returns`, `@Remark`).
+Les docstrings Python sont en français et suivent le style Google (`Args`,
+`Returns`, `Raises`, `Example`). Les commentaires générés suivent le format
+AutoLispExt (`@Description`, `@Param`, `@Returns`, `@Remark`).
 
 ## Documentation
 
