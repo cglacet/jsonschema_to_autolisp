@@ -1,3 +1,5 @@
+"""Point d'entrée en ligne de commande de jsonschema-to-autolisp."""
+
 from __future__ import annotations
 
 import argparse
@@ -8,12 +10,13 @@ from pathlib import Path
 from jsonschema.exceptions import SchemaError
 
 from . import generate
-from .naming import SEPARATORS
+from .compiler import SEPARATORS
 
 VERSION = "0.1.0"
 
 
 def _read_schema(path: str) -> tuple[object, str, str]:
+    """Lit un schéma depuis un fichier ou depuis l'entrée standard."""
     if path == "-":
         return json.load(sys.stdin), "<stdin>", "urn:root"
 
@@ -25,6 +28,7 @@ def _read_schema(path: str) -> tuple[object, str, str]:
 
 
 def _build_parser() -> argparse.ArgumentParser:
+    """Construit le parseur d'arguments."""
     parser = argparse.ArgumentParser(
         prog="jsc2lsp",
         description=(
@@ -34,24 +38,17 @@ def _build_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument("schema", help="JSON Schema file, or - to read stdin.")
-    parser.add_argument(
-        "-o",
-        "--output",
-        help="Output .lsp file. Defaults to stdout.",
-    )
+    parser.add_argument("-o", "--output", help="Output .lsp file (default: stdout).")
     parser.add_argument(
         "--separator",
         choices=SEPARATORS,
         default=":",
-        help=(
-            "Separator used in generated accessor names (default: ':'). "
-            "Use --separator=- for a hyphen."
-        ),
+        help="Accessor name separator (default: ':'). Use --separator=- for '-'.",
     )
     parser.add_argument(
         "--no-runtime",
         action="store_true",
-        help="Do not embed the jsc-* runtime helpers in the output.",
+        help="Do not embed the jsc-* runtime helpers.",
     )
     parser.add_argument(
         "--version",
@@ -62,6 +59,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Exécute la commande et retourne un code de sortie."""
     parser = _build_parser()
     args = parser.parse_args(argv)
 

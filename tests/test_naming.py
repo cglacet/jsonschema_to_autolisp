@@ -1,8 +1,10 @@
+"""Tests de normalisation des noms AutoLISP."""
+
 from __future__ import annotations
 
 import unittest
 
-from jsonschema_to_autolisp.naming import identifier, pascal, unique
+from jsonschema_to_autolisp.compiler import identifier, pascal, unique
 
 
 class NamingTests(unittest.TestCase):

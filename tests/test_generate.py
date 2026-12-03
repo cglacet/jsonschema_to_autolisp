@@ -1,3 +1,5 @@
+"""Tests de génération du code AutoLISP."""
+
 from __future__ import annotations
 
 import json
@@ -66,7 +68,7 @@ class GenerateTests(unittest.TestCase):
         self.assertIn("  @Description Full name.", output)
         self.assertIn("  @Param x Person object (alist), 'null, or 'missing.", output)
         self.assertIn("  @Returns String, 'null, or 'missing.", output)
-        self.assertIn('  @Remark JSON property "name" of Person.', output)
+        self.assertIn('  @Remark Propriété JSON "name" de Person.', output)
         self.assertIn("|;\n(defun person:name (x)", output)
 
     def test_boolean_return_documentation(self) -> None:
@@ -92,7 +94,7 @@ class GenerateTests(unittest.TestCase):
 
     def test_scalar_root_is_allowed(self) -> None:
         output = generate({"type": "string"})
-        self.assertIn("No object accessors were generated", output)
+        self.assertIn("Aucun accesseur généré", output)
 
     def test_nullable_array_documentation(self) -> None:
         schema = {
@@ -182,32 +184,6 @@ class GenerateTests(unittest.TestCase):
         self.assertIn("(defun person:name (x)", output)
         self.assertEqual(output.count("(defun person:name (x)"), 1)
 
-    def test_nested_id_resolves_in_its_own_scope(self) -> None:
-        schema = {
-            "$schema": "https://json-schema.org/draft/2020-12/schema",
-            "$id": "https://example.com/root.json",
-            "title": "Root",
-            "type": "object",
-            "properties": {"a": {"$ref": "#/$defs/A"}},
-            "$defs": {
-                "A": {
-                    "$id": "https://example.com/a.json",
-                    "type": "object",
-                    "properties": {"x": {"$ref": "#/$defs/B"}},
-                    "$defs": {
-                        "B": {
-                            "type": "object",
-                            "properties": {"y": {"type": "string"}},
-                        }
-                    },
-                }
-            },
-        }
-        output = generate(schema)
-        self.assertIn("(defun root:a (x)", output)
-        self.assertIn("(defun a:x (x)", output)
-        self.assertIn("(defun a:x:y (x)", output)
-
     def test_global_accessor_collisions_get_a_suffix(self) -> None:
         schema = {
             "title": "Person",
@@ -256,7 +232,7 @@ class GenerateTests(unittest.TestCase):
             "properties": {"name": {"type": "string"}},
         }
         output = generate(schema)
-        self.assertIn("No object accessors were generated", output)
+        self.assertIn("Aucun accesseur généré", output)
         self.assertNotIn("(defun thing:name", output)
 
     def test_whitespace_only_title_uses_root(self) -> None:

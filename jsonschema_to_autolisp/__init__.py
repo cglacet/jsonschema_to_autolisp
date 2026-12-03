@@ -1,11 +1,13 @@
+"""Génération d'accesseurs AutoLISP en lecture seule depuis un JSON Schema."""
+
 from __future__ import annotations
 
 from typing import Any
 
-from .compiler import Compiler
+from .compiler import SchemaCompiler
 from .emitters import emit_document
 
-__all__ = ["generate", "Compiler"]
+__all__ = ["generate", "SchemaCompiler"]
 
 
 def generate(
@@ -16,16 +18,10 @@ def generate(
     base_uri: str = "urn:root",
     include_runtime: bool = True,
 ) -> str:
-    """Generate AutoLISP accessors for a JSON Schema document."""
-    compiler = Compiler(
-        schema,
-        separator=separator,
-        source_name=source_name,
-        base_uri=base_uri,
-    )
-    types = compiler.build()
+    """Génère le code AutoLISP correspondant à un schéma JSON."""
+    compiler = SchemaCompiler(schema, separator=separator, base_uri=base_uri)
     return emit_document(
-        types,
+        compiler.build(),
         separator=separator,
         source_name=source_name,
         include_runtime=include_runtime,

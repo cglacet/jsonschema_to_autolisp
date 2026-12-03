@@ -1,3 +1,5 @@
+"""Tests de la ligne de commande."""
+
 from __future__ import annotations
 
 import json
@@ -60,7 +62,7 @@ class CliTests(unittest.TestCase):
             input=FIXTURE.read_text(encoding="utf-8"),
         )
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn(";;; Source: <stdin>", result.stdout)
+        self.assertIn(";;; Source : <stdin>", result.stdout)
         self.assertIn("(defun person:name (x)", result.stdout)
 
     def test_version(self) -> None:

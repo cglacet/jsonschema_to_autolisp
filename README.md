@@ -1,81 +1,85 @@
 # jsonschema-to-autolisp
 
-Generate a small, read-only AutoLISP accessor library from a JSON Schema.
+Génère une petite bibliothèque d'accesseurs AutoLISP en lecture seule à partir
+d'un JSON Schema.
 
-The JSON itself is **not** parsed in AutoLISP. Another Python step converts JSON
-into AutoLISP data structures; this project only generates named accessors over
-that data. Validation is intentionally left to the JSON → AutoLISP conversion
-step for now.
+Le JSON n'est **pas** analysé en AutoLISP. Une autre étape Python convertit le
+JSON en structures AutoLISP ; ce projet ne génère que des accesseurs nommés
+au-dessus de ces données. La validation reste volontairement du côté de la
+conversion JSON → AutoLISP pour le moment.
 
-## Data contract
+## Contrat de données
 
 | JSON | AutoLISP |
 |---|---|
-| object | dotted alist: `(("name" . "Alice") ("age" . 42))` |
-| array | list: `("a" "b")` |
-| string | string |
-| number | integer or real |
+| objet | alist pointée : `(("name" . "Alice") ("age" . 42))` |
+| tableau | liste : `("a" "b")` |
+| chaîne | chaîne |
+| nombre | entier ou réel |
 | `true` | `'true` |
 | `false` | `'false` |
 | `null` | `'null` |
 
-Accessors add one sentinel: `'missing`, returned when a key is absent or when
-the value cannot be navigated (for example, a string where an object was
-expected). `'null` and `'missing` propagate through nested access:
+Les accesseurs ajoutent une sentinelle : `'missing`, retournée quand une clé est
+absente ou quand la valeur ne peut pas être parcourue (par exemple une chaîne
+là où un objet était attendu). `'null` et `'missing` se propagent dans les accès
+imbriqués :
 
 ```lisp
-(address:city (person:address person)) ; "Paris", 'null, or 'missing
-(jsc-at (person:tags person) 0)        ; first tag, 'null, or 'missing
+(address:city (person:address person)) ; "Paris", 'null, ou 'missing
+(jsc-at (person:tags person) 0)        ; premier tag, 'null, ou 'missing
 ```
 
-## Install
+## Installation
+
+Le projet utilise [uv](https://docs.astral.sh/uv/) et son fichier `uv.lock` :
 
 ```bash
-python -m pip install -e .
+uv sync
 ```
 
-Dependencies are `jsonschema` (schema checking) and `referencing` (`$ref`
-resolution).
+Les dépendances sont `jsonschema` (validation du schéma) et `referencing`
+(résolution des `$ref`).
 
-## Use
+## Utilisation
 
 ```bash
-jsc2lsp person.schema.json -o person.lsp
+uv run jsc2lsp person.schema.json -o person.lsp
 ```
 
-or, without installing the entry point:
+ou, sans passer par le point d'entrée :
 
 ```bash
-python -m jsonschema_to_autolisp person.schema.json -o person.lsp
+uv run python -m jsonschema_to_autolisp person.schema.json -o person.lsp
 ```
 
-By default the output contains a small `jsc-*` runtime and one accessor per
-object property.
+Par défaut, la sortie contient un petit runtime `jsc-*` et un accesseur par
+propriété d'objet.
 
-### Naming separator
+### Séparateur de noms
 
 ```bash
-jsc2lsp person.schema.json --separator : -o person.lsp   # default
-jsc2lsp person.schema.json --separator _ -o person.lsp
-jsc2lsp person.schema.json --separator=- -o person.lsp
+uv run jsc2lsp person.schema.json --separator : -o person.lsp   # défaut
+uv run jsc2lsp person.schema.json --separator _ -o person.lsp
+uv run jsc2lsp person.schema.json --separator=- -o person.lsp
 ```
 
-| Separator | Accessor |
+| Séparateur | Accesseur |
 |---|---|
 | `:` | `person:address:city` |
 | `_` | `person_address_city` |
 | `-` | `person-address-city` |
 
-The separator is used between every word of a generated name, including
-camelCase boundaries. The original JSON key is always preserved in the
-`jsc-get` call.
+Le séparateur est utilisé entre chaque mot d'un nom généré, y compris aux
+frontières camelCase. La clé JSON d'origine est toujours conservée dans l'appel
+à `jsc-get`.
 
-`--no-runtime` omits the runtime helpers, for projects that load them
-separately.
+`--no-runtime` omet les helpers du runtime, pour les projets qui les chargent
+séparément.
 
-## Generated output
+## Sortie générée
 
-For a schema like:
+Pour un schéma comme :
 
 ```json
 {
@@ -87,7 +91,7 @@ For a schema like:
 }
 ```
 
-the generator emits:
+le générateur produit :
 
 ```lisp
 ;;; Person
@@ -96,62 +100,65 @@ the generator emits:
   @Description Full name.
   @Param x Person object (alist), 'null, or 'missing.
   @Returns String, 'null, or 'missing.
-  @Remark JSON property "name" of Person.
+  @Remark Propriété JSON "name" de Person.
 |;
 (defun person:name (x)
   (jsc-get x "name"))
 ```
 
-Doc comments follow the AutoLispExt convention (`@Description`, `@Param`,
-`@Returns`, `@Remark`) and are placed immediately before each `defun`.
+Les commentaires suivent la convention AutoLispExt (`@Description`, `@Param`,
+`@Returns`, `@Remark`) et sont placés juste avant chaque `defun`.
 
-## Schema support
+## Support du schéma
 
-Currently supported:
+Actuellement pris en charge :
 
-- root schemas and `$defs` / `definitions`
-- local `$ref` chains, including refs inside nested `$id` scopes
-- `type`, `description`, `title`, `properties`
-- inline object properties (given synthetic type names)
-- arrays of primitives, inline objects, or `$ref` objects
-- boolean and null unions
-- scalar type definitions (used for documentation, no accessor emitted)
+- schémas racine et `$defs` / `definitions` ;
+- chaînes de `$ref` locales ;
+- `type`, `description`, `title`, `properties` ;
+- propriétés objet inline (avec des noms de types synthétiques) ;
+- tableaux de primitives, d'objets inline ou d'objets `$ref` ;
+- unions booléennes et null ;
+- définitions de types scalaires (utilisées pour la documentation, sans
+  accesseur généré).
 
-Not yet supported:
+Pas encore pris en charge :
 
-- validation predicates (planned as a separate emitter)
-- `allOf` / `anyOf` / `oneOf` inheritance
-- `prefixItems` / tuple validation
-- external `$ref` fetching (only refs inside the same document are resolved)
-- regex constraints
+- prédicats de validation (prévus comme un émetteur séparé) ;
+- héritage `allOf` / `anyOf` / `oneOf` ;
+- `prefixItems` / validation de tuples ;
+- scopes `$id` imbriqués ;
+- récupération de `$ref` externes (seules les références internes au document
+  sont résolues) ;
+- contraintes par expression régulière.
 
-Empty arrays and empty objects both convert to `nil` in AutoLISP, so the two
-cannot be distinguished from the value alone. Schema type information should
-be used when that distinction matters. For the same reason, `jsc-at` assumes
-its argument is an array and cannot reliably reject an object alist passed by
-mistake.
+Les tableaux vides et les objets vides deviennent tous deux `nil` en AutoLISP :
+ils ne peuvent pas être distingués à partir de la valeur seule. Il faut utiliser
+l'information de type du schéma quand cette distinction compte. Pour la même
+raison, `jsc-at` suppose que son argument est un tableau et ne peut pas rejeter
+de manière fiable un alist d'objet passé par erreur.
 
-## Test
-
-```bash
-python -m unittest discover -s tests
-```
-
-Runtime tests execute the generated code with [VeLisp](https://github.com/ten0s/velisp).
-They are skipped unless a working binary is available:
+## Tests
 
 ```bash
-VELISP=/path/to/velisp python -m unittest tests.test_runtime
+./test.sh
 ```
 
-## Layout
+Le script utilise `uv run --frozen` et détecte automatiquement un binaire VeLisp
+local. Les tests d'exécution sont ignorés si VeLisp n'est pas disponible.
+
+```bash
+VELISP=/path/to/velisp ./test.sh
+```
+
+## Organisation
 
 ```text
 jsonschema_to_autolisp/
-  compiler.py   # JSON Schema -> small type graph, using jsonschema + referencing
-  emitters.py   # one small emitter per output concept
-  model.py      # TypeDef / Field
-  naming.py     # separators, camelCase splitting, collision handling
-  runtime.lsp   # jsc-get, jsc-at, sentinel/type helpers
+  compiler.py   # JSON Schema -> petit graphe TypeDef/Field
+  emitters.py   # graphe -> code et documentation AutoLISP
+  runtime.lsp   # jsc-get, jsc-at, sentinelles et helpers de type
   __main__.py   # CLI
+test.sh         # lance les tests avec uv
+uv.lock         # verrouillage des dépendances
 ```
