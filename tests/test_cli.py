@@ -53,7 +53,7 @@ class CliTests(unittest.TestCase):
             schema_path.write_text(json.dumps({"type": 42}), encoding="utf-8")
             result = run_cli(str(schema_path))
             self.assertEqual(result.returncode, 1)
-            self.assertIn("invalid JSON Schema", result.stderr)
+            self.assertIn("JSON Schema invalide", result.stderr)
 
     def test_stdin_input(self) -> None:
         result = run_cli(
@@ -75,7 +75,7 @@ class CliTests(unittest.TestCase):
             output = Path(directory) / "missing" / "person.lsp"
             result = run_cli(str(FIXTURE), "-o", str(output))
             self.assertEqual(result.returncode, 1)
-            self.assertIn("error:", result.stderr)
+            self.assertIn("erreur :", result.stderr)
             self.assertNotIn("Traceback", result.stderr)
 
 

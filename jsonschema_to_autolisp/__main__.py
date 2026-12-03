@@ -10,12 +10,12 @@ from pathlib import Path
 from jsonschema.exceptions import SchemaError
 
 from . import generate
-from .compiler import SEPARATORS
+from .compiler import SEPARATORS, Schema
 
 VERSION = "0.1.0"
 
 
-def _read_schema(path: str) -> tuple[object, str, str]:
+def _read_schema(path: str) -> tuple[Schema, str, str]:
     """Lit un schéma depuis un fichier ou depuis l'entrée standard."""
     if path == "-":
         return json.load(sys.stdin), "<stdin>", "urn:root"
@@ -32,23 +32,27 @@ def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="jsc2lsp",
         description=(
-            "Generate read-only AutoLISP accessors from a JSON Schema. "
-            "Objects are dotted alists, arrays are lists, and JSON atoms are "
-            "represented by 'true, 'false and 'null."
+            "Génère des accesseurs AutoLISP en lecture seule depuis un JSON "
+            "Schema. Les objets sont des alists pointées, les tableaux des "
+            "listes, et les atomes JSON sont 'true, 'false et 'null."
         ),
     )
-    parser.add_argument("schema", help="JSON Schema file, or - to read stdin.")
-    parser.add_argument("-o", "--output", help="Output .lsp file (default: stdout).")
+    parser.add_argument("schema", help="Fichier JSON Schema, ou - pour stdin.")
+    parser.add_argument(
+        "-o",
+        "--output",
+        help="Fichier .lsp de sortie (défaut : stdout).",
+    )
     parser.add_argument(
         "--separator",
         choices=SEPARATORS,
         default=":",
-        help="Accessor name separator (default: ':'). Use --separator=- for '-'.",
+        help="Séparateur des noms (défaut : ':'). Utiliser --separator=- pour '-'.",
     )
     parser.add_argument(
         "--no-runtime",
         action="store_true",
-        help="Do not embed the jsc-* runtime helpers.",
+        help="Ne pas inclure les helpers jsc-* du runtime.",
     )
     parser.add_argument(
         "--version",
@@ -73,16 +77,16 @@ def main(argv: list[str] | None = None) -> int:
             include_runtime=not args.no_runtime,
         )
     except OSError as exc:
-        print(f"error: {exc}", file=sys.stderr)
+        print(f"erreur : {exc}", file=sys.stderr)
         return 1
     except json.JSONDecodeError as exc:
-        print(f"error: invalid JSON: {exc}", file=sys.stderr)
+        print(f"erreur : JSON invalide : {exc}", file=sys.stderr)
         return 1
     except SchemaError as exc:
-        print(f"error: invalid JSON Schema: {exc.message}", file=sys.stderr)
+        print(f"erreur : JSON Schema invalide : {exc.message}", file=sys.stderr)
         return 1
     except ValueError as exc:
-        print(f"error: {exc}", file=sys.stderr)
+        print(f"erreur : {exc}", file=sys.stderr)
         return 1
 
     try:
@@ -91,7 +95,7 @@ def main(argv: list[str] | None = None) -> int:
         else:
             sys.stdout.write(output)
     except OSError as exc:
-        print(f"error: {exc}", file=sys.stderr)
+        print(f"erreur : {exc}", file=sys.stderr)
         return 1
 
     return 0
