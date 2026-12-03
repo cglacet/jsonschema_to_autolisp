@@ -1,3 +1,7 @@
+---
+icon: lucide/zap
+---
+
 # Runtime AutoLISP
 
 Le runtime est inclus par défaut dans le fichier généré. Il est volontairement

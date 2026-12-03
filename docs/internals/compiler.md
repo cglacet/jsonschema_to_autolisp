@@ -1,3 +1,7 @@
+---
+icon: lucide/cpu
+---
+
 # Compilateur
 
 Le compilateur transforme un JSON Schema en un graphe de `TypeDef` et `Field`.

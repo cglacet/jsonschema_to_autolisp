@@ -1,3 +1,7 @@
+---
+icon: lucide/braces
+---
+
 # Schémas avancés
 
 Le générateur reste volontairement petit, mais il couvre déjà les schémas

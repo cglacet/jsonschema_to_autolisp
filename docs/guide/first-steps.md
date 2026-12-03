@@ -1,3 +1,7 @@
+---
+icon: lucide/footprints
+---
+
 # Premiers pas
 
 Bienvenue ! Ce guide part du principe que vous savez écrire du JSON, mais pas

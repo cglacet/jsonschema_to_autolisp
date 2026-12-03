@@ -1,3 +1,7 @@
+---
+icon: lucide/file-code
+---
+
 # Émetteurs
 
 Les émetteurs transforment le graphe de types en AutoLISP lisible. Ils gèrent

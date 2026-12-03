@@ -1,5 +1,5 @@
 ---
-icon: lucide/play
+icon: lucide/flask-conical
 ---
 
 # Bac à sable

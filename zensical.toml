@@ -13,14 +13,16 @@ extra_javascript = ["assets/sandbox.js"]
 
 nav = [
   { "Accueil" = "index.md" },
+  { "Bac à sable" = "sandbox.md" },
   { "Guide" = [
+      "guide/index.md",
       { "Premiers pas" = "guide/first-steps.md" },
       { "Code généré" = "guide/generated-code.md" },
       { "Schémas avancés" = "guide/advanced-schemas.md" },
       { "Ligne de commande" = "guide/cli.md" },
   ] },
-  { "Bac à sable" = "sandbox.md" },
   { "Internals" = [
+      "internals/index.md",
       { "Architecture" = "internals/architecture.md" },
       { "Compilateur" = "internals/compiler.md" },
       { "Émetteurs" = "internals/emitters.md" },
@@ -36,8 +38,8 @@ features = [
   "content.code.copy",
   "content.code.select",
   "navigation.footer",
+  "navigation.indexes",
   "navigation.instant",
-  "navigation.sections",
   "navigation.top",
   "search.highlight",
 ]

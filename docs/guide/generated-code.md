@@ -1,3 +1,7 @@
+---
+icon: lucide/code
+---
+
 # Comprendre le code généré
 
 Le générateur produit une fonction AutoLISP par propriété d'objet. Chaque

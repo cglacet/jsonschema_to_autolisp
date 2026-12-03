@@ -1,3 +1,7 @@
+---
+icon: lucide/network
+---
+
 # Architecture
 
 Le projet tient en quatre modules Python et un petit runtime AutoLISP. Le bac à

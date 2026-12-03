@@ -1,3 +1,7 @@
+---
+icon: lucide/terminal
+---
+
 # Ligne de commande
 
 La commande `jsc2lsp` est construite avec Cyclopts et Rich. Elle affiche une
