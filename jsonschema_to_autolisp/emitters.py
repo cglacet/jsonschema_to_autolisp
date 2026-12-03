@@ -6,10 +6,17 @@ Ce module transforme les objets ``TypeDef`` et ``Field`` produits par
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Any, Iterable
 
-from .compiler import Field, TypeDef, is_array_schema, is_object_schema, unique
+from .compiler import (
+    Field,
+    Schema,
+    TypeDef,
+    is_array_schema,
+    is_object_schema,
+    unique,
+)
 
 RUNTIME_PATH = Path(__file__).with_name("runtime.lsp")
 
@@ -106,7 +113,7 @@ def _array_label(schema: dict, item_ref: TypeDef | None) -> str:
 
 
 def _type_labels(
-    schema: Any,
+    schema: Schema,
     ref: TypeDef | None = None,
     item_ref: TypeDef | None = None,
 ) -> list[str]:
@@ -145,7 +152,7 @@ def _type_labels(
 
 
 def _returns_label(
-    schema: Any,
+    schema: Schema,
     ref: TypeDef | None = None,
     item_ref: TypeDef | None = None,
 ) -> str:
@@ -157,7 +164,7 @@ def _returns_label(
 def _doc_comment(
     *,
     description: str,
-    params: list[tuple[str, str]],
+    param: str,
     returns: str,
     remark: str,
 ) -> str:
@@ -166,8 +173,7 @@ def _doc_comment(
     description_lines = _doc_lines(description)
     lines.append(f"  @Description {description_lines[0]}")
     lines.extend(f"    {line}" for line in description_lines[1:])
-    for name, text in params:
-        lines.append(f"  @Param {name} {_sentence(_inline_text(text))}")
+    lines.append(f"  @Param x {_sentence(_inline_text(param))}")
     lines.append(f"  @Returns {_sentence(_inline_text(returns))}")
     lines.append(f"  @Remark {_inline_text(remark)}")
     lines.append("|;")
@@ -180,9 +186,7 @@ def _emit_accessor(td: TypeDef, field: Field, function_name: str) -> str:
     description = field.description or f'Accès à la propriété "{field.key}".'
     doc = _doc_comment(
         description=description,
-        params=[
-            ("x", _join_or([f"{display} object (alist)", "'null", "'missing"]))
-        ],
+        param=_join_or([f"{display} object (alist)", "'null", "'missing"]),
         returns=_returns_label(field.schema, field.ref, field.item_ref),
         remark=f"Propriété JSON {_lisp_string(field.key)} de {display}.",
     )

@@ -2,16 +2,14 @@
 
 from __future__ import annotations
 
-from typing import Any
-
-from .compiler import SchemaCompiler
+from .compiler import Schema, SchemaCompiler
 from .emitters import emit_document
 
 __all__ = ["generate", "SchemaCompiler"]
 
 
 def generate(
-    schema: Any,
+    schema: Schema,
     *,
     separator: str = ":",
     source_name: str = "schema.json",

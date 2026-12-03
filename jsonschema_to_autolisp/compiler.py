@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -24,6 +25,8 @@ from referencing.jsonschema import (
 )
 
 SEPARATORS = (":", "_", "-")
+
+Schema = dict[str, Any] | bool
 
 
 # ---------------------------------------------------------------------------
@@ -77,31 +80,33 @@ def unique(base: str, used: set[str], separator: str = ":") -> str:
 # ---------------------------------------------------------------------------
 
 
-def is_object_schema(schema: Any) -> bool:
+def _has_type(schema: Schema, name: str) -> bool:
+    """Indique si un schéma déclare explicitement un type donné."""
+    if not isinstance(schema, dict):
+        return False
+    type_ = schema.get("type")
+    return type_ == name or (isinstance(type_, list) and name in type_)
+
+
+def is_object_schema(schema: Schema) -> bool:
     """Indique si un nœud de schéma décrit un objet JSON."""
     if not isinstance(schema, dict):
         return False
-    type_ = schema.get("type")
-    if type_ is not None:
-        return type_ == "object" or (
-            isinstance(type_, list) and "object" in type_
-        )
+    if schema.get("type") is not None:
+        return _has_type(schema, "object")
     return isinstance(schema.get("properties"), dict)
 
 
-def is_array_schema(schema: Any) -> bool:
+def is_array_schema(schema: Schema) -> bool:
     """Indique si un nœud de schéma décrit un tableau JSON."""
     if not isinstance(schema, dict):
         return False
-    type_ = schema.get("type")
-    if type_ is not None:
-        return type_ == "array" or (
-            isinstance(type_, list) and "array" in type_
-        )
+    if schema.get("type") is not None:
+        return _has_type(schema, "array")
     return "items" in schema
 
 
-def _title(schema: Any) -> str | None:
+def _title(schema: Schema) -> str | None:
     """Retourne le titre nettoyé d'un schéma, s'il existe."""
     if isinstance(schema, dict):
         title = schema.get("title")
@@ -110,7 +115,7 @@ def _title(schema: Any) -> str | None:
     return None
 
 
-def _description(schema: Any) -> str | None:
+def _description(schema: Schema) -> str | None:
     """Retourne la description nettoyée d'un schéma, si elle existe."""
     if isinstance(schema, dict):
         description = schema.get("description")
@@ -124,7 +129,7 @@ def _ref_tail(ref: str) -> str:
     return ref.rsplit("/", 1)[-1].replace("~1", "/").replace("~0", "~")
 
 
-def _specification(schema: Any):
+def _specification(schema: Schema):
     """Choisit la spécification ``referencing`` correspondant au brouillon."""
     uri = str(schema.get("$schema", "")) if isinstance(schema, dict) else ""
     if "2020-12" in uri:
@@ -153,7 +158,7 @@ class Field:
 
     key: str
     name: str
-    schema: Any
+    schema: Schema
     description: str | None = None
     ref: "TypeDef | None" = None
     item_ref: "TypeDef | None" = None
@@ -165,7 +170,7 @@ class TypeDef:
 
     name: str
     display: str
-    schema: Any
+    schema: Schema
     description: str | None = None
     fields: list[Field] = field(default_factory=list)
     item_ref: "TypeDef | None" = None
@@ -186,7 +191,7 @@ class SchemaCompiler:
 
     def __init__(
         self,
-        schema: Any,
+        schema: Schema,
         *,
         separator: str = ":",
         base_uri: str = "urn:root",
@@ -207,64 +212,61 @@ class SchemaCompiler:
         self.pending: list[TypeDef] = []
         self.by_schema_id: dict[int, TypeDef] = {}
         self.used_type_names: set[str] = set()
-        self.root: TypeDef | None = None
-        self.root_name: str | None = None
 
     def build(self) -> list[TypeDef]:
         """Retourne les types dans l'ordre d'émission."""
-        self._reserve_root_name()
+        root_name = self._reserve_root_name()
         self._register_defs()
-        self._register_root()
+        self._register_root(root_name)
 
-        index = 0
-        while index < len(self.pending):
-            self._process_type(self.pending[index])
-            index += 1
+        while self.pending:
+            self._process_type(self.pending.pop(0))
 
         return self.types
 
     # -- Découverte des types ------------------------------------------------
 
-    def _reserve_root_name(self) -> None:
+    def _reserve_root_name(self) -> str | None:
         """Réserve le nom de la racine avant les définitions."""
         if not isinstance(self.schema, dict):
-            return
+            return None
         if isinstance(self.schema.get("$ref"), str):
-            return
+            return None
         if not (is_object_schema(self.schema) or is_array_schema(self.schema)):
-            return
+            return None
 
         title = _title(self.schema)
-        self.root_name = unique(
+        return unique(
             identifier(title or "root", self.separator),
             self.used_type_names,
             self.separator,
         )
 
-    def _register_defs(self) -> None:
-        """Enregistre les entrées de ``$defs`` et ``definitions``."""
+    def _iter_defs(self) -> Iterator[tuple[str, Schema]]:
+        """Énumère les entrées nommées de ``$defs`` et ``definitions``."""
         if not isinstance(self.schema, dict):
             return
-
         for container in ("$defs", "definitions"):
             defs = self.schema.get(container)
-            if not isinstance(defs, dict):
-                continue
+            if isinstance(defs, dict):
+                for key, subschema in defs.items():
+                    if isinstance(key, str):
+                        yield key, subschema
 
-            for key, subschema in defs.items():
-                if not isinstance(key, str):
-                    continue
-                self._create_type(
-                    subschema,
-                    name=unique(
-                        identifier(key, self.separator),
-                        self.used_type_names,
-                        self.separator,
-                    ),
-                    display=self._display_name(subschema, key),
-                )
+    def _register_defs(self) -> None:
+        """Enregistre les entrées de ``$defs`` et ``definitions``."""
+        for key, subschema in self._iter_defs():
+            self._create_type(
+                subschema,
+                name=unique(
+                    identifier(key, self.separator),
+                    self.used_type_names,
+                    self.separator,
+                ),
+                display=self._display_name(subschema, key),
+            )
 
-    def _register_root(self) -> None:
+    def _register_root(self, root_name: str | None) -> None:
         """Enregistre le schéma racine, ou le type qu'il référence."""
         if not isinstance(self.schema, dict):
             return
@@ -273,27 +275,22 @@ class SchemaCompiler:
         ref = self.schema.get("$ref")
 
         if isinstance(ref, str):
-            target = self._resolve(ref)
-            self.root = self._ensure_type(
-                target,
+            root = self._type_for_ref(
+                ref,
                 name_hint=title or _ref_tail(ref) or "root",
-                display_hint=title or self._display_name(target, _ref_tail(ref)),
+                display_hint=title,
             )
-            self._move_to_front(self.root)
+            self._move_to_front(root)
             return
 
         if is_object_schema(self.schema) or is_array_schema(self.schema):
-            self.root = self._create_type(
+            assert root_name is not None
+            root = self._create_type(
                 self.schema,
-                name=self.root_name
-                or unique(
-                    identifier(title or "root", self.separator),
-                    self.used_type_names,
-                    self.separator,
-                ),
+                name=root_name,
                 display=title or "Root",
             )
-            self._move_to_front(self.root)
+            self._move_to_front(root)
 
     # -- Traitement des types ------------------------------------------------
 
@@ -316,50 +313,48 @@ class SchemaCompiler:
         for key, prop in properties.items():
             if not isinstance(key, str):
                 continue
+            td.fields.append(self._make_field(td, key, prop, used_field_names))
 
-            field_name = unique(
-                identifier(key, self.separator),
-                used_field_names,
-                self.separator,
+    def _make_field(
+        self,
+        td: TypeDef,
+        key: str,
+        prop: Schema,
+        used_field_names: set[str],
+    ) -> Field:
+        """Crée un champ et résout le type associé si nécessaire."""
+        field_name = unique(
+            identifier(key, self.separator),
+            used_field_names,
+            self.separator,
+        )
+        field = Field(
+            key=key,
+            name=field_name,
+            schema=prop,
+            description=_description(prop),
+        )
+        name_hint = td.name + self.separator + field_name
+
+        if isinstance(prop, dict) and isinstance(prop.get("$ref"), str):
+            field.ref = self._type_for_ref(prop["$ref"], name_hint=name_hint)
+            field.description = _description(prop) or field.ref.description
+        elif is_object_schema(prop):
+            field.ref = self._ensure_type(
+                prop,
+                name_hint=name_hint,
+                display_hint=self._display_name(
+                    prop, f"{td.display}{pascal(key)}"
+                ),
             )
-            field = Field(
-                key=key,
-                name=field_name,
-                schema=prop,
-                description=_description(prop),
+        elif is_array_schema(prop):
+            field.item_ref = self._item_ref_for(
+                prop.get("items"),
+                name_hint=name_hint + self.separator + "item",
+                display_hint=f"{td.display}{pascal(key)}Item",
             )
 
-            if isinstance(prop, dict) and isinstance(prop.get("$ref"), str):
-                ref = prop["$ref"]
-                target = self._resolve(ref)
-                field.ref = self._ensure_type(
-                    target,
-                    name_hint=td.name + self.separator + field_name,
-                    display_hint=self._display_name(target, _ref_tail(ref)),
-                )
-                field.description = _description(prop) or _description(target)
-            elif is_object_schema(prop):
-                field.ref = self._ensure_type(
-                    prop,
-                    name_hint=td.name + self.separator + field_name,
-                    display_hint=self._display_name(
-                        prop, f"{td.display}{pascal(key)}"
-                    ),
-                )
-            elif is_array_schema(prop) and isinstance(prop, dict):
-                field.item_ref = self._item_ref_for(
-                    prop.get("items"),
-                    name_hint=(
-                        td.name
-                        + self.separator
-                        + field_name
-                        + self.separator
-                        + "item"
-                    ),
-                    display_hint=f"{td.display}{pascal(key)}Item",
-                )
-
-            td.fields.append(field)
+        return field
 
     def _process_items(self, td: TypeDef) -> None:
         """Crée le type des éléments d'un tableau nommé."""
@@ -379,23 +374,14 @@ class SchemaCompiler:
         """Retourne le type des éléments d'un tableau, si utile."""
         if not isinstance(items, dict):
             return None
-
         if isinstance(items.get("$ref"), str):
-            ref = items["$ref"]
-            target = self._resolve(ref)
-            return self._ensure_type(
-                target,
-                name_hint=name_hint,
-                display_hint=self._display_name(target, _ref_tail(ref)),
-            )
-
+            return self._type_for_ref(items["$ref"], name_hint=name_hint)
         if is_object_schema(items):
             return self._ensure_type(
                 items,
                 name_hint=name_hint,
                 display_hint=self._display_name(items, display_hint),
             )
-
         return None
 
     # -- Utilitaires ---------------------------------------------------------
@@ -408,12 +394,17 @@ class SchemaCompiler:
                 break
         self.types.insert(0, td)
 
-    def _create_type(self, schema: Any, *, name: str, display: str) -> TypeDef:
+    def _existing_type(self, schema: Schema) -> TypeDef | None:
+        """Retourne le type déjà associé à un schéma, s'il existe."""
+        if not isinstance(schema, dict):
+            return None
+        return self.by_schema_id.get(id(schema))
+
+    def _create_type(self, schema: Schema, *, name: str, display: str) -> TypeDef:
         """Crée un type, ou retourne celui déjà associé au même schéma."""
-        if isinstance(schema, dict):
-            existing = self.by_schema_id.get(id(schema))
-            if existing is not None:
-                return existing
+        existing = self._existing_type(schema)
+        if existing is not None:
+            return existing
 
         td = TypeDef(
             name=name,
@@ -429,16 +420,15 @@ class SchemaCompiler:
 
     def _ensure_type(
         self,
-        schema: Any,
+        schema: Schema,
         *,
         name_hint: str,
         display_hint: str | None = None,
     ) -> TypeDef:
         """Retourne ou crée un type pour un schéma donné."""
-        if isinstance(schema, dict):
-            existing = self.by_schema_id.get(id(schema))
-            if existing is not None:
-                return existing
+        existing = self._existing_type(schema)
+        if existing is not None:
+            return existing
 
         return self._create_type(
             schema,
@@ -450,7 +440,23 @@ class SchemaCompiler:
             display=display_hint or self._display_name(schema, name_hint),
         )
 
-    def _resolve(self, ref: str) -> Any:
+    def _type_for_ref(
+        self,
+        ref: str,
+        *,
+        name_hint: str,
+        display_hint: str | None = None,
+    ) -> TypeDef:
+        """Résout une référence puis retourne ou crée son type."""
+        target = self._resolve(ref)
+        return self._ensure_type(
+            target,
+            name_hint=name_hint,
+            display_hint=display_hint
+            or self._display_name(target, _ref_tail(ref)),
+        )
+
+    def _resolve(self, ref: str) -> Schema:
         """Suit une chaîne de ``$ref`` et retourne le schéma final."""
         seen: set[tuple[str, int]] = set()
         current = ref
@@ -459,7 +465,9 @@ class SchemaCompiler:
             try:
                 target = self.resolver.lookup(current).contents
             except Exception as exc:  # pragma: no cover - message de la librairie
-                raise ValueError(f"référence introuvable {current!r} : {exc}") from exc
+                raise ValueError(
+                    f"référence introuvable {current!r} : {exc}"
+                ) from exc
 
             key = (current, id(target))
             if key in seen:
@@ -471,6 +479,6 @@ class SchemaCompiler:
                 continue
             return target
 
-    def _display_name(self, schema: Any, fallback: str) -> str:
+    def _display_name(self, schema: Schema, fallback: str) -> str:
         """Choisit un nom lisible pour un type."""
         return _title(schema) or pascal(fallback) or "Value"
