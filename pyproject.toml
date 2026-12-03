@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "jsonschema-to-autolisp"
+version = "0.1.0"
+description = "Generate read-only AutoLISP accessors from JSON Schema documents"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "jsonschema>=4.19",
+    "referencing>=0.30",
+]
+
+[project.scripts]
+jsc2lsp = "jsonschema_to_autolisp.__main__:main"
+
+[tool.setuptools]
+packages = ["jsonschema_to_autolisp"]
+
+[tool.setuptools.package-data]
+jsonschema_to_autolisp = ["runtime.lsp"]

@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Person",
+  "description": "A person record.",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Full name."
+    },
+    "age": {
+      "type": "integer",
+      "description": "Age in years."
+    },
+    "active": {
+      "type": "boolean",
+      "description": "Whether the person is active."
+    },
+    "deletedAt": {
+      "type": ["string", "null"],
+      "description": "Deletion timestamp, when deleted."
+    },
+    "code": {
+      "$ref": "#/$defs/Code"
+    },
+    "address": {
+      "type": "object",
+      "description": "Home address.",
+      "properties": {
+        "city": {
+          "type": "string",
+          "description": "City name."
+        },
+        "zip": {
+          "type": "string"
+        }
+      }
+    },
+    "office": {
+      "$ref": "#/$defs/Address"
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "previousAddresses": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Address"
+      }
+    }
+  },
+  "$defs": {
+    "Address": {
+      "type": "object",
+      "description": "Postal address.",
+      "properties": {
+        "city": {
+          "type": "string",
+          "description": "City name."
+        },
+        "zip": {
+          "type": "string"
+        }
+      }
+    },
+    "Code": {
+      "type": "string",
+      "description": "An opaque person code."
+    }
+  }
+}
