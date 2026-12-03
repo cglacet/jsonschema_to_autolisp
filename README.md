@@ -46,7 +46,8 @@ uv sync
 
 Les dépendances sont `jsonschema` (validation du schéma), `referencing`
 (résolution des `$ref`), `cyclopts` (CLI) et `rich` (couleurs, progression et
-résumé). Les outils de développement sont `pytest` et `zensical` :
+résumé). Les outils de développement sont `pytest` et `zensical`, installés par
+`uv sync --group dev`.
 
 ## Utilisation
 
