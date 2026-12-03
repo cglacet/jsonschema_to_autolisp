@@ -307,8 +307,8 @@
 
 .sandbox-interpreter-body {
   display: grid;
-  gap: 0.9rem;
-  padding: 0.9rem;
+  gap: 1rem;
+  padding: 1rem;
 }
 
 .sandbox-interpreter-intro {
@@ -325,34 +325,79 @@
   padding: 0.05rem 0.3rem;
 }
 
+.sandbox-interpreter-repo {
+  align-items: center;
+  border-radius: 0.2rem;
+  color: var(--sandbox-muted);
+  display: inline-flex;
+  font-size: 0.62rem;
+  font-weight: 700;
+  gap: 0.3rem;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  text-transform: none;
+  transition: color 120ms ease;
+}
+
+.sandbox-interpreter-repo svg {
+  height: 0.8rem;
+  width: 0.8rem;
+}
+
+.sandbox-interpreter-repo:hover {
+  color: var(--md-primary-fg-color);
+}
+
+.sandbox-interpreter-repo:focus-visible {
+  outline: 2px solid var(--md-accent-fg-color);
+  outline-offset: 2px;
+}
+
 .sandbox-interpreter-fields {
-  align-items: end;
   display: grid;
   gap: 1rem;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.sandbox-field-head {
+  align-items: baseline;
+  display: flex;
+  gap: 0.6rem;
+  justify-content: space-between;
+}
+
+.sandbox-field-head .sandbox-hint {
+  font-weight: 500;
 }
 
 .sandbox-interpreter textarea {
   background: var(--md-default-bg-color);
   border: 1px solid var(--sandbox-border);
   border-radius: 0.3rem;
+  line-height: 1.55;
   min-height: 8rem;
-  padding: 0.6rem;
+  padding: 0.7rem;
+  width: 100%;
 }
 
-.sandbox-interpreter input[type="text"] {
-  width: 100%;
+.sandbox-interpreter .sandbox-expression-input {
+  min-height: 14rem;
 }
 
 .sandbox-interpreter-actions {
   align-items: center;
   display: flex;
   gap: 0.8rem;
+  justify-content: space-between;
 }
 
 .sandbox-interpreter-actions .sandbox-button {
   margin-left: 0;
   min-width: 7rem;
+}
+
+.sandbox-interpreter-actions .sandbox-hint {
+  text-align: right;
 }
 
 .sandbox-interpreter-status[data-kind="ok"] {
@@ -372,7 +417,7 @@
   font-size: 0.76rem;
   line-height: 1.5;
   margin: 0;
-  min-height: 4rem;
+  min-height: 6rem;
   overflow: auto;
   padding: 0.7rem;
   white-space: pre-wrap;
@@ -449,6 +494,17 @@
     justify-content: stretch;
   }
 
+  .sandbox-interpreter .sandbox-panel-head {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+
+  .sandbox-interpreter .sandbox-panel-actions {
+    justify-content: space-between;
+    width: 100%;
+  }
+
   .sandbox-interpreter-fields {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -456,6 +512,18 @@
   .sandbox-interpreter-actions {
     align-items: stretch;
     flex-direction: column;
+  }
+
+  .sandbox-interpreter-actions .sandbox-hint {
+    text-align: left;
+  }
+
+  .sandbox-interpreter .sandbox-data-input {
+    min-height: 8rem;
+  }
+
+  .sandbox-interpreter .sandbox-expression-input {
+    min-height: 16rem;
   }
 
   .sandbox-button {

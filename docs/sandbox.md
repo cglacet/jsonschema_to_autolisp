@@ -138,7 +138,32 @@ il est traité par Python compilé en WebAssembly via Pyodide.
   <section class="sandbox-panel sandbox-interpreter">
     <div class="sandbox-panel-head">
       <span>Interpréteur VeLisp</span>
-      <span class="sandbox-hint">local · Web Worker</span>
+      <span class="sandbox-panel-actions">
+        <span class="sandbox-hint">local · Web Worker</span>
+        <a
+          class="sandbox-interpreter-repo"
+          href="https://github.com/cglacet/velisp"
+          target="_blank"
+          rel="noopener noreferrer"
+          title="Source du bundle VeLisp"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <line x1="6" y1="3" x2="6" y2="15"></line>
+            <circle cx="18" cy="6" r="3"></circle>
+            <circle cx="6" cy="18" r="3"></circle>
+            <path d="M18 9a9 9 0 0 1-9 9"></path>
+          </svg>
+          <span>VeLisp</span>
+        </a>
+      </span>
     </div>
     <div class="sandbox-interpreter-body">
       <p class="sandbox-interpreter-intro">
@@ -150,9 +175,13 @@ il est traité par Python compilé en WebAssembly via Pyodide.
 
       <div class="sandbox-interpreter-fields">
         <label class="sandbox-field" for="sandbox-data">
-          <span>Données AutoLISP</span>
+          <span class="sandbox-field-head">
+            <span>Données AutoLISP</span>
+            <span class="sandbox-hint">variable data</span>
+          </span>
           <textarea
             id="sandbox-data"
+            class="sandbox-data-input"
             spellcheck="false"
             aria-label="Données AutoLISP"
           >(("name" . "Alice")
@@ -161,14 +190,17 @@ il est traité par Python compilé en WebAssembly via Pyodide.
         </label>
 
         <label class="sandbox-field" for="sandbox-expression">
-          <span>Expression à évaluer</span>
-          <input
+          <span class="sandbox-field-head">
+            <span>Expression à évaluer</span>
+            <span class="sandbox-hint">Ctrl/⌘ + Entrée</span>
+          </span>
+          <textarea
             id="sandbox-expression"
-            type="text"
-            value="(person:name data)"
-            autocomplete="off"
+            class="sandbox-expression-input"
             spellcheck="false"
-          >
+            autocomplete="off"
+            aria-label="Expression AutoLISP à évaluer"
+          >(person:name data)</textarea>
         </label>
       </div>
 
@@ -176,7 +208,10 @@ il est traité par Python compilé en WebAssembly via Pyodide.
         <button id="sandbox-eval" class="sandbox-button" type="button" disabled>
           Exécuter
         </button>
-        <span id="sandbox-interpreter-status" class="sandbox-hint">
+        <span
+          id="sandbox-interpreter-status"
+          class="sandbox-hint sandbox-interpreter-status"
+        >
           En attente du code généré.
         </span>
       </div>
