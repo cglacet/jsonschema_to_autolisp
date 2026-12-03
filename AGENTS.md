@@ -1,0 +1,236 @@
+# Cahier des charges pour agents IA
+
+Ce document décrit le projet tel qu'il doit être reconstruit depuis zéro. Il
+sert de contrat pour un agent de codage. **Ne pas ajouter de fonctionnalité non
+listée ici sans demande explicite.**
+
+## But
+
+Générer une petite bibliothèque d'accesseurs **AutoLISP en lecture seule** à
+partir d'un JSON Schema.
+
+Le JSON n'est jamais analysé en AutoLISP. Une étape Python séparée convertit le
+JSON en structures AutoLISP. Ce projet génère uniquement les fonctions de
+lecture au-dessus de ces structures.
+
+## Non-objectifs
+
+- Pas de parseur JSON en AutoLISP.
+- Pas de validation dans le code AutoLISP généré.
+- Pas d'accès en écriture.
+- Pas de serveur, de base de données ou d'API.
+- Pas de fonctionnalités non décrites dans ce document.
+
+## Contrat de données
+
+| JSON | AutoLISP |
+|---|---|
+| objet | alist pointée : `(("name" . "Alice"))` |
+| tableau | liste : `("a" "b")` |
+| chaîne | chaîne |
+| nombre | entier ou réel |
+| `true` / `false` | `'true` / `'false` |
+| `null` | `'null` |
+
+Sentinelle supplémentaire : `'missing`, retournée quand une clé manque ou que la
+valeur ne peut pas être parcourue. `'null` et `'missing` se propagent dans les
+accès imbriqués.
+
+## Sortie attendue
+
+Pour un schéma :
+
+```json
+{
+  "title": "Person",
+  "type": "object",
+  "properties": {
+    "name": {"type": "string", "description": "Full name."}
+  }
+}
+```
+
+produire :
+
+```lisp
+;|
+  @Description Full name.
+  @Param x Person object (alist), 'null, or 'missing.
+  @Returns String, 'null, or 'missing.
+  @Remark Propriété JSON "name" de Person.
+|;
+(defun person:name (x)
+  (jsc-get x "name"))
+```
+
+Les commentaires suivent le format AutoLispExt et sont placés juste avant chaque
+`defun`.
+
+## Architecture
+
+```text
+jsonschema_to_autolisp/
+  names.py      # normalisation des noms, séparateurs, collisions
+  schema.py     # helpers d'inspection JSON Schema
+  model.py      # TypeDef et Field
+  compiler.py   # validation, $ref, construction du graphe
+  emitters.py   # graphe -> commentaires + defun
+  runtime.lsp   # helpers jsc-*
+  __main__.py   # CLI Cyclopts + Rich
+```
+
+Le paquet doit rester petit. La documentation dynamique, Pyodide, les assets
+web et les scripts de build vivent dans `docs/` et `scripts/`.
+
+## Compilation
+
+`SchemaCompiler` doit :
+
+1. valider le schéma avec `jsonschema` ;
+2. résoudre les `$ref` locaux avec `referencing` ;
+3. suivre les chaînes de `$ref` ;
+4. produire un graphe de `TypeDef` et `Field` ;
+5. gérer `$defs`, `definitions`, les objets inline, les tableaux et les
+   références récursives.
+
+Contraintes :
+
+- `$id` imbriqués non pris en charge ;
+- `$ref` externes non pris en charge ;
+- `allOf`, `anyOf`, `oneOf` non interprétés ;
+- `prefixItems` non pris en charge.
+
+## Noms
+
+Séparateurs autorisés : `:`, `_`, `-`.
+
+Exemples :
+
+- `person:name`
+- `person_name`
+- `person-name`
+
+Règles :
+
+- découper camelCase/PascalCase, les acronymes et la ponctuation ;
+- retirer les accents ;
+- préfixer un nom qui commence par un chiffre ;
+- réserver les noms runtime `jsc-*` ;
+- suffixer les collisions au lieu d'écraser silencieusement une fonction.
+
+## CLI
+
+```bash
+uv run jsc2lsp schema.json -o schema.lsp
+```
+
+Options :
+
+- `-o`, `--output` ;
+- `--separator` avec `:`, `_`, `-` ;
+- `--no-runtime` ;
+- `--quiet` ;
+- `--help`, `--version`.
+
+Le code généré va sur `stdout` si `--output` est absent. Les messages, couleurs,
+la progression et le résumé Rich vont sur `stderr`. Sur un terminal, afficher
+une bannière, une barre de progression et un tableau récapitulatif.
+
+## Documentation
+
+Documentation statique avec Zensical, publique sur :
+
+<https://cglacet.github.io/jsonschema_to_autolisp/>
+
+Structure :
+
+- Accueil ;
+- Guide : premiers pas, code généré, schémas avancés, CLI ;
+- Bac à sable ;
+- Internals : architecture, compilateur, émetteurs, runtime ;
+- Maintenance.
+
+La page d'accueil `docs/index.md` inclut `README.md` via `pymdownx.snippets`.
+Les pages Internals utilisent `mkdocstrings` et les docstrings Google-style.
+
+Le bac à sable est une page Pyodide. Son code vit dans :
+
+```text
+docs/sandbox.md
+docs/assets/sandbox.js
+docs/assets/sandbox.css
+scripts/build_sandbox_wheel.sh
+```
+
+La roue Python est générée à la construction du site et ignorée par Git.
+
+## Tests et qualité
+
+- Python 3.13, géré par `uv`.
+- Tests avec `pytest` et `pytest-cov`.
+- `ruff check`, `ruff format --check`.
+- `ty check`.
+- Hooks `prek` : Ruff, ty, `uv lock --check`, hygiène des fichiers.
+- CI GitHub Actions : tests, Ruff, ty, couverture, build Zensical.
+- SonarQube local sans token :
+
+```bash
+./scripts/sonar-local.sh
+```
+
+SonarQube démarre sur <http://localhost:9000> avec `admin/admin`.
+
+## Docstrings
+
+Docstrings Python en français, au format Google :
+
+```python
+"""Résumé.
+
+Args:
+    value: Description.
+
+Returns:
+    Description.
+
+Raises:
+    ValueError: Description.
+
+Example:
+    >>> exemple()
+    'résultat'
+"""
+```
+
+Les fonctions internes sont documentées aussi. La documentation ne doit pas
+être une simple API brute : elle doit raconter le pourquoi, puis afficher les
+docstrings.
+
+## Contraintes d'implémentation
+
+- Aucune dépendance inutile dans le paquet.
+- Le runtime AutoLISP doit rester petit et sans dépendance.
+- Les titres, descriptions et clés JSON doivent être échappés avant insertion
+  dans les commentaires ou littéraux.
+- Le code généré ne doit jamais être exécuté pendant la génération.
+- Le README doit rester concis, accueillant et pointer vers la documentation.
+- Le projet doit rester sous licence GPL-3.0-only.
+
+## Critères d'acceptation
+
+- `./test.sh` passe.
+- `uv run --frozen ruff check .` passe.
+- `uv run --frozen ruff format --check .` passe.
+- `uv run --frozen ty check` passe.
+- `./scripts/build_sandbox_wheel.sh` puis `zensical build --clean` passent.
+- `uv run --frozen prek run --all-files` passe.
+- La CI GitHub Actions est verte.
+- Les pages Guide, Bac à sable et Internals répondent en HTTP 200.
+
+## Attribution IA
+
+Le README et la page d'accueil de la documentation doivent afficher :
+
+> **Avertissement IA** — Ce projet a été codé par **DeepSeek V4.1 Flash**
+> (`verda/deepseek-4-1-flash-1017`) via **OpenCode** (mode Code), puis testé
+> avec `uv`, `pytest` et VeLisp.

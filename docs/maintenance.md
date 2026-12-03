@@ -50,20 +50,26 @@ uv run prek install
 uv run prek run --all-files
 ```
 
-La configuration SonarQube se trouve dans `sonar-project.properties`. Une
-analyse nécessite un serveur SonarQube et un `SONAR_TOKEN` ; le rapport Ruff peut
-être généré avec :
+La configuration SonarQube se trouve dans `sonar-project.properties`.
+
+Une analyse locale, sans token, utilise Docker Compose et le compte
+`admin/admin` :
 
 ```bash
-uv run --frozen ruff check --output-format=json --output-file=ruff-report.json .
-sonar-scanner
+./scripts/sonar-local.sh
 ```
 
+SonarQube est alors disponible sur <http://localhost:9000>. Le script génère
+aussi `ruff-report.json` et `coverage.xml`.
+
 Le workflow manuel `.github/workflows/sonar.yml` attend les secrets/variables
-`SONAR_TOKEN` et `SONAR_HOST_URL`.
+`SONAR_TOKEN` et `SONAR_HOST_URL` pour une instance distante.
 
 VS Code est préconfiguré dans `.vscode/` : formatage, imports, corrections Ruff,
 ty/pytest en tâches, Pylance en mode strict et SonarLint.
+
+Le cahier des charges destiné aux agents IA est dans
+[`AGENTS.md`](https://github.com/cglacet/jsonschema_to_autolisp/blob/master/AGENTS.md).
 
 ## Architecture
 

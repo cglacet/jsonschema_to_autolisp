@@ -8,6 +8,9 @@ repo_url = "https://github.com/cglacet/jsonschema_to_autolisp"
 repo_name = "cglacet/jsonschema_to_autolisp"
 edit_uri = "edit/master/docs/"
 
+extra_css = ["assets/sandbox.css"]
+extra_javascript = ["assets/sandbox.js"]
+
 nav = [
   { "Accueil" = "index.md" },
   { "Guide" = [

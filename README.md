@@ -102,6 +102,7 @@ jsonschema_to_autolisp/  # générateur et CLI
 tests/                   # tests pytest
 docs/                    # documentation Zensical + bac à sable
 scripts/                 # outillage de documentation
+AGENTS.md                # cahier des charges pour agents IA
 test.sh                  # lance les tests
 ```
 

@@ -12,12 +12,44 @@ il est traité par Python compilé en WebAssembly via Pyodide.
     Le premier lancement télécharge Pyodide et les dépendances Python. Le code
     AutoLISP est généré dans votre navigateur, sans appel serveur.
 
-<link rel="stylesheet" href="../assets/sandbox.css">
-
 <div class="sandbox">
-  <div>
-    <label for="sandbox-schema">Schéma JSON</label>
-    <textarea id="sandbox-schema" spellcheck="false">{
+  <div class="sandbox-header">
+    <div>
+      <h2>Essayez le générateur</h2>
+      <p class="sandbox-intro">
+        Modifiez le schéma, choisissez vos options, puis générez les accesseurs.
+      </p>
+    </div>
+    <span class="sandbox-badge">Pyodide · local</span>
+  </div>
+
+  <div class="sandbox-toolbar">
+    <label class="sandbox-field" for="sandbox-separator">
+      <span>Séparateur</span>
+      <select id="sandbox-separator">
+        <option value=":" selected>:</option>
+        <option value="_">_</option>
+        <option value="-">-</option>
+      </select>
+    </label>
+
+    <label class="sandbox-switch" for="sandbox-runtime">
+      <input id="sandbox-runtime" type="checkbox">
+      <span>Inclure le runtime</span>
+    </label>
+
+    <button id="sandbox-run" class="sandbox-button" type="button">
+      Générer
+    </button>
+  </div>
+
+  <div class="sandbox-grid">
+    <section class="sandbox-panel">
+      <div class="sandbox-panel-head">
+        <span>Schéma JSON</span>
+        <span class="sandbox-hint">éditable</span>
+      </div>
+      <textarea id="sandbox-schema" spellcheck="false" aria-label="Schéma JSON">{
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Person",
   "type": "object",
@@ -27,31 +59,18 @@ il est traité par Python compilé en WebAssembly via Pyodide.
     "tags": {"type": "array", "items": {"type": "string"}}
   }
 }</textarea>
+    </section>
+
+    <section class="sandbox-panel">
+      <div class="sandbox-panel-head">
+        <span>AutoLISP généré</span>
+        <span class="sandbox-hint">lecture seule</span>
+      </div>
+      <pre id="sandbox-output" class="sandbox-output" aria-live="polite"></pre>
+    </section>
   </div>
 
-  <div class="sandbox-row">
-    <label for="sandbox-separator">
-      Séparateur
-      <select id="sandbox-separator">
-        <option value=":" selected>:</option>
-        <option value="_">_</option>
-        <option value="-">-</option>
-      </select>
-    </label>
-
-    <label class="sandbox-check">
-      <input id="sandbox-runtime" type="checkbox">
-      Inclure le runtime
-    </label>
-
-    <button id="sandbox-run" type="button">Générer</button>
-  </div>
-
-  <p id="sandbox-status" class="sandbox-status" aria-live="polite">
-    Prêt.
+  <p id="sandbox-status" class="sandbox-status" data-kind="ready" aria-live="polite">
+    Prêt. Le code s'exécute localement dans votre navigateur.
   </p>
-
-  <pre id="sandbox-output" class="sandbox-output" aria-live="polite"></pre>
 </div>
-
-<script src="../assets/sandbox.js" defer></script>

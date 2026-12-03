@@ -1,111 +1,120 @@
 /* Sandbox Pyodide : génère du code AutoLISP localement dans le navigateur. */
 
+const SCRIPT_URL = document.currentScript?.src;
+
 (() => {
   const PYODIDE_VERSION = "0.28.3";
   const PYODIDE_INDEX = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;
-  const SCRIPT_URL = document.currentScript?.src;
   const MANIFEST_URL = SCRIPT_URL
     ? new URL("sandbox-wheel.json", SCRIPT_URL).href
     : null;
 
-  const schemaInput = document.getElementById("sandbox-schema");
-  const separatorInput = document.getElementById("sandbox-separator");
-  const runtimeInput = document.getElementById("sandbox-runtime");
-  const runButton = document.getElementById("sandbox-run");
-  const status = document.getElementById("sandbox-status");
-  const output = document.getElementById("sandbox-output");
+  function init() {
+    const schemaInput = document.getElementById("sandbox-schema");
+    const separatorInput = document.getElementById("sandbox-separator");
+    const runtimeInput = document.getElementById("sandbox-runtime");
+    const runButton = document.getElementById("sandbox-run");
+    const status = document.getElementById("sandbox-status");
+    const output = document.getElementById("sandbox-output");
 
-  if (!schemaInput || !separatorInput || !runtimeInput || !runButton) {
-    return;
-  }
+    if (!schemaInput || !separatorInput || !runtimeInput || !runButton) {
+      return;
+    }
 
-  let pyodidePromise = null;
-  let wheelUrlPromise = null;
+    let pyodidePromise = null;
+    let wheelUrlPromise = null;
 
-  function setStatus(message, kind = "") {
-    status.textContent = message;
-    status.dataset.kind = kind;
-  }
+    function setStatus(message, kind = "ready") {
+      status.textContent = message;
+      status.dataset.kind = kind;
+    }
 
-  function loadScript(src) {
-    return new Promise((resolve, reject) => {
-      const script = document.createElement("script");
-      script.src = src;
-      script.onload = resolve;
-      script.onerror = () => reject(new Error(`Impossible de charger ${src}`));
-      document.head.appendChild(script);
-    });
-  }
-
-  async function getWheelUrl() {
-    if (!wheelUrlPromise) {
-      wheelUrlPromise = (async () => {
-        if (!MANIFEST_URL) {
-          throw new Error("Manifeste de la roue Python introuvable.");
-        }
-        const response = await fetch(MANIFEST_URL);
-        if (!response.ok) {
-          throw new Error(`Manifeste indisponible (${response.status}).`);
-        }
-        const manifest = await response.json();
-        return new URL(manifest.wheel, SCRIPT_URL).href;
-      })().catch((error) => {
-        wheelUrlPromise = null;
-        throw error;
+    function loadScript(src) {
+      return new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = src;
+        script.onload = resolve;
+        script.onerror = () => reject(new Error(`Impossible de charger ${src}`));
+        document.head.appendChild(script);
       });
     }
-    return wheelUrlPromise;
-  }
 
-  async function getPyodide() {
-    if (!pyodidePromise) {
-      pyodidePromise = (async () => {
-        if (!window.loadPyodide) {
-          await loadScript(`${PYODIDE_INDEX}pyodide.js`);
-        }
-        const pyodide = await window.loadPyodide({ indexURL: PYODIDE_INDEX });
-        await pyodide.loadPackage("micropip");
-        const micropip = pyodide.pyimport("micropip");
-        await micropip.install("jsonschema");
-        await micropip.install("referencing");
-        await micropip.install(await getWheelUrl(), undefined, false);
-        return pyodide;
-      })().catch((error) => {
-        pyodidePromise = null;
-        throw error;
-      });
+    async function getWheelUrl() {
+      if (!wheelUrlPromise) {
+        wheelUrlPromise = (async () => {
+          if (!MANIFEST_URL) {
+            throw new Error("Manifeste de la roue Python introuvable.");
+          }
+          const response = await fetch(MANIFEST_URL);
+          if (!response.ok) {
+            throw new Error(`Manifeste indisponible (${response.status}).`);
+          }
+          const manifest = await response.json();
+          return new URL(manifest.wheel, SCRIPT_URL).href;
+        })().catch((error) => {
+          wheelUrlPromise = null;
+          throw error;
+        });
+      }
+      return wheelUrlPromise;
     }
-    return pyodidePromise;
-  }
 
-  async function generate() {
-    runButton.disabled = true;
-    output.textContent = "";
-    setStatus("Chargement de Pyodide…", "loading");
+    async function getPyodide() {
+      if (!pyodidePromise) {
+        pyodidePromise = (async () => {
+          if (!window.loadPyodide) {
+            await loadScript(`${PYODIDE_INDEX}pyodide.js`);
+          }
+          const pyodide = await window.loadPyodide({ indexURL: PYODIDE_INDEX });
+          await pyodide.loadPackage("micropip");
+          const micropip = pyodide.pyimport("micropip");
+          await micropip.install("jsonschema");
+          await micropip.install("referencing");
+          await micropip.install(await getWheelUrl(), undefined, false);
+          return pyodide;
+        })().catch((error) => {
+          pyodidePromise = null;
+          throw error;
+        });
+      }
+      return pyodidePromise;
+    }
 
-    try {
-      const pyodide = await getPyodide();
-      setStatus("Génération…", "loading");
-      pyodide.globals.set("schema_json", schemaInput.value);
-      pyodide.globals.set("separator", separatorInput.value);
-      pyodide.globals.set("include_runtime", runtimeInput.checked);
+    async function generate() {
+      runButton.disabled = true;
+      output.textContent = "";
+      setStatus("Chargement de Pyodide…", "loading");
 
-      const code = await pyodide.runPythonAsync(`
+      try {
+        const pyodide = await getPyodide();
+        setStatus("Génération…", "loading");
+        pyodide.globals.set("schema_json", schemaInput.value);
+        pyodide.globals.set("separator", separatorInput.value);
+        pyodide.globals.set("include_runtime", runtimeInput.checked);
+
+        const code = await pyodide.runPythonAsync(`
 import json
 from jsonschema_to_autolisp import generate
 
 schema = json.loads(schema_json)
 generate(schema, separator=separator, include_runtime=include_runtime)
 `);
-      output.textContent = code;
-      setStatus("Génération terminée.", "ok");
-    } catch (error) {
-      output.textContent = "";
-      setStatus(error instanceof Error ? error.message : String(error), "error");
-    } finally {
-      runButton.disabled = false;
+        output.textContent = code;
+        setStatus("Génération terminée.", "ok");
+      } catch (error) {
+        output.textContent = "";
+        setStatus(error instanceof Error ? error.message : String(error), "error");
+      } finally {
+        runButton.disabled = false;
+      }
     }
+
+    runButton.addEventListener("click", generate);
   }
 
-  runButton.addEventListener("click", generate);
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init, { once: true });
+  } else {
+    init();
+  }
 })();
