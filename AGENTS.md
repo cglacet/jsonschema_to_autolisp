@@ -66,6 +66,10 @@ produire :
 Les commentaires suivent le format AutoLispExt et sont placés juste avant chaque
 `defun`.
 
+L'en-tête généré contient toujours la version du paquet, le nom du schéma, le
+séparateur et une empreinte SHA-256 stable. Il ne contient pas de timestamp par
+défaut.
+
 ## Architecture
 
 ```text
@@ -129,8 +133,15 @@ Options :
 - `-o`, `--output` ;
 - `--separator` avec `:`, `_`, `-` ;
 - `--no-runtime` ;
+- `--include-schema` ;
+- `--source-date` ;
+- `--generated-at` ;
 - `--quiet` ;
 - `--help`, `--version`.
+
+La sortie par défaut doit être reproductible : version du paquet, nom de
+source, séparateur et empreinte SHA-256 du schéma. Aucun timestamp n'est inclus
+par défaut. Les dates et le schéma embarqué sont opt-in.
 
 Le code généré va sur `stdout` si `--output` est absent. Les messages, couleurs,
 la progression et le résumé Rich vont sur `stderr`. Sur un terminal, afficher

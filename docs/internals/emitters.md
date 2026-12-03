@@ -11,6 +11,15 @@ groupes d'accesseurs.
 
 ::: jsonschema_to_autolisp.emitters.emit_document
 
+## Métadonnées
+
+L'en-tête contient la version du paquet et une empreinte stable du schéma. Le
+schéma peut aussi être inclus en commentaire.
+
+::: jsonschema_to_autolisp.emitters._schema_json
+
+::: jsonschema_to_autolisp.emitters._schema_digest
+
 ## Texte et commentaires
 
 Ces helpers empêchent les textes du schéma de casser un commentaire ou un

@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import sys
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated
 
@@ -29,8 +30,9 @@ from .emitters import emit_document
 from .model import TypeDef
 from .names import Separator
 from .schema import Schema
+from .version import __version__
 
-VERSION = "0.1.0"
+VERSION = __version__
 
 console = Console(stderr=True)
 
@@ -184,6 +186,9 @@ def _generate(
     separator: Separator,
     output: str | None,
     include_runtime: bool,
+    include_schema: bool,
+    source_date: bool,
+    generated_at: bool,
     quiet: bool,
 ) -> Generation:
     """Lit, compile, génère et écrit les accesseurs.
@@ -193,6 +198,9 @@ def _generate(
         separator: Séparateur des noms.
         output: Fichier de sortie, ou ``None`` pour ``stdout``.
         include_runtime: Inclure les helpers ``jsc-*``.
+        include_schema: Inclure le schéma JSON en commentaire.
+        source_date: Inclure la date de modification du fichier source.
+        generated_at: Inclure la date de génération.
         quiet: Désactiver la progression.
 
     Returns:
@@ -214,11 +222,26 @@ def _generate(
         types = compiler.build()
         progress.update(task, advance=1, description="Génération AutoLISP")
 
+        source_modified_at = None
+        if source_date and schema_path != "-":
+            modified = Path(schema_path).stat().st_mtime
+            source_modified_at = datetime.fromtimestamp(modified, tz=UTC).isoformat(
+                timespec="seconds"
+            )
+
         text = emit_document(
             types,
+            schema=loaded,
             separator=separator,
             source_name=source_name,
             include_runtime=include_runtime,
+            include_schema=include_schema,
+            generated_at=(
+                datetime.now(UTC).isoformat(timespec="seconds")
+                if generated_at
+                else None
+            ),
+            source_modified_at=source_modified_at,
         )
         destination = "Écriture" if output and output != "-" else "Sortie"
         progress.update(task, advance=1, description=destination)
@@ -257,6 +280,27 @@ def run(
             negative="",
         ),
     ] = False,
+    include_schema: Annotated[
+        bool,
+        Parameter(
+            help="Inclure le schéma JSON en commentaire dans la sortie.",
+            negative="",
+        ),
+    ] = False,
+    source_date: Annotated[
+        bool,
+        Parameter(
+            help="Inclure la date de modification du fichier de schéma.",
+            negative="",
+        ),
+    ] = False,
+    generated_at: Annotated[
+        bool,
+        Parameter(
+            help="Inclure la date de génération (sortie non reproductible).",
+            negative="",
+        ),
+    ] = False,
     quiet: Annotated[
         bool,
         Parameter(
@@ -272,6 +316,9 @@ def run(
         output: Fichier de sortie, ou ``None`` pour ``stdout``.
         separator: Séparateur des noms.
         no_runtime: Ne pas inclure le runtime ``jsc-*``.
+        include_schema: Inclure le schéma JSON en commentaire.
+        source_date: Inclure la date de modification du schéma.
+        generated_at: Inclure la date de génération.
         quiet: Désactiver couleurs, progression et résumé.
 
     Returns:
@@ -285,6 +332,9 @@ def run(
             separator=separator,
             output=output,
             include_runtime=not no_runtime,
+            include_schema=include_schema,
+            source_date=source_date,
+            generated_at=generated_at,
             quiet=quiet,
         )
     except OSError as exc:

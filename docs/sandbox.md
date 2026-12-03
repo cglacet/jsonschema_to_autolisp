@@ -64,7 +64,12 @@ il est traité par Python compilé en WebAssembly via Pyodide.
     <section class="sandbox-panel">
       <div class="sandbox-panel-head">
         <span>AutoLISP généré</span>
-        <span class="sandbox-hint">lecture seule</span>
+        <span class="sandbox-panel-actions">
+          <span class="sandbox-hint">lecture seule</span>
+          <button id="sandbox-copy" class="sandbox-copy" type="button" disabled>
+            Copier
+          </button>
+        </span>
       </div>
       <pre id="sandbox-output" class="sandbox-output" aria-live="polite"></pre>
     </section>

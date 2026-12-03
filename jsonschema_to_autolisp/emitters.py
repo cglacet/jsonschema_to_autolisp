@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
 from collections.abc import Iterable
 from pathlib import Path
 
 from .model import Field, TypeDef
 from .names import unique
 from .schema import Schema, is_array_schema, is_object_schema
+from .version import __version__
 
 RUNTIME_PATH = Path(__file__).with_name("runtime.lsp")
 
@@ -364,35 +367,82 @@ def _emit_type(td: TypeDef, separator: str, used_names: set[str]) -> str:
     return f"{title}\n{underline}\n" + "\n".join(chunks)
 
 
+def _schema_json(schema: Schema) -> str:
+    """Sérialise un schéma de manière stable.
+
+    Args:
+        schema: Schéma JSON à sérialiser.
+
+    Returns:
+        Une représentation JSON triée et indentée.
+    """
+    return json.dumps(schema, ensure_ascii=False, indent=2, sort_keys=True)
+
+
+def _schema_digest(schema: Schema) -> str:
+    """Calcule une empreinte stable du schéma.
+
+    Args:
+        schema: Schéma JSON à hacher.
+
+    Returns:
+        L'empreinte SHA-256 en hexadécimal.
+    """
+    return hashlib.sha256(_schema_json(schema).encode("utf-8")).hexdigest()
+
+
 def emit_document(
     types: list[TypeDef],
     *,
+    schema: Schema,
     separator: str,
     source_name: str,
     include_runtime: bool = True,
+    include_schema: bool = False,
+    generated_at: str | None = None,
+    source_modified_at: str | None = None,
 ) -> str:
     """Assemble le fichier AutoLISP final.
 
     Args:
         types: Types à émettre.
+        schema: Schéma source, utilisé pour l'empreinte et l'inclusion.
         separator: Séparateur des noms d'accesseurs.
         source_name: Nom du schéma source pour l'en-tête.
         include_runtime: Inclure le runtime ``jsc-*`` dans la sortie.
+        include_schema: Inclure le schéma JSON en commentaire.
+        generated_at: Date de génération à afficher, ou ``None``.
+        source_modified_at: Date de modification du schéma, ou ``None``.
 
     Returns:
         Le contenu complet du fichier AutoLISP.
 
     Example:
-        >>> emit_document([], separator=":", source_name="empty.json")
+        >>> emit_document([], schema={}, separator=":", source_name="empty.json")
         ';;; Généré par jsonschema-to-autolisp. Ne pas modifier.\\n...'
     """
     parts = [
         ";;; Généré par jsonschema-to-autolisp. Ne pas modifier.",
+        f";;; Version : {__version__}",
         f";;; Source : {_inline_text(source_name)}",
-        f";;; Séparateur : {separator}",
-        ";;; Sentinelles : 'true 'false 'null 'missing",
-        "",
     ]
+    if source_modified_at:
+        parts.append(f";;; Date du schéma : {_inline_text(source_modified_at)}")
+    if generated_at:
+        parts.append(f";;; Date de génération : {_inline_text(generated_at)}")
+    parts.extend(
+        [
+            f";;; Séparateur : {separator}",
+            f";;; Schéma SHA-256 : {_schema_digest(schema)}",
+            ";;; Sentinelles : 'true 'false 'null 'missing",
+            "",
+        ]
+    )
+
+    if include_schema:
+        parts.append(";;; --- Schéma JSON ---")
+        parts.extend(f";;; {line}" for line in _schema_json(schema).splitlines())
+        parts.append("")
 
     if include_runtime:
         parts.extend([RUNTIME_PATH.read_text(encoding="utf-8").rstrip(), ""])

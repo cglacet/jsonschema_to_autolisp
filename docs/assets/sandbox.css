@@ -136,6 +136,7 @@
 .sandbox-grid {
   display: grid;
   gap: 1rem;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .sandbox-panel {
@@ -161,12 +162,42 @@
   text-transform: uppercase;
 }
 
+.sandbox-panel-actions {
+  align-items: center;
+  display: flex;
+  gap: 0.6rem;
+}
+
 .sandbox-hint {
   color: var(--sandbox-muted);
   font-size: 0.62rem;
   font-weight: 500;
   letter-spacing: 0;
   text-transform: none;
+}
+
+.sandbox-copy {
+  background: transparent;
+  border: 1px solid var(--sandbox-border);
+  border-radius: 0.25rem;
+  color: var(--md-default-fg-color);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  padding: 0.2rem 0.55rem;
+  text-transform: none;
+}
+
+.sandbox-copy:hover:not(:disabled) {
+  border-color: var(--md-primary-fg-color);
+  color: var(--md-primary-fg-color);
+}
+
+.sandbox-copy:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
 }
 
 .sandbox textarea,
@@ -179,7 +210,7 @@
   font-size: 0.74rem;
   line-height: 1.55;
   margin: 0;
-  min-height: 22rem;
+  min-height: 26rem;
   padding: 0.9rem;
   tab-size: 2;
   width: 100%;
@@ -230,12 +261,6 @@
 @keyframes sandbox-pulse {
   50% {
     opacity: 0.25;
-  }
-}
-
-@media (min-width: 960px) {
-  .sandbox-grid {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 }
 

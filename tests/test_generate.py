@@ -9,7 +9,8 @@ from typing import Any
 import pytest
 from jsonschema.exceptions import SchemaError
 
-from jsonschema_to_autolisp import generate
+from jsonschema_to_autolisp import __version__, generate
+from jsonschema_to_autolisp.emitters import _schema_digest
 
 FIXTURE = Path(__file__).parent / "fixtures" / "person.schema.json"
 
@@ -108,6 +109,36 @@ def test_no_runtime(schema: dict[str, Any]) -> None:
     output = generate(schema, include_runtime=False)
     assert "(defun jsc-get" not in output
     assert "(defun person:name (x)" in output
+
+
+def test_header_is_reproducible(schema: dict[str, Any]) -> None:
+    first = generate(schema, include_runtime=False)
+    second = generate(schema, include_runtime=False)
+    assert first == second
+    assert f";;; Version : {__version__}" in first
+    assert ";;; Schéma SHA-256 : " in first
+    assert "Date de génération" not in first
+
+
+def test_include_schema_comment(schema: dict[str, Any]) -> None:
+    output = generate(schema, include_runtime=False, include_schema=True)
+    assert ";;; --- Schéma JSON ---" in output
+    assert ';;;   "title": "Person"' in output
+
+
+def test_optional_dates() -> None:
+    output = generate(
+        {"type": "string"},
+        include_runtime=False,
+        generated_at="2026-01-01T00:00:00+00:00",
+        source_modified_at="2025-01-01T00:00:00+00:00",
+    )
+    assert ";;; Date du schéma : 2025-01-01T00:00:00+00:00" in output
+    assert ";;; Date de génération : 2026-01-01T00:00:00+00:00" in output
+
+
+def test_schema_digest_ignores_key_order() -> None:
+    assert _schema_digest({"a": 1, "b": 2}) == _schema_digest({"b": 2, "a": 1})
 
 
 def test_invalid_schema() -> None:

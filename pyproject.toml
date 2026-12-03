@@ -70,3 +70,6 @@ select = ["E", "F", "I", "UP", "B", "SIM", "PL", "RUF", "FLY"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["jsonschema_to_autolisp"]
+
+[tool.ruff.lint.pylint]
+max-args = 10

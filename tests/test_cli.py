@@ -73,8 +73,29 @@ def test_version() -> None:
 def test_help_lists_options() -> None:
     result = run_cli("--help")
     assert result.returncode == 0, result.stderr
-    for option in ("--separator", "--no-runtime", "--quiet"):
+    for option in (
+        "--separator",
+        "--no-runtime",
+        "--include-schema",
+        "--source-date",
+        "--generated-at",
+        "--quiet",
+    ):
         assert option in result.stdout
+
+
+def test_metadata_options() -> None:
+    result = run_cli(
+        str(FIXTURE),
+        "--no-runtime",
+        "--include-schema",
+        "--source-date",
+        "--generated-at",
+    )
+    assert result.returncode == 0, result.stderr
+    assert ";;; --- Schéma JSON ---" in result.stdout
+    assert ";;; Date du schéma : " in result.stdout
+    assert ";;; Date de génération : " in result.stdout
 
 
 def test_output_write_error_is_reported(tmp_path: Path) -> None:

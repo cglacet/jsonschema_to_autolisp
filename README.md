@@ -77,10 +77,16 @@ uv run jsc2lsp person.schema.json --separator=- -o person.lsp
 | `--separator _` | `person_name` |
 | `--separator -` | `person-name` |
 | `--no-runtime` | ne pas inclure les helpers `jsc-*` |
+| `--include-schema` | inclure le schéma JSON en commentaire |
+| `--source-date` | inclure la date de modification du schéma |
+| `--generated-at` | inclure la date de génération |
 | `--quiet` | désactiver couleurs, progression et résumé |
 
 Sur un terminal, la commande affiche une barre de progression, un résumé des
 types générés et des messages colorés.
+
+Par défaut, la sortie est reproductible : elle contient la version du paquet et
+l'empreinte SHA-256 du schéma, mais aucun timestamp. Les dates sont optionnelles.
 
 ## Contrat de données
 

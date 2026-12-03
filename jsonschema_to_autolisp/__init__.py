@@ -5,8 +5,9 @@ from __future__ import annotations
 from .compiler import SchemaCompiler
 from .emitters import emit_document
 from .schema import Schema
+from .version import __version__
 
-__all__ = ["SchemaCompiler", "generate"]
+__all__ = ["SchemaCompiler", "__version__", "generate"]
 
 
 def generate(
@@ -16,6 +17,9 @@ def generate(
     source_name: str = "schema.json",
     base_uri: str = "urn:root",
     include_runtime: bool = True,
+    include_schema: bool = False,
+    generated_at: str | None = None,
+    source_modified_at: str | None = None,
 ) -> str:
     """Génère le code AutoLISP correspondant à un schéma JSON.
 
@@ -25,6 +29,9 @@ def generate(
         source_name: Nom affiché dans l'en-tête du fichier généré.
         base_uri: URI de base pour résoudre les ``$ref``.
         include_runtime: Inclure les helpers ``jsc-*`` dans la sortie.
+        include_schema: Inclure le schéma JSON normalisé dans un commentaire.
+        generated_at: Date de génération à afficher, ou ``None``.
+        source_modified_at: Date de modification du schéma, ou ``None``.
 
     Returns:
         Le contenu du fichier AutoLISP généré.
@@ -40,7 +47,11 @@ def generate(
     compiler = SchemaCompiler(schema, separator=separator, base_uri=base_uri)
     return emit_document(
         compiler.build(),
+        schema=schema,
         separator=separator,
         source_name=source_name,
         include_runtime=include_runtime,
+        include_schema=include_schema,
+        generated_at=generated_at,
+        source_modified_at=source_modified_at,
     )

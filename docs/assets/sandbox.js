@@ -14,10 +14,17 @@ const SCRIPT_URL = document.currentScript?.src;
     const separatorInput = document.getElementById("sandbox-separator");
     const runtimeInput = document.getElementById("sandbox-runtime");
     const runButton = document.getElementById("sandbox-run");
+    const copyButton = document.getElementById("sandbox-copy");
     const status = document.getElementById("sandbox-status");
     const output = document.getElementById("sandbox-output");
 
-    if (!schemaInput || !separatorInput || !runtimeInput || !runButton) {
+    if (
+      !schemaInput ||
+      !separatorInput ||
+      !runtimeInput ||
+      !runButton ||
+      !copyButton
+    ) {
       return;
     }
 
@@ -82,6 +89,7 @@ const SCRIPT_URL = document.currentScript?.src;
 
     async function generate() {
       runButton.disabled = true;
+      copyButton.disabled = true;
       output.textContent = "";
       setStatus("Chargement de Pyodide…", "loading");
 
@@ -100,16 +108,35 @@ schema = json.loads(schema_json)
 generate(schema, separator=separator, include_runtime=include_runtime)
 `);
         output.textContent = code;
+        copyButton.disabled = !code;
         setStatus("Génération terminée.", "ok");
       } catch (error) {
         output.textContent = "";
+        copyButton.disabled = true;
         setStatus(error instanceof Error ? error.message : String(error), "error");
       } finally {
         runButton.disabled = false;
       }
     }
 
+    async function copyOutput() {
+      const code = output.textContent;
+      if (!code) {
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(code);
+        setStatus("Code AutoLISP copié dans le presse-papiers.", "ok");
+      } catch (error) {
+        setStatus(
+          `Copie impossible : ${error instanceof Error ? error.message : error}`,
+          "error",
+        );
+      }
+    }
+
     runButton.addEventListener("click", generate);
+    copyButton.addEventListener("click", copyOutput);
   }
 
   if (document.readyState === "loading") {

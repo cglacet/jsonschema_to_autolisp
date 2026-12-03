@@ -22,6 +22,23 @@ fonction est un simple lecteur, jamais un mutateur.
 - Le commentaire `;| ... |;` est compris par AutoLispExt pour l'aide et la
   complétion.
 
+## L'en-tête
+
+Le fichier commence par un en-tête stable :
+
+```lisp
+;;; Généré par jsonschema-to-autolisp. Ne pas modifier.
+;;; Version : 0.1.0
+;;; Source : person.schema.json
+;;; Séparateur : :
+;;; Schéma SHA-256 : ...
+;;; Sentinelles : 'true 'false 'null 'missing
+```
+
+`--include-schema` ajoute le schéma JSON normalisé en commentaire.
+`--source-date` et `--generated-at` ajoutent des dates, mais rendent la sortie
+non reproductible ; ils sont donc désactivés par défaut.
+
 ## Les sentinelles
 
 | Valeur | Signification |
