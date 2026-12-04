@@ -36,10 +36,13 @@ def test_pascal(value: str, expected: str) -> None:
 
 
 def test_reserve_rejects_collisions() -> None:
-    used: set[str] = set()
-    assert reserve("person", used) == "person"
-    with pytest.raises(ValueError, match="collision"):
-        reserve("person", used)
+    used: dict[str, str] = {}
+    assert reserve("person", used, "#/title") == "person"
+    with pytest.raises(ValueError, match="collision") as exc_info:
+        reserve("person", used, "#/$defs/Person")
+    message = str(exc_info.value)
+    assert "#/title" in message
+    assert "#/$defs/Person" in message
 
 
 @pytest.mark.parametrize("prefix", ["", "schme_", "my-prefix", "x1"])

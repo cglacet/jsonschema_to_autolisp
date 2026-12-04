@@ -110,12 +110,14 @@ def validate_prefix(prefix: str) -> str:
     return prefix
 
 
-def reserve(base: str, used: set[str]) -> str:
+def reserve(base: str, used: dict[str, str], path: str) -> str:
     """Réserve un nom AutoLISP en refusant les collisions.
 
     Args:
         base: Nom souhaité.
-        used: Ensemble des noms déjà utilisés. Il est modifié sur place.
+        used: Noms déjà utilisés et pointeur JSON de leur origine. Modifié sur
+            place.
+        path: Pointeur JSON du nom demandé.
 
     Returns:
         ``base`` si le nom est disponible.
@@ -127,14 +129,16 @@ def reserve(base: str, used: set[str]) -> str:
 
     Example:
         ```python
-        >>> used = {"person"}
-        >>> reserve("person", used)
+        >>> used = {"person": "#/title"}
+        >>> reserve("person", used, "#/$defs/Person")
         Traceback (most recent call last):
         ...
-        ValueError: collision de nom AutoLISP : 'person'
+        ValueError: collision de nom AutoLISP : 'person' entre #/title et #/$defs/Person
         ```
     """
     if base in used:
-        raise ValueError(f"collision de nom AutoLISP : {base!r}")
-    used.add(base)
+        raise ValueError(
+            f"collision de nom AutoLISP : {base!r} entre {used[base]} et {path}"
+        )
+    used[base] = path
     return base

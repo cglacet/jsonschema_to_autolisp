@@ -282,8 +282,11 @@ def test_root_name_collision_is_rejected() -> None:
             }
         },
     }
-    with pytest.raises(ValueError, match="collision"):
+    with pytest.raises(ValueError, match="collision") as exc_info:
         generate(schema)
+    message = str(exc_info.value)
+    assert "#/title" in message
+    assert "#/$defs/Person" in message
 
 
 def test_reference_chain_is_followed() -> None:
@@ -433,8 +436,11 @@ def test_duplicate_normalized_property_names_raise() -> None:
             "firstName": {"type": "string"},
         },
     }
-    with pytest.raises(ValueError, match="collision"):
+    with pytest.raises(ValueError, match="collision") as exc_info:
         generate(schema)
+    message = str(exc_info.value)
+    assert "#/properties/first-name" in message
+    assert "#/properties/firstName" in message
 
 
 def test_duplicate_normalized_definition_names_raise() -> None:
@@ -447,5 +453,24 @@ def test_duplicate_normalized_definition_names_raise() -> None:
             "foo-bar": {"type": "string"},
         },
     }
-    with pytest.raises(ValueError, match="collision"):
+    with pytest.raises(ValueError, match="collision") as exc_info:
         generate(schema)
+    message = str(exc_info.value)
+    assert "#/$defs/Foo Bar" in message
+    assert "#/$defs/foo-bar" in message
+
+
+def test_collision_paths_escape_json_pointer_tokens() -> None:
+    schema = {
+        "title": "Thing",
+        "type": "object",
+        "properties": {
+            "a/b": {"type": "string"},
+            "a~b": {"type": "string"},
+        },
+    }
+    with pytest.raises(ValueError, match="collision") as exc_info:
+        generate(schema)
+    message = str(exc_info.value)
+    assert "#/properties/a~1b" in message
+    assert "#/properties/a~0b" in message
