@@ -13,13 +13,13 @@ petit et sans dépendance.
 |---|---|
 | `jsc_get` | lit une clé dans un objet, propage `'missing` et `'null` |
 | `jsc_key_equal` | compare une clé chaîne et une clé symbole |
-| `jsc_at` | lit un index dans un tableau |
+| `jsc_nth` | lit un index dans un tableau |
 | `jsc_object_p` | reconnaît une alist objet |
 
 ```lisp
 (jsc_get person "name")         ; clé chaîne
 (jsc_get person 'name)          ; clé symbole
-(jsc_at (person:tags person) 0) ; premier élément
+(jsc_nth (person->tags person) 0) ; premier élément
 ```
 
 Les objets acceptent des clés symboles (`((name . "Alice"))`, recommandé) ou
@@ -40,10 +40,14 @@ gagne.
 
 ## Comportement
 
-- `'missing` et `'null` sont propagés par `jsc_get` et `jsc_at`.
-- `jsc_at` refuse les index négatifs, non entiers ou hors bornes.
+- `'missing` et `'null` sont propagés par `jsc_get` et `jsc_nth`.
+- `jsc_nth` est un `nth` protégé : il vérifie la liste, l’index entier et les
+  bornes, puis propage `'missing` et `'null`.
 - Une liste vide vaut `nil`, comme un objet vide : le schéma est la source de
   vérité pour distinguer les deux.
+
+Le préfixe des helpers est configurable avec `--runtime-prefix` ; `jsc_` est la
+valeur par défaut.
 
 Le source complet est dans
 [`runtime.lsp`](https://github.com/cglacet/jsonschema_to_autolisp/blob/master/jsonschema_to_autolisp/runtime.lsp).

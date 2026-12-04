@@ -24,12 +24,9 @@ uv run jsc2lsp person.schema.json > person.lsp
 
 | Option | Effet |
 |---|---|
-| `--separator=:` | `person:name` (défaut) |
-| `--separator=->` | `person->name` |
-| `--separator=_` | `person_name` |
-| `--separator=-` | `person-name` |
-| `--prefix schme_` | `schme_person:name` |
-| `--no-runtime` | ne pas inclure `jsc_get`, `jsc_at`, etc. |
+| `--prefix schme_` | `schme_person->name` |
+| `--runtime-prefix rt_` | helpers `rt_get`, `rt_nth`, etc. |
+| `--no-runtime` | ne pas inclure le runtime |
 | `--include-schema` | inclure le schéma JSON en commentaire |
 | `--source-date` | inclure la date de modification du schéma |
 | `--generated-at` | inclure la date de génération |
@@ -41,11 +38,11 @@ uv run jsc2lsp person.schema.json > person.lsp
 `--source-date` nécessite un fichier source. `--quiet` ne change pas le code
 généré.
 
-Les séparateurs `:` et `->` sont les formes naturelles. `_` et `-` restent
-acceptés pour compatibilité.
+Les noms sont fixes : `_` sépare les mots, `:` construit les sous-types et
+`->` sépare les propriétés.
 
-Le préfixe s'applique aux accesseurs générés (`schme_person:name`). Le runtime
-garde des noms prévisibles (`jsc_get`, `jsc_at`, etc.).
+Le préfixe s'applique aux accesseurs générés (`schme_person->name`). Le préfixe
+du runtime est configurable (`jsc_` par défaut).
 
 La sortie par défaut est reproductible : version du paquet et empreinte SHA-256
 du schéma, sans timestamp. Les dates sont opt-in.

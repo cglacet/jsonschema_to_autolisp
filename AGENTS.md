@@ -61,11 +61,11 @@ produire :
 ```lisp
 ;|
   @Description Full name.
-  @Param x Person object (alist), 'null, or 'missing.
+  @Param x Person object (list of pairs), 'null, or 'missing.
   @Returns String, 'null, or 'missing.
   @Remark Propriété JSON "name" de Person.
 |;
-(defun person:name (x)
+(defun person->name (x)
   (jsc_get x "name")
 )
 ```
@@ -74,14 +74,14 @@ Les commentaires suivent le format AutoLispExt et sont placés juste avant chaqu
 `defun`.
 
 L'en-tête généré contient toujours la version du paquet, le nom du schéma, le
-séparateur et une empreinte SHA-256 stable. Il ne contient pas de timestamp par
-défaut.
+préfixe runtime et une empreinte SHA-256 stable. Il ne contient pas de timestamp
+par défaut.
 
 ## Architecture
 
 ```text
 jsonschema_to_autolisp/
-  names.py      # normalisation des noms, séparateurs, collisions
+  names.py      # normalisation des noms, collisions
   schema.py     # helpers d'inspection JSON Schema
   model.py      # TypeDef et Field
   compiler.py   # validation, $ref, construction du graphe
@@ -113,26 +113,29 @@ Contraintes :
 
 ## Noms
 
-Séparateurs autorisés : `:`, `->`, `_`, `-`. `:` et `->` sont les formes
-naturelles ; `_` et `-` restent acceptés pour compatibilité.
+La grammaire est fixe :
+
+- `_` sépare les mots ;
+- `:` construit un nom de sous-type ;
+- `->` sépare les propriétés.
 
 Exemples :
 
-- `person:name`
 - `person->name`
-- `person_name`
-- `person-name`
+- `person:address->city`
+- `person->address->city`
 
-Les accesseurs imbriqués prennent l'objet racine : `(person:address:city person)`
-et non `(person:address:city (person:address person))`.
+Les objets inline produisent les deux formes à tous les niveaux. Les types
+`$ref` gardent l'accès par le type (`address->city`) et ne génèrent pas d'alias
+racine. Les tableaux passent par l'accesseur du type d'élément.
 
 Règles :
 
 - découper camelCase/PascalCase, les acronymes et la ponctuation ;
 - retirer les accents ;
 - préfixer un nom qui commence par un chiffre ;
-- réserver les noms runtime `jsc_*` ;
-- suffixer les collisions au lieu d'écraser silencieusement une fonction.
+- réserver les noms runtime ;
+- échouer en cas de collision au lieu de suffixer silencieusement.
 
 ## CLI
 
@@ -143,8 +146,8 @@ uv run jsc2lsp schema.json -o schema.lsp
 Options :
 
 - `-o`, `--output` ;
-- `--separator` avec `:`, `->`, `_`, `-` ;
-- `--prefix` : préfixe commun des accesseurs ; le runtime garde `jsc_*` ;
+- `--prefix` : préfixe commun des accesseurs ;
+- `--runtime-prefix` : préfixe des helpers runtime (`jsc_` par défaut) ;
 - `--no-runtime` ;
 - `--include-schema` ;
 - `--source-date` ;
@@ -154,7 +157,7 @@ Options :
 - `--help`, `--version`.
 
 La sortie par défaut doit être reproductible : version du paquet, nom de
-source, séparateur et empreinte SHA-256 du schéma. Aucun timestamp n'est inclus
+source et empreinte SHA-256 du schéma. Aucun timestamp n'est inclus
 par défaut. Les dates et le schéma embarqué sont opt-in.
 
 Le code généré va sur `stdout` si `--output` est absent. Les messages, couleurs,

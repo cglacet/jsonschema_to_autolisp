@@ -26,9 +26,8 @@ from rich.progress import (
 from rich.table import Table
 
 from .compiler import SchemaCompiler
-from .emitters import emit_document
+from .emitters import DEFAULT_RUNTIME_PREFIX, emit_document
 from .model import TypeDef
-from .names import Separator
 from .schema import Schema
 from .version import __version__
 
@@ -123,7 +122,6 @@ def _banner(quiet: bool) -> None:
 
 def _summary(
     generation: Generation,
-    separator: Separator,
     output: str | None,
     quiet: bool,
 ) -> None:
@@ -131,7 +129,6 @@ def _summary(
 
     Args:
         generation: Résultat de la génération.
-        separator: Séparateur utilisé.
         output: Fichier de sortie, ou ``None`` pour ``stdout``.
         quiet: Désactiver l'affichage.
     """
@@ -159,10 +156,7 @@ def _summary(
     destination = output if output and output != "-" else "stdout"
     accessor_count = sum(len(td.fields) for td in object_types)
     console.print(table)
-    console.print(
-        f"[dim]Source :[/] {escape(generation.source_name)}   "
-        f"[dim]Séparateur :[/] [bold]{separator}[/]"
-    )
+    console.print(f"[dim]Source :[/] {escape(generation.source_name)}")
     console.print(
         f"[green]✓[/] {accessor_count} accesseurs, "
         f"{len(object_types)} types, "
@@ -183,13 +177,13 @@ def _error(message: str) -> None:
 def _generate(
     schema_path: str,
     *,
-    separator: Separator,
     output: str | None,
     include_runtime: bool,
     include_schema: bool,
     source_date: bool,
     generated_at: bool,
     prefix: str,
+    runtime_prefix: str,
     runtime_at_end: bool,
     quiet: bool,
 ) -> Generation:
@@ -197,14 +191,13 @@ def _generate(
 
     Args:
         schema_path: Chemin du schéma, ou ``-`` pour ``stdin``.
-        separator: Séparateur des noms.
         output: Fichier de sortie, ou ``None`` pour ``stdout``.
-        include_runtime: Inclure les helpers ``jsc_*``.
+        include_runtime: Inclure le runtime.
         include_schema: Inclure le schéma JSON en commentaire.
         source_date: Inclure la date de modification du fichier source.
         generated_at: Inclure la date de génération.
-        prefix: Préfixe commun des accesseurs générés. Le runtime ``jsc_*``
-            conserve un nom prévisible.
+        prefix: Préfixe commun des accesseurs générés.
+        runtime_prefix: Préfixe des helpers du runtime.
         runtime_at_end: Placer le runtime après les accesseurs.
         quiet: Désactiver la progression.
 
@@ -223,7 +216,7 @@ def _generate(
         loaded, source_name, base_uri = _read_schema(schema_path)
         progress.update(task, advance=1, description="Compilation")
 
-        compiler = SchemaCompiler(loaded, separator=separator, base_uri=base_uri)
+        compiler = SchemaCompiler(loaded, base_uri=base_uri)
         types = compiler.build()
         progress.update(task, advance=1, description="Génération AutoLISP")
 
@@ -237,7 +230,6 @@ def _generate(
         text = emit_document(
             types,
             schema=loaded,
-            separator=separator,
             source_name=source_name,
             include_runtime=include_runtime,
             include_schema=include_schema,
@@ -248,6 +240,7 @@ def _generate(
             ),
             source_modified_at=source_modified_at,
             prefix=prefix,
+            runtime_prefix=runtime_prefix,
             runtime_at_end=runtime_at_end,
         )
         destination = "Écriture" if output and output != "-" else "Sortie"
@@ -276,20 +269,18 @@ def run(
         str | None,
         Parameter(name=["-o", "--output"], help="Fichier .lsp de sortie."),
     ] = None,
-    separator: Annotated[
-        Separator,
-        Parameter(help="Séparateur des noms (défaut : ':')."),
-    ] = ":",
     prefix: Annotated[
         str,
-        Parameter(
-            help="Préfixe commun des accesseurs (ex. schme_). Le runtime reste jsc_*."
-        ),
+        Parameter(help="Préfixe commun des accesseurs (ex. schme_)."),
     ] = "",
+    runtime_prefix: Annotated[
+        str,
+        Parameter(help="Préfixe des helpers runtime (défaut : jsc_)."),
+    ] = DEFAULT_RUNTIME_PREFIX,
     no_runtime: Annotated[
         bool,
         Parameter(
-            help="Ne pas inclure les helpers jsc_* du runtime.",
+            help="Ne pas inclure le runtime.",
             negative="",
         ),
     ] = False,
@@ -334,9 +325,9 @@ def run(
     Args:
         schema: Chemin du schéma, ou ``-`` pour ``stdin``.
         output: Fichier de sortie, ou ``None`` pour ``stdout``.
-        separator: Séparateur des noms.
         prefix: Préfixe commun des accesseurs générés.
-        no_runtime: Ne pas inclure le runtime ``jsc_*``.
+        runtime_prefix: Préfixe des helpers du runtime.
+        no_runtime: Ne pas inclure le runtime.
         include_schema: Inclure le schéma JSON en commentaire.
         source_date: Inclure la date de modification du schéma.
         generated_at: Inclure la date de génération.
@@ -351,13 +342,13 @@ def run(
     try:
         generation = _generate(
             schema,
-            separator=separator,
             output=output,
             include_runtime=not no_runtime,
             include_schema=include_schema,
             source_date=source_date,
             generated_at=generated_at,
             prefix=prefix,
+            runtime_prefix=runtime_prefix,
             runtime_at_end=runtime_at_end,
             quiet=quiet,
         )
@@ -374,7 +365,7 @@ def run(
         _error(str(exc))
         return 1
 
-    _summary(generation, separator, output, quiet)
+    _summary(generation, output, quiet)
     return 0
 
 

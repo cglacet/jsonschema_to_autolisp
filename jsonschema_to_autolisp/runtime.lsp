@@ -63,12 +63,13 @@
 )
 
 ;|
-  @Description Lit INDEX dans un tableau, en propageant les sentinelles.
+  @Description Lit INDEX dans un tableau, comme nth mais sans erreur.
   @Param lst Liste tableau, 'null, ou 'missing.
   @Param index Index entier.
   @Returns Valeur, 'null, ou 'missing.
+  @Remark Vérifie la liste, l'index entier et les bornes ; nth ne le fait pas.
 |;
-(defun jsc_at (lst index)
+(defun jsc_nth (lst index)
   (cond
     ((eq lst 'missing) 'missing)
     ((eq lst 'null) 'null)

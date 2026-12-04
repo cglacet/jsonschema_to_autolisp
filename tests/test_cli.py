@@ -29,26 +29,26 @@ def run_cli(
     )
 
 
-def test_stdout_and_hyphen_separator() -> None:
-    result = run_cli(str(FIXTURE), "--separator=-", "--no-runtime")
+def test_stdout_default_names() -> None:
+    result = run_cli(str(FIXTURE), "--no-runtime")
     assert result.returncode == 0, result.stderr
-    assert "(defun person-name (x)" in result.stdout
+    assert "(defun person->name (x)" in result.stdout
     assert "(defun jsc_get" not in result.stdout
 
 
-def test_arrow_separator() -> None:
-    result = run_cli(str(FIXTURE), "--separator=->", "--no-runtime")
+def test_runtime_prefix_option() -> None:
+    result = run_cli(str(FIXTURE), "--runtime-prefix", "rt_")
     assert result.returncode == 0, result.stderr
-    assert "(defun person->name (x)" in result.stdout
-    assert '(jsc_get x "name")' in result.stdout
+    assert "(defun rt_get (obj key / pair)" in result.stdout
+    assert '(rt_get x "name")' in result.stdout
 
 
 def test_writes_output_file(tmp_path: Path) -> None:
     output = tmp_path / "person.lsp"
-    result = run_cli(str(FIXTURE), "--separator", "_", "-o", str(output))
+    result = run_cli(str(FIXTURE), "-o", str(output))
     assert result.returncode == 0, result.stderr
     text = output.read_text(encoding="utf-8")
-    assert "(defun person_name (x)" in text
+    assert "(defun person->name (x)" in text
     assert "(defun jsc_get" in text
 
 
@@ -68,7 +68,7 @@ def test_stdin_input() -> None:
     )
     assert result.returncode == 0, result.stderr
     assert ";;; Source : <stdin>" in result.stdout
-    assert "(defun person:name (x)" in result.stdout
+    assert "(defun person->name (x)" in result.stdout
 
 
 def test_version() -> None:
@@ -81,7 +81,7 @@ def test_help_lists_options() -> None:
     result = run_cli("--help")
     assert result.returncode == 0, result.stderr
     for option in (
-        "--separator",
+        "--runtime-prefix",
         "--no-runtime",
         "--include-schema",
         "--source-date",
@@ -95,7 +95,7 @@ def test_help_lists_options() -> None:
 def test_runtime_at_end_option() -> None:
     result = run_cli(str(FIXTURE), "--runtime-at-end")
     assert result.returncode == 0, result.stderr
-    assert result.stdout.index("(defun person:name") < result.stdout.index(
+    assert result.stdout.index("(defun person->name") < result.stdout.index(
         "(defun jsc_get"
     )
 
@@ -104,7 +104,7 @@ def test_prefix_option() -> None:
     result = run_cli(str(FIXTURE), "--prefix", "schme_")
     assert result.returncode == 0, result.stderr
     assert ";;; Préfixe : schme_" in result.stdout
-    assert "(defun schme_person:name (x)" in result.stdout
+    assert "(defun schme_person->name (x)" in result.stdout
     assert "(defun jsc_get (obj key / pair)" in result.stdout
     assert "schme_jsc_get" not in result.stdout
 

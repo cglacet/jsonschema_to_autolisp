@@ -6,7 +6,7 @@ icon: lucide/cpu
 
 Le compilateur transforme un JSON Schema en un graphe de `TypeDef` et `Field`.
 C'est l'endroit où les références sont résolues et où les noms AutoLISP sont
-choisis.
+construits.
 
 ## Le modèle
 
@@ -50,8 +50,9 @@ l'ordre d'émission ; les méthodes `_...` sont internes.
 
 ## Les noms
 
-Les noms JSON sont découpés en mots, translittérés, puis assemblés avec le
-séparateur choisi. Les collisions reçoivent un suffixe numérique.
+Les noms JSON sont découpés en mots, translittérés, puis assemblés avec `_`.
+Les sous-types utilisent `:` et les accesseurs `->`. Une collision de noms
+lève une erreur.
 
 ::: jsonschema_to_autolisp.names.identifier
 

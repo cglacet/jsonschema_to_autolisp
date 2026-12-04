@@ -56,13 +56,22 @@ Pour un schéma `Person` avec une propriété `name`, le générateur produit :
 ```lisp
 ;|
   @Description Full name.
-  @Param x Person object (alist), 'null, or 'missing.
+  @Param x Person object (list of pairs), 'null, or 'missing.
   @Returns String, 'null, or 'missing.
   @Remark Propriété JSON "name" de Person.
 |;
-(defun person:name (x)
+(defun person->name (x)
   (jsc_get x "name")
 )
+```
+
+Les noms suivent une règle fixe : `_` sépare les mots, `:` construit les
+sous-types et `->` sépare les propriétés.
+
+```lisp
+(person->name data)
+(person:address->city address)
+(person->address->city data)
 ```
 
 ## Pourquoi un accesseur plutôt que `assoc` ?
@@ -77,17 +86,17 @@ lire la valeur, il faut donc écrire :
 L’accesseur généré fait cette lecture et porte un nom plus lisible :
 
 ```lisp
-(person:name data)
+(person->name data)
 ```
 
 Il gère aussi les cas qui demandent plus de code à la main :
 
-| Situation | `(cdr (assoc ...))` | `(person:name data)` |
+| Situation | `(cdr (assoc ...))` | `(person->name data)` |
 |---|---|---|
 | clé absente | `nil` | `'missing` |
 | valeur `null` | `'null` | `'null` |
 | objet imbriqué | plusieurs `assoc` et `cdr` | un seul appel |
-| tableau | `nth` à la main | `jsc_at` |
+| tableau | `nth` à la main | `jsc_nth` |
 
 `'missing` veut dire « clé absente ». `nil` peut aussi représenter une liste
 vide, donc il ne permet pas de faire la différence.
@@ -95,7 +104,7 @@ vide, donc il ne permet pas de faire la différence.
 Pour un objet imbriqué, l’accesseur prend directement l’objet de départ :
 
 ```lisp
-(person:address:city data)
+(person->address->city data)
 ```
 
 au lieu de :
@@ -111,17 +120,14 @@ est connue, `(cdr (assoc ...))` suffit.
 
 ```bash
 uv run jsc2lsp --help
-uv run jsc2lsp person.schema.json --separator=- -o person.lsp
+uv run jsc2lsp person.schema.json -o person.lsp
 ```
 
 | Option | Effet |
 |---|---|
-| `--separator=:` | `person:name` (défaut) |
-| `--separator=->` | `person->name` |
-| `--separator=_` | `person_name` |
-| `--separator=-` | `person-name` |
-| `--prefix schme_` | `schme_person:name` |
-| `--no-runtime` | ne pas inclure les helpers `jsc_*` |
+| `--prefix schme_` | `schme_person->name` |
+| `--runtime-prefix rt_` | helpers `rt_get`, `rt_nth`, etc. |
+| `--no-runtime` | ne pas inclure le runtime |
 | `--include-schema` | inclure le schéma JSON en commentaire |
 | `--source-date` | inclure la date de modification du schéma |
 | `--generated-at` | inclure la date de génération |
@@ -134,11 +140,8 @@ uv run jsc2lsp person.schema.json --separator=- -o person.lsp
 généré. Sur un terminal, la commande affiche une barre de progression, un résumé
 des types générés et des messages colorés.
 
-Les séparateurs `:` et `->` sont les formes naturelles. `_` et `-` restent
-acceptés pour compatibilité.
-
-Le préfixe s'applique aux accesseurs générés (`schme_person:name`). Le runtime
-garde des noms prévisibles (`jsc_get`, `jsc_at`, etc.).
+Le préfixe s'applique aux accesseurs générés (`schme_person->name`). Le préfixe
+du runtime est configurable avec `--runtime-prefix` (`jsc_` par défaut).
 
 Par défaut, la sortie est reproductible : elle contient la version du paquet et
 l'empreinte SHA-256 du schéma, mais aucun timestamp. Les dates sont optionnelles.

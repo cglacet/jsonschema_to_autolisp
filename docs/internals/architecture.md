@@ -26,10 +26,11 @@ person.lsp ──► runtime jsc_*
    `referencing`, puis construit un graphe de types.
 2. **Model** : définit les objets `TypeDef` et `Field`.
 3. **Schema** : fournit les helpers d'inspection des nœuds JSON Schema.
-4. **Names** : normalise les noms et gère les séparateurs et collisions.
+4. **Names** : normalise les noms et gère les collisions.
 5. **Emitters** : transforme le graphe en code AutoLISP et en commentaires
    AutoLispExt.
-6. **Runtime** : fournit les fonctions `jsc_*` utilisées par le code généré.
+6. **Runtime** : fournit les helpers `jsc_*` utilisés par le code généré. Leur
+   préfixe est configurable avec `--runtime-prefix`.
 
 ## Lire les docstrings
 

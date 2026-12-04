@@ -31,8 +31,8 @@ réutilisables et les objets imbriqués.
 `Address` produit son propre groupe d'accesseurs :
 
 ```lisp
-(address:city (person:home person))
-(address:city (person:office person))
+(address->city (person->home person))
+(address->city (person->office person))
 ```
 
 ## Objets inline
@@ -55,8 +55,8 @@ Un objet sans `$ref` reçoit un nom synthétique :
 Résultat :
 
 ```lisp
-(person:address person)                  ; l'objet adresse
-(person:address:city person)             ; accès direct depuis Person
+(person->address person)                  ; l'objet adresse
+(person->address->city person)           ; accès direct depuis Person
 ```
 
 ## Références récursives
@@ -72,23 +72,20 @@ Résultat :
 ```
 
 ```lisp
-(node:child node)
+(node->child node)
 ```
 
 ## Collisions de noms
 
-Si deux propriétés produisent le même symbole, le générateur ajoute un suffixe
-au lieu d'écraser silencieusement une fonction :
+Si deux noms se normalisent de la même façon, le générateur s'arrête avec une
+erreur au lieu de créer deux fonctions ambiguës :
 
-```lisp
-(defun person:address:city (x)
-  ...
-)
-
-(defun person:address:city:2 (x)
-  ...
-)
+```text
+firstName  -> person->first_name
+first-name -> person->first_name
 ```
+
+La génération échoue avec un message de collision.
 
 ## Limites actuelles
 

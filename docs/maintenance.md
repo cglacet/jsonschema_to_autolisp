@@ -81,7 +81,7 @@ jsonschema_to_autolisp/
   names.py      # normalisation des noms et collisions
   schema.py     # helpers d'inspection JSON Schema
   emitters.py   # graphe -> code et documentation AutoLISP
-  runtime.lsp   # jsc_get, jsc_at, sentinelles et helpers
+  runtime.lsp   # jsc_get, jsc_nth, sentinelles et helpers
   __main__.py   # CLI Cyclopts + Rich
 tests/
   test_generate.py
@@ -111,7 +111,7 @@ Flux de génération :
 - **Nouveau rendu** : ajouter un émetteur dans `emitters.py` et couvrir le
   comportement dans `tests/test_generate.py`.
 - **Nouvelle fonction runtime** : l'ajouter dans `runtime.lsp`, puis réserver
-  son nom dans `RUNTIME_FUNCTIONS`.
+  son suffixe dans `RUNTIME_SUFFIXES`.
 - **Nouvelle option CLI** : l'ajouter dans `run()` dans `__main__.py` et la
   tester dans `tests/test_cli.py`.
 
@@ -212,5 +212,5 @@ uv tool install jsonschema-to-autolisp
 - les `$ref` externes ne sont pas récupérés ;
 - les objets et tableaux vides valent tous deux `nil` en AutoLISP ;
 - l'interpréteur navigateur ne fournit ni DCL, ni système de fichiers réel,
-  ni commandes shell ; il exécute uniquement le cœur AutoLISP et les helpers
-  `jsc_*`.
+  ni commandes shell ; il exécute uniquement le cœur AutoLISP et les helpers du
+  runtime.

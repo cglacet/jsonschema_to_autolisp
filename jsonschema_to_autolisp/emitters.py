@@ -8,25 +8,25 @@ from collections.abc import Iterable
 from pathlib import Path
 
 from .model import Field, TypeDef
-from .names import unique, validate_prefix
+from .names import ACCESS_SEPARATOR, TYPE_SEPARATOR, unique, validate_prefix
 from .schema import Schema, is_array_schema, is_object_schema
 from .version import __version__
 
 RUNTIME_PATH = Path(__file__).with_name("runtime.lsp")
+DEFAULT_RUNTIME_PREFIX = "jsc_"
 
-# Ces noms sont réservés pour que les accesseurs générés ne masquent jamais
-# les fonctions utilitaires du runtime.
-RUNTIME_FUNCTIONS = {
-    "jsc_object_p",
-    "jsc_key_equal",
-    "jsc_get",
-    "jsc_at",
-    "jsc_string_p",
-    "jsc_number_p",
-    "jsc_integer_p",
-    "jsc_boolean_p",
-    "jsc_null_p",
-    "jsc_missing_p",
+# Suffixes du runtime. Le préfixe est configurable via ``runtime_prefix``.
+RUNTIME_SUFFIXES = {
+    "object_p",
+    "key_equal",
+    "get",
+    "nth",
+    "string_p",
+    "number_p",
+    "integer_p",
+    "boolean_p",
+    "null_p",
+    "missing_p",
 }
 
 
@@ -168,7 +168,7 @@ _SCALAR_LABELS = {
     "number": ["Number"],
     "boolean": ["'true", "'false"],
     "null": ["'null"],
-    "object": ["Object (alist)"],
+    "object": ["Object (list of pairs)"],
 }
 
 
@@ -207,7 +207,7 @@ def _ref_labels(ref: TypeDef) -> list[str]:
         Les labels possibles pour ce type.
     """
     if ref.is_object:
-        return [f"{ref.display} object (alist)"]
+        return [f"{ref.display} object (list of pairs)"]
     inner = _join_or(_type_labels(ref.schema, item_ref=ref.item_ref))
     return [f"{ref.display} ({inner})"]
 
@@ -225,7 +225,7 @@ def _untyped_labels(schema: dict, item_ref: TypeDef | None) -> list[str]:
         Les labels possibles.
     """
     if is_object_schema(schema):
-        return ["Object (alist)"]
+        return ["Object (list of pairs)"]
     if is_array_schema(schema):
         return [_array_label(schema, item_ref)]
     return ["Any value"]
@@ -347,6 +347,10 @@ def _emit_accessor(
     field: Field,
     function_name: str,
     runtime_get: str,
+    *,
+    path: list[str],
+    param_display: str,
+    remark_display: str,
 ) -> str:
     """Génère un accesseur et sa documentation.
 
@@ -358,31 +362,51 @@ def _emit_accessor(
         field: Propriété lue par l'accesseur.
         function_name: Nom AutoLISP de la fonction.
         runtime_get: Nom préfixé de la fonction runtime de lecture.
+        path: Clés JSON à traverser avant de lire la propriété.
+        param_display: Nom lisible de l'objet attendu.
+        remark_display: Nom lisible du type qui porte la propriété.
 
     Returns:
         Le code AutoLISP du ``defun``.
     """
-    display = _inline_text(td.display)
-    param_display = _inline_text(td.root_display or td.display)
+    display = _inline_text(remark_display)
+    param_display = _inline_text(param_display)
     field_description = field.description or f'Accès à la propriété "{field.key}".'
     doc = _doc_comment(
         description=field_description,
-        param=_join_or([f"{param_display} object (alist)", "'null", "'missing"]),
+        param=_join_or(
+            [f"{param_display} object (list of pairs)", "'null", "'missing"]
+        ),
         returns=_returns_label(field.schema, field.ref, field.item_ref),
         remark=f"Propriété JSON {_lisp_string(field.key)} de {display}.",
     )
     access = "x"
-    for key in td.path:
+    for key in path:
         access = f"({runtime_get} {access} {_lisp_string(key)})"
     body = f"({runtime_get} {access} {_lisp_string(field.key)})"
     return f"{doc}\n(defun {function_name} (x)\n  {body}\n)\n"
 
 
+def _root_accessor_prefix(td: TypeDef) -> str | None:
+    """Retourne le préfixe d'accès racine d'un type inline.
+
+    Args:
+        td: Type inline.
+
+    Returns:
+        Le préfixe ``root->path``, ou ``None`` si le type n'est pas inline.
+    """
+    if not td.path or TYPE_SEPARATOR not in td.name:
+        return None
+    parts = td.name.split(TYPE_SEPARATOR)
+    return parts[0] + "".join(f"{ACCESS_SEPARATOR}{part}" for part in parts[1:])
+
+
 def _emit_type(
     td: TypeDef,
-    separator: str,
     used_names: set[str],
     prefix: str,
+    runtime_get: str,
 ) -> str:
     """Génère tous les accesseurs d'un type objet.
 
@@ -393,10 +417,9 @@ def _emit_type(
 
     Args:
         td: Type à émettre.
-        separator: Séparateur des noms.
         used_names: Noms de fonctions déjà réservés. Modifié sur place.
-        prefix: Préfixe commun des accesseurs générés. Le runtime ``jsc_*``
-            conserve un nom prévisible.
+        prefix: Préfixe commun des accesseurs générés.
+        runtime_get: Nom du helper de lecture du runtime.
 
     Returns:
         Le groupe d'accesseurs, ou une chaîne vide si le type n'est pas objet.
@@ -412,14 +435,41 @@ def _emit_type(
             title += f": {first_line}"
 
     chunks = []
-    runtime_get = "jsc_get"
     for field in td.fields:
         function_name = unique(
-            f"{prefix}{td.name}{separator}{field.name}",
+            f"{prefix}{td.name}{ACCESS_SEPARATOR}{field.name}",
             used_names,
-            separator,
         )
-        chunks.append(_emit_accessor(td, field, function_name, runtime_get))
+        chunks.append(
+            _emit_accessor(
+                td,
+                field,
+                function_name,
+                runtime_get,
+                path=[],
+                param_display=td.display,
+                remark_display=td.display,
+            )
+        )
+
+    root_prefix = _root_accessor_prefix(td)
+    if root_prefix is not None:
+        for field in td.fields:
+            function_name = unique(
+                f"{prefix}{root_prefix}{ACCESS_SEPARATOR}{field.name}",
+                used_names,
+            )
+            chunks.append(
+                _emit_accessor(
+                    td,
+                    field,
+                    function_name,
+                    runtime_get,
+                    path=td.path,
+                    param_display=td.root_display or td.display,
+                    remark_display=td.display,
+                )
+            )
 
     if not chunks:
         chunks = [f";;; {display} n'a aucune propriété nommée.\n"]
@@ -460,13 +510,13 @@ def emit_document(
     types: list[TypeDef],
     *,
     schema: Schema,
-    separator: str,
     source_name: str,
     include_runtime: bool = True,
     include_schema: bool = False,
     generated_at: str | None = None,
     source_modified_at: str | None = None,
     prefix: str = "",
+    runtime_prefix: str = DEFAULT_RUNTIME_PREFIX,
     runtime_at_end: bool = False,
 ) -> str:
     """Assemble le fichier AutoLISP final.
@@ -478,36 +528,35 @@ def emit_document(
     Args:
         types: Types à émettre.
         schema: Schéma source, utilisé pour l'empreinte et l'inclusion.
-        separator: Séparateur des noms d'accesseurs.
         source_name: Nom du schéma source pour l'en-tête.
-        include_runtime: Inclure le runtime ``jsc_*`` dans la sortie.
+        include_runtime: Inclure le runtime dans la sortie.
         include_schema: Inclure le schéma JSON en commentaire.
         generated_at: Date de génération à afficher, ou ``None``.
         source_modified_at: Date de modification du schéma, ou ``None``.
-        prefix: Préfixe commun des accesseurs générés. Le runtime ``jsc_*``
-            conserve un nom prévisible.
+        prefix: Préfixe commun des accesseurs générés.
+        runtime_prefix: Préfixe des helpers du runtime.
         runtime_at_end: Placer le runtime après les accesseurs.
 
     Returns:
         Le contenu complet du fichier AutoLISP.
 
     Raises:
-        ValueError: Si le préfixe n'est pas un symbole AutoLISP valide.
+        ValueError: Si un préfixe n'est pas un symbole AutoLISP valide.
 
     Example:
         ```python
-        >>> emit_document(
-        ...     [], schema={}, separator=":", source_name="empty.json"
-        ... )
-        ';;; Généré par jsonschema-to-autolisp. Ne pas modifier.\\n...'
+        >>> emit_document([], schema={}, source_name="empty.json")
+        ';;; Généré par jsonschema-to-autolisp. Ne pas modifier.\n...'
         ```
     """
     prefix = validate_prefix(prefix)
+    runtime_prefix = validate_prefix(runtime_prefix)
     parts = [
         ";;; Généré par jsonschema-to-autolisp. Ne pas modifier.",
         f";;; Version : {__version__}",
         f";;; Source : {_inline_text(source_name)}",
         f";;; Préfixe : {_inline_text(prefix) or '(aucun)'}",
+        f";;; Runtime : {_inline_text(runtime_prefix) or '(aucun)'}",
     ]
     if source_modified_at:
         parts.append(f";;; Date du schéma : {_inline_text(source_modified_at)}")
@@ -515,7 +564,6 @@ def emit_document(
         parts.append(f";;; Date de génération : {_inline_text(generated_at)}")
     parts.extend(
         [
-            f";;; Séparateur : {separator}",
             f";;; Schéma SHA-256 : {_schema_digest(schema)}",
             ";;; Sentinelles : 'true 'false 'null 'missing",
             "",
@@ -530,13 +578,16 @@ def emit_document(
     runtime = None
     if include_runtime:
         runtime = RUNTIME_PATH.read_text(encoding="utf-8").rstrip()
+        if runtime_prefix != DEFAULT_RUNTIME_PREFIX:
+            runtime = runtime.replace(DEFAULT_RUNTIME_PREFIX, runtime_prefix)
         if not runtime_at_end:
             parts.extend([runtime, ""])
 
-    used_names = set(RUNTIME_FUNCTIONS)
+    used_names = {f"{runtime_prefix}{suffix}" for suffix in RUNTIME_SUFFIXES}
     chunks = []
+    runtime_get = f"{runtime_prefix}get"
     for td in types:
-        chunk = _emit_type(td, separator, used_names, prefix)
+        chunk = _emit_type(td, used_names, prefix, runtime_get)
         if chunk:
             chunks.append(chunk.rstrip())
 

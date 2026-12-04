@@ -66,11 +66,14 @@ Le rendu construit les blocs `;| ... |;` et les `defun`, puis réserve les noms
 pour éviter les collisions avec le runtime.
 
 Les objets inline portent un chemin de clés depuis leur racine. `_emit_accessor`
-chaîne les appels à `jsc_get` pour que `person:address:city` accepte directement
-l'objet Person.
+génère deux formes : `person:address->city` pour l'objet Address et
+`person->address->city` pour l'objet Person, avec des appels chaînés à
+`jsc_get`.
 
 ::: jsonschema_to_autolisp.emitters._doc_comment
 
 ::: jsonschema_to_autolisp.emitters._emit_accessor
+
+::: jsonschema_to_autolisp.emitters._root_accessor_prefix
 
 ::: jsonschema_to_autolisp.emitters._emit_type

@@ -44,16 +44,6 @@ il est traité par Python compilé en WebAssembly via Pyodide.
     <section class="sandbox-option-group sandbox-option-names">
       <h3>Noms des accesseurs</h3>
       <div class="sandbox-fields">
-        <label class="sandbox-field" for="sandbox-separator">
-          <span>Séparateur type / propriété</span>
-          <select id="sandbox-separator">
-            <option value=":" selected>:</option>
-            <option value="->">-></option>
-            <option value="-">-</option>
-            <option value="_">_</option>
-          </select>
-        </label>
-
         <label class="sandbox-field" for="sandbox-prefix">
           <span>Préfixe des fonctions</span>
           <input
@@ -66,7 +56,11 @@ il est traité par Python compilé en WebAssembly via Pyodide.
         </label>
       </div>
       <p class="sandbox-example">
-        Exemple : <code id="sandbox-example">personne:age</code>
+        Exemple : <code id="sandbox-example">personne->age</code>
+      </p>
+      <p class="sandbox-hint">
+        Noms fixes : <code>_</code> pour les mots, <code>:</code> pour les
+        sous-types, <code>-></code> pour les propriétés.
       </p>
     </section>
 
@@ -74,11 +68,21 @@ il est traité par Python compilé en WebAssembly via Pyodide.
       <h3>Runtime</h3>
       <label class="sandbox-switch" for="sandbox-runtime">
         <input id="sandbox-runtime" type="checkbox" checked>
-        <span>Inclure les helpers <code>jsc_*</code> dans la sortie</span>
+        <span>Inclure le runtime dans la sortie</span>
       </label>
       <p class="sandbox-hint">
         Les helpers sont ajoutés après les accesseurs.
       </p>
+      <label class="sandbox-field" for="sandbox-runtime-prefix">
+        <span>Préfixe runtime</span>
+        <input
+          id="sandbox-runtime-prefix"
+          type="text"
+          value="jsc_"
+          autocomplete="off"
+          spellcheck="false"
+        >
+      </label>
       <p id="sandbox-runtime-warning" class="sandbox-warning" hidden>
         Le runtime n'est pas affiché dans la sortie, mais il reste inclus dans
         l'interpréteur pour que les tests fonctionnent.
@@ -322,13 +326,13 @@ il est traité par Python compilé en WebAssembly via Pyodide.
             aria-label="Expression AutoLISP à évaluer"
           >(setq phrase (strcat
                "Bonjour "
-               (person:name data)
+               (person->name data)
                " tu as "
-               (itoa (person:age data))
+               (itoa (person->age data))
                " ans, tu vis à "
-               (person:location:city data)
+               (person->location->city data)
                " en "
-               (person:location:country data)
+               (person->location->country data)
                " !"
              )
 )

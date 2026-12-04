@@ -26,9 +26,9 @@ const SCRIPT_URL = document.currentScript?.src;
 
   function init() {
     const schemaInput = document.getElementById("sandbox-schema");
-    const separatorInput = document.getElementById("sandbox-separator");
     const prefixInput = document.getElementById("sandbox-prefix");
     const runtimeInput = document.getElementById("sandbox-runtime");
+    const runtimePrefixInput = document.getElementById("sandbox-runtime-prefix");
     const runtimeWarning = document.getElementById("sandbox-runtime-warning");
     const includeSchemaInput = document.getElementById("sandbox-include-schema");
     const generatedAtInput = document.getElementById("sandbox-generated-at");
@@ -64,9 +64,9 @@ const SCRIPT_URL = document.currentScript?.src;
 
     if (
       !schemaInput ||
-      !separatorInput ||
       !prefixInput ||
       !runtimeInput ||
+      !runtimePrefixInput ||
       !runtimeWarning ||
       !includeSchemaInput ||
       !generatedAtInput ||
@@ -127,6 +127,12 @@ const SCRIPT_URL = document.currentScript?.src;
     function setInterpreterStatus(message, kind = "ready") {
       interpreterStatus.textContent = message;
       interpreterStatus.dataset.kind = kind;
+    }
+
+    function conciseError(error) {
+      const message = error instanceof Error ? error.message : String(error);
+      const lines = message.trim().split("\n").filter(Boolean);
+      return lines[lines.length - 1] || message;
     }
 
     function updateRuntimeWarning() {
@@ -588,16 +594,12 @@ const SCRIPT_URL = document.currentScript?.src;
     function buildCommand() {
       const parts = ["uv run jsc2lsp schema.json", "-o", "schema.lsp"];
 
-      if (separatorInput.value !== ":") {
-        if (separatorInput.value.startsWith("-")) {
-          parts.push(`--separator=${separatorInput.value}`);
-        } else {
-          parts.push("--separator", separatorInput.value);
-        }
-      }
-
       if (prefixInput.value) {
         parts.push("--prefix", shellQuote(prefixInput.value));
+      }
+
+      if (runtimePrefixInput.value !== "jsc_") {
+        parts.push(`--runtime-prefix=${runtimePrefixInput.value}`);
       }
 
       if (runtimeInput.checked) {
@@ -623,8 +625,7 @@ const SCRIPT_URL = document.currentScript?.src;
 
     function updateExample() {
       const prefix = prefixInput.value;
-      const separator = separatorInput.value;
-      exampleOutput.textContent = `${prefix}personne${separator}age`;
+      exampleOutput.textContent = `${prefix}personne->age`;
     }
 
     function loadScript(src) {
@@ -865,8 +866,8 @@ const SCRIPT_URL = document.currentScript?.src;
           "schema_json",
           editorValue(schemaInput, schemaEditor),
         );
-        pyodide.globals.set("separator", separatorInput.value);
         pyodide.globals.set("prefix", prefixInput.value);
+        pyodide.globals.set("runtime_prefix", runtimePrefixInput.value);
         pyodide.globals.set("include_runtime", runtimeInput.checked);
         pyodide.globals.set("include_schema", includeSchemaInput.checked);
         pyodide.globals.set(
@@ -880,8 +881,8 @@ from jsonschema_to_autolisp import generate
 
 schema = json.loads(schema_json)
 options = dict(
-    separator=separator,
     prefix=prefix,
+    runtime_prefix=runtime_prefix,
     include_schema=include_schema,
     generated_at=generated_at,
     runtime_at_end=True,
@@ -938,7 +939,7 @@ json.dumps({"output": output, "interpreter": interpreter})
         inlineGenerateLabel.textContent = "Générer l'AutoLISP";
         consoleOutput.textContent = "";
         setInterpreterStatus("Génération échouée.", "error");
-        setStatus(error instanceof Error ? error.message : String(error), "error");
+        setStatus(conciseError(error), "error");
       } finally {
         runButton.disabled = false;
         inlineGenerateButton.disabled = false;
@@ -970,8 +971,7 @@ json.dumps({"output": output, "interpreter": interpreter})
         consoleOutput.dataset.kind = "ok";
         setInterpreterStatus(`Exécuté en ${elapsed} ms.`, "ok");
       } catch (error) {
-        consoleOutput.textContent =
-          error instanceof Error ? error.message : String(error);
+        consoleOutput.textContent = conciseError(error);
         consoleOutput.dataset.kind = "error";
         setInterpreterStatus("Échec de l'exécution.", "error");
       } finally {
@@ -1016,8 +1016,8 @@ json.dumps({"output": output, "interpreter": interpreter})
     }
 
     for (const control of [
-      separatorInput,
       prefixInput,
+      runtimePrefixInput,
       runtimeInput,
       includeSchemaInput,
       generatedAtInput,

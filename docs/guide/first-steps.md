@@ -60,11 +60,11 @@ Vous obtenez des fonctions comme :
 ```lisp
 ;|
   @Description Full name.
-  @Param x Person object (alist), 'null, or 'missing.
+  @Param x Person object (list of pairs), 'null, or 'missing.
   @Returns String, 'null, or 'missing.
   @Remark Propriété JSON "name" de Person.
 |;
-(defun person:name (x)
+(defun person->name (x)
   (jsc_get x "name")
 )
 ```
@@ -72,8 +72,8 @@ Vous obtenez des fonctions comme :
 Il ne reste plus qu'à lire les données :
 
 ```lisp
-(person:name person) ; "Alice", 'null, ou 'missing
-(person:age person)  ; 42, 'null, ou 'missing
+(person->name person) ; "Alice", 'null, ou 'missing
+(person->age person)  ; 42, 'null, ou 'missing
 ```
 
 ## Et si la donnée est incomplète ?
@@ -81,9 +81,9 @@ Il ne reste plus qu'à lire les données :
 C'est là que les sentinelles sont utiles :
 
 ```lisp
-(person:name '((age . 42))) ; 'missing
-(person:name 'null)         ; 'null
-(person:name '("a" "b"))    ; 'missing
+(person->name '((age . 42))) ; 'missing
+(person->name 'null)         ; 'null
+(person->name '("a" "b"))    ; 'missing
 ```
 
 Vous pouvez donc tester explicitement `(eq valeur 'missing)` sans confondre une

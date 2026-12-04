@@ -9,7 +9,7 @@ from jsonschema import validators
 from referencing import Registry, Resource
 
 from .model import Field, TypeDef
-from .names import identifier, pascal, unique
+from .names import TYPE_SEPARATOR, identifier, pascal, unique
 from .schema import (
     Schema,
     description,
@@ -33,7 +33,6 @@ class SchemaCompiler:
 
     Attributes:
         schema: Schéma racine.
-        separator: Séparateur des noms AutoLISP.
         types: Types découverts, dans l'ordre d'émission.
         pending: Types restant à parcourir.
         by_schema_id: Index des types déjà créés, par identité de schéma.
@@ -44,7 +43,6 @@ class SchemaCompiler:
         self,
         schema: Schema,
         *,
-        separator: str = ":",
         base_uri: str = "urn:root",
     ) -> None:
         """Valide le schéma et prépare la résolution des références.
@@ -54,7 +52,6 @@ class SchemaCompiler:
 
         Args:
             schema: Schéma JSON à compiler.
-            separator: Séparateur utilisé dans les noms AutoLISP.
             base_uri: URI de base pour résoudre les références.
 
         Raises:
@@ -63,7 +60,6 @@ class SchemaCompiler:
         validators.validator_for(schema).check_schema(schema)
 
         self.schema = schema
-        self.separator = separator
 
         resource = Resource.from_contents(
             schema,
@@ -112,9 +108,8 @@ class SchemaCompiler:
 
         root_title = schema_title(self.schema)
         return unique(
-            identifier(root_title or "root", self.separator),
+            identifier(root_title or "root"),
             self.used_type_names,
-            self.separator,
         )
 
     def _iter_defs(self) -> Iterator[tuple[str, Schema]]:
@@ -142,11 +137,7 @@ class SchemaCompiler:
         for key, subschema in self._iter_defs():
             self._create_type(
                 subschema,
-                name=unique(
-                    identifier(key, self.separator),
-                    self.used_type_names,
-                    self.separator,
-                ),
+                name=unique(identifier(key), self.used_type_names),
                 display=self._display_name(subschema, key),
             )
 
@@ -167,7 +158,7 @@ class SchemaCompiler:
         if isinstance(ref, str):
             root = self._type_for_ref(
                 ref,
-                name_hint=root_title or ref_tail(ref) or "root",
+                name_hint=identifier(root_title or ref_tail(ref) or "root"),
                 display_hint=root_title,
             )
             self._move_to_front(root)
@@ -241,21 +232,20 @@ class SchemaCompiler:
         Returns:
             Le champ construit.
         """
-        field_name = unique(
-            identifier(key, self.separator),
-            used_field_names,
-            self.separator,
-        )
+        field_name = unique(identifier(key), used_field_names)
         field = Field(
             key=key,
             name=field_name,
             schema=prop,
             description=description(prop),
         )
-        name_hint = td.name + self.separator + field_name
+        name_hint = td.name + TYPE_SEPARATOR + field_name
 
         if isinstance(prop, dict) and isinstance(prop.get("$ref"), str):
-            field.ref = self._type_for_ref(prop["$ref"], name_hint=name_hint)
+            field.ref = self._type_for_ref(
+                prop["$ref"],
+                name_hint=identifier(ref_tail(prop["$ref"])),
+            )
             field.description = description(prop) or field.ref.description
         elif is_object_schema(prop):
             field.ref = self._ensure_type(
@@ -268,7 +258,7 @@ class SchemaCompiler:
         elif is_array_schema(prop):
             field.item_ref = self._item_ref_for(
                 prop.get("items"),
-                name_hint=name_hint + self.separator + "item",
+                name_hint=name_hint,
                 display_hint=f"{td.display}{pascal(key)}Item",
             )
 
@@ -286,7 +276,7 @@ class SchemaCompiler:
             return
         td.item_ref = self._item_ref_for(
             td.schema.get("items"),
-            name_hint=td.name + self.separator + "item",
+            name_hint=td.name + TYPE_SEPARATOR + "item",
             display_hint=f"{td.display}Item",
         )
 
@@ -312,7 +302,10 @@ class SchemaCompiler:
         if not isinstance(items, dict):
             return None
         if isinstance(items.get("$ref"), str):
-            return self._type_for_ref(items["$ref"], name_hint=name_hint)
+            return self._type_for_ref(
+                items["$ref"],
+                name_hint=identifier(ref_tail(items["$ref"])),
+            )
         if is_object_schema(items):
             return self._ensure_type(
                 items,
@@ -424,11 +417,7 @@ class SchemaCompiler:
 
         return self._create_type(
             schema,
-            name=unique(
-                identifier(name_hint, self.separator),
-                self.used_type_names,
-                self.separator,
-            ),
+            name=unique(name_hint, self.used_type_names),
             display=display_hint or self._display_name(schema, name_hint),
             path=path,
             root_display=root_display,

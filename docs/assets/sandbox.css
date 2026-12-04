@@ -176,6 +176,18 @@ a.sandbox-badge:hover {
   margin: 0;
 }
 
+.sandbox-option-group .sandbox-field {
+  margin-top: 0.65rem;
+}
+
+.sandbox-option-group .sandbox-field input {
+  width: 100%;
+}
+
+.sandbox-option-names .sandbox-fields {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .sandbox-option-group .sandbox-switch + .sandbox-switch {
   margin-top: 0.55rem;
 }
