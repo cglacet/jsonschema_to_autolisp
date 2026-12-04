@@ -135,7 +135,8 @@ Pour le rechargement automatique pendant l'édition, `zensical serve` est
 disponible, mais il ne passe pas par le post-traitement des aperçus.
 
 Le site est généré dans `site/`. La configuration se trouve dans
-`zensical.toml`.
+`zensical.toml`. La largeur de la grille principale est ajustée dans
+`docs/assets/docs.css`.
 
 La page d'accueil `docs/index.md` inclut directement `README.md` via
 `pymdownx.snippets` : modifier le README, pas la page d'accueil, pour éviter les

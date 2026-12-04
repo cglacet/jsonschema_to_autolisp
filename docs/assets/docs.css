@@ -1,0 +1,4 @@
+/* Élargit la colonne principale d'environ 20 % (61rem -> 73rem). */
+.md-grid {
+  max-width: 73rem;
+}
