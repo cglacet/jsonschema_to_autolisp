@@ -625,8 +625,21 @@ a.sandbox-badge:hover {
   text-align: right;
 }
 
+.sandbox-interpreter-status-line {
+  align-items: center;
+  display: flex;
+  flex: 1;
+  gap: 0.6rem;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
 .sandbox-interpreter-status[data-kind="ok"] {
   color: #1b7f3a;
+}
+
+.sandbox-interpreter-status[data-kind="stale"] {
+  color: #b26a00;
 }
 
 .sandbox-interpreter-status[data-kind="error"] {
@@ -829,6 +842,10 @@ a.sandbox-badge:hover {
 
   .sandbox-interpreter-actions .sandbox-hint {
     text-align: left;
+  }
+
+  .sandbox-interpreter-status-line {
+    justify-content: space-between;
   }
 
   .sandbox-interpreter .sandbox-data-input {

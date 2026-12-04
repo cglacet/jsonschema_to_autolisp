@@ -178,7 +178,8 @@ utilisables. Le thème est choisi via la roue crantée et mémorisé dans
 Raccourcis : `Alt+↑/↓` déplace une ligne,
 `Ctrl+/` commente et `Ctrl+Shift+K` supprime une ligne. Chaque bloc peut passer
 en plein écran via l'API Fullscreen ; le bouton est masqué si le navigateur ne
-la supporte pas.
+la supporte pas. Après une régénération, l'exécution précédente est marquée
+obsolète et un bouton **Rafraîchir** apparaît jusqu'à la prochaine exécution.
 
 La documentation suit trois niveaux de lecture : **Guide** pour démarrer,
 **Bac à sable** pour expérimenter, **Internals** pour les docstrings et les
