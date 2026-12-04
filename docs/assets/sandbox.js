@@ -110,6 +110,7 @@ const SCRIPT_URL = document.currentScript?.src;
     let schemaEditor = null;
     let dataEditor = null;
     let expressionEditor = null;
+    let outputEditor = null;
     let syncingEditor = false;
     let editorTheme = readStoredTheme();
     themeSelect.value = editorTheme;
@@ -207,6 +208,19 @@ const SCRIPT_URL = document.currentScript?.src;
       syncingEditor = false;
     }
 
+    function outputValue() {
+      return outputEditor ? outputEditor.getValue() : output.value;
+    }
+
+    function setOutput(value) {
+      const text = String(value ?? "");
+      if (outputEditor) {
+        outputEditor.setValue(text);
+      } else {
+        output.value = text;
+      }
+    }
+
     function readStoredTheme() {
       try {
         let value = localStorage.getItem(THEME_STORAGE_KEY);
@@ -263,7 +277,12 @@ const SCRIPT_URL = document.currentScript?.src;
 
     function applyEditorTheme() {
       const theme = resolveEditorTheme();
-      for (const editor of [schemaEditor, dataEditor, expressionEditor]) {
+      for (const editor of [
+        schemaEditor,
+        outputEditor,
+        dataEditor,
+        expressionEditor,
+      ]) {
         editor?.setOption("theme", theme);
       }
     }
@@ -865,6 +884,18 @@ const SCRIPT_URL = document.currentScript?.src;
           }
         });
 
+        outputEditor = window.CodeMirror.fromTextArea(output, {
+          ...common,
+          mode: "text/x-common-lisp",
+          readOnly: true,
+          cursorBlinkRate: -1,
+          extraKeys: {
+            "Ctrl-Enter": () => evaluateExpression(),
+            "Cmd-Enter": () => evaluateExpression(),
+          },
+        });
+        outputEditor.getWrapperElement().classList.add("sandbox-cm-output");
+
         applyEditorTheme();
         const schemeObserver = new MutationObserver(applyEditorTheme);
         schemeObserver.observe(document.body, {
@@ -877,6 +908,7 @@ const SCRIPT_URL = document.currentScript?.src;
 
         requestAnimationFrame(() => {
           schemaEditor?.refresh();
+          outputEditor?.refresh();
           dataEditor?.refresh();
           expressionEditor?.refresh();
         });
@@ -939,7 +971,7 @@ const SCRIPT_URL = document.currentScript?.src;
       copyButton.disabled = true;
       evalButton.disabled = true;
       interpreterCode = "";
-      output.textContent = "";
+      setOutput("");
       consoleOutput.textContent = "";
       consoleOutput.dataset.kind = "ready";
       clearStdout();
@@ -986,7 +1018,7 @@ json.dumps({"output": output, "interpreter": interpreter})
 `);
         const { output: code, interpreter } = JSON.parse(resultJson);
         interpreterCode = interpreter;
-        output.textContent = code;
+        setOutput(code);
         const runtimeStale = !interpreterCode.includes("(defun jsc_key_equal");
         if (runtimeStale) {
           setStatus(
@@ -1020,7 +1052,7 @@ json.dumps({"output": output, "interpreter": interpreter})
           setStatus("Génération terminée.", "ok");
         }
       } catch (error) {
-        output.textContent = "";
+        setOutput("");
         interpreterCode = "";
         copyButton.disabled = true;
         evalButton.disabled = true;
@@ -1036,7 +1068,7 @@ json.dumps({"output": output, "interpreter": interpreter})
     }
 
     async function evaluateExpression() {
-      const code = interpreterCode || output.textContent;
+      const code = interpreterCode || outputValue();
       if (!code) {
         setInterpreterStatus("Générez d'abord du code AutoLISP.", "error");
         return;
@@ -1076,7 +1108,7 @@ json.dumps({"output": output, "interpreter": interpreter})
     }
 
     async function copyOutput() {
-      const code = output.textContent;
+      const code = outputValue();
       if (!code) {
         return;
       }

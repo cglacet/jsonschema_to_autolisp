@@ -446,7 +446,9 @@ a.sandbox-badge:hover {
 }
 
 .sandbox-output {
+  max-height: 26rem;
   overflow: auto;
+  resize: none;
   white-space: pre;
 }
 
@@ -857,5 +859,9 @@ a.sandbox-badge:hover {
   .sandbox textarea,
   .sandbox-output {
     min-height: 16rem;
+  }
+
+  .sandbox-output {
+    max-height: 16rem;
   }
 }

@@ -170,10 +170,12 @@ Le build navigateur redirige la sortie standard (`princ`, `print`, etc.) vers
 `globalThis.__velisp_stdout`, que le worker renvoie au panneau « Sortie
 standard ». `globalThis.__velisp_stderr` capture la sortie d'erreur.
 
-Les éditeurs du bac à sable utilisent CodeMirror 5 chargé depuis jsDelivr. Si le
-CDN est indisponible, les textareas restent utilisables. Le thème est choisi via
-la roue crantée et mémorisé dans `localStorage` (`velisp-editor-theme`), la même
-clé que le bac à sable du fork. Raccourcis : `Alt+↑/↓` déplace une ligne,
+Les éditeurs du bac à sable utilisent CodeMirror 5 chargé depuis jsDelivr. La
+sortie AutoLISP est un éditeur en lecture seule, avec coloration syntaxique et
+une hauteur limitée. Si le CDN est indisponible, les textareas restent
+utilisables. Le thème est choisi via la roue crantée et mémorisé dans
+`localStorage` (`velisp-editor-theme`), la même clé que le bac à sable du fork.
+Raccourcis : `Alt+↑/↓` déplace une ligne,
 `Ctrl+/` commente et `Ctrl+Shift+K` supprime une ligne. Chaque bloc peut passer
 en plein écran via l'API Fullscreen ; le bouton est masqué si le navigateur ne
 la supporte pas.

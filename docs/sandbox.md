@@ -218,13 +218,19 @@ il est traité par Python compilé en WebAssembly via Pyodide.
             </svg>
             <span id="sandbox-generate-label">Générer l'AutoLISP</span>
           </button>
-          <span class="sandbox-hint">lecture seule</span>
+          <span class="sandbox-hint">lecture seule · syntaxe colorée</span>
           <button id="sandbox-copy" class="sandbox-copy" type="button" disabled>
             Copier
           </button>
         </span>
       </div>
-      <pre id="sandbox-output" class="sandbox-output" aria-live="polite"></pre>
+      <textarea
+        id="sandbox-output"
+        class="sandbox-output"
+        spellcheck="false"
+        aria-label="AutoLISP généré"
+        readonly
+      ></textarea>
     </section>
   </div>
 
@@ -374,14 +380,24 @@ il est traité par Python compilé en WebAssembly via Pyodide.
             aria-label="Données AutoLISP"
           >((name . "Alice")
  (age . 30)
- (tags . ("lisp" "json" "autolisp"))
- (location . ((city . "Paris")
-              (country . "France")))
+ (tags .
+  ("lisp" "json" "autolisp")
+ )
+ (location .
+  ((city . "Paris")
+   (country . "France")
+  )
+ )
  (previousAddresses .
-   (((city . "Lyon")
-     (country . "France"))
-    ((city . "Turin")
-     (country . "Italie")))))</textarea>
+  (((city . "Lyon")
+    (country . "France")
+   )
+   ((city . "Turin")
+    (country . "Italie")
+   )
+  )
+ )
+)</textarea>
         </label>
 
         <label class="sandbox-field" for="sandbox-expression">
