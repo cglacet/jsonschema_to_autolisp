@@ -256,6 +256,70 @@ il est traité par Python compilé en WebAssembly via Pyodide.
     </div>
     <div class="sandbox-header-actions">
       <span class="sandbox-badge">VeLisp · Web Worker</span>
+      <a
+        class="sandbox-interpreter-help"
+        href="#fonctions-web-lol"
+        title="Fonctions web LOL"
+        aria-label="Fonctions web LOL"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="10"></circle>
+          <path d="M12 16v-4"></path>
+          <path d="M12 8h.01"></path>
+        </svg>
+      </a>
+      <a
+        class="sandbox-interpreter-repo"
+        href="https://github.com/cglacet/velisp"
+        target="_blank"
+        rel="noopener noreferrer"
+        title="Fork VeLisp — source du bundle"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <line x1="6" y1="3" x2="6" y2="15"></line>
+          <circle cx="18" cy="6" r="3"></circle>
+          <circle cx="6" cy="18" r="3"></circle>
+          <path d="M18 9a9 9 0 0 1-9 9"></path>
+        </svg>
+        <span>VeLisp</span>
+      </a>
+      <button
+        id="sandbox-editor-settings"
+        class="sandbox-interpreter-settings"
+        type="button"
+        aria-label="Thème des éditeurs"
+        aria-expanded="false"
+        title="Thème des éditeurs"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.38a2 2 0 0 0-.73-2.73l-.15-.09a2 2 0 0 1-1-1.74v-.51a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path>
+          <circle cx="12" cy="12" r="3"></circle>
+        </svg>
+      </button>
       <button
         class="sandbox-fullscreen"
         type="button"
@@ -281,77 +345,6 @@ il est traité par Python compilé en WebAssembly via Pyodide.
     </div>
   </div>
 
-  <section class="sandbox-panel sandbox-interpreter">
-    <div class="sandbox-panel-head">
-      <span>Interpréteur VeLisp</span>
-      <span class="sandbox-panel-actions">
-        <span class="sandbox-hint">local · Web Worker</span>
-        <a
-          class="sandbox-interpreter-help"
-          href="#fonctions-web-lol"
-          title="Fonctions web LOL"
-          aria-label="Fonctions web LOL"
-        >
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <circle cx="12" cy="12" r="10"></circle>
-            <path d="M12 16v-4"></path>
-            <path d="M12 8h.01"></path>
-          </svg>
-        </a>
-        <a
-          class="sandbox-interpreter-repo"
-          href="https://github.com/cglacet/velisp"
-          target="_blank"
-          rel="noopener noreferrer"
-          title="Fork VeLisp — source du bundle"
-        >
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <line x1="6" y1="3" x2="6" y2="15"></line>
-            <circle cx="18" cy="6" r="3"></circle>
-            <circle cx="6" cy="18" r="3"></circle>
-            <path d="M18 9a9 9 0 0 1-9 9"></path>
-          </svg>
-          <span>VeLisp</span>
-        </a>
-        <button
-          id="sandbox-editor-settings"
-          class="sandbox-interpreter-settings"
-          type="button"
-          aria-label="Thème des éditeurs"
-          aria-expanded="false"
-          title="Thème des éditeurs"
-        >
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.38a2 2 0 0 0-.73-2.73l-.15-.09a2 2 0 0 1-1-1.74v-.51a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path>
-            <circle cx="12" cy="12" r="3"></circle>
-          </svg>
-        </button>
-      </span>
-    </div>
     <div class="sandbox-interpreter-body">
       <div id="sandbox-editor-theme-panel" class="sandbox-theme-panel" hidden>
         <label for="sandbox-editor-theme">Thème des éditeurs</label>
@@ -497,7 +490,6 @@ il est traité par Python compilé en WebAssembly via Pyodide.
 
       <p id="sandbox-lol-notice" class="sandbox-lol-notice" hidden></p>
     </div>
-  </section>
 </div>
 
 <a id="fonctions-web-lol"></a>

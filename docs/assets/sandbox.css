@@ -135,11 +135,11 @@ a.sandbox-badge:hover {
 }
 
 .sandbox .CodeMirror.sandbox-cm-data {
-  height: 8rem;
+  height: 12rem;
 }
 
 .sandbox .CodeMirror.sandbox-cm-expression {
-  height: 14rem;
+  height: 21rem;
 }
 
 .sandbox-options {
@@ -468,18 +468,10 @@ a.sandbox-badge:hover {
   word-break: break-word;
 }
 
-.sandbox-interpreter {
-  margin-top: 1rem;
-}
-
-.sandbox-interpreter-box .sandbox-interpreter {
-  margin-top: 0;
-}
-
 .sandbox-interpreter-body {
   display: grid;
   gap: 1rem;
-  padding: 1rem;
+  padding: 0;
 }
 
 .sandbox-interpreter-intro {
@@ -595,18 +587,18 @@ a.sandbox-badge:hover {
   font-weight: 500;
 }
 
-.sandbox-interpreter textarea {
+.sandbox-interpreter-box textarea {
   background: var(--md-default-bg-color);
   border: 1px solid var(--sandbox-border);
   border-radius: 0.3rem;
   line-height: 1.55;
-  min-height: 8rem;
+  min-height: 12rem;
   padding: 0.7rem;
   width: 100%;
 }
 
-.sandbox-interpreter .sandbox-expression-input {
-  min-height: 14rem;
+.sandbox-interpreter-box .sandbox-expression-input {
+  min-height: 21rem;
 }
 
 .sandbox-interpreter-actions {
@@ -820,17 +812,6 @@ a.sandbox-badge:hover {
     justify-content: stretch;
   }
 
-  .sandbox-interpreter .sandbox-panel-head {
-    align-items: stretch;
-    flex-direction: column;
-    gap: 0.4rem;
-  }
-
-  .sandbox-interpreter .sandbox-panel-actions {
-    justify-content: space-between;
-    width: 100%;
-  }
-
   .sandbox-interpreter-fields {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -848,12 +829,12 @@ a.sandbox-badge:hover {
     justify-content: space-between;
   }
 
-  .sandbox-interpreter .sandbox-data-input {
-    min-height: 8rem;
+  .sandbox-interpreter-box .sandbox-data-input {
+    min-height: 12rem;
   }
 
-  .sandbox-interpreter .sandbox-expression-input {
-    min-height: 16rem;
+  .sandbox-interpreter-box .sandbox-expression-input {
+    min-height: 24rem;
   }
 
   .sandbox .CodeMirror {
@@ -861,11 +842,11 @@ a.sandbox-badge:hover {
   }
 
   .sandbox .CodeMirror.sandbox-cm-data {
-    height: 8rem;
+    height: 12rem;
   }
 
   .sandbox .CodeMirror.sandbox-cm-expression {
-    height: 16rem;
+    height: 24rem;
   }
 
   .sandbox-button {
