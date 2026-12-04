@@ -116,10 +116,10 @@ uv run jsc2lsp person.schema.json --separator=- -o person.lsp
 
 | Option | Effet |
 |---|---|
-| `--separator :` | `person:name` (défaut) |
-| `--separator ->` | `person->name` |
-| `--separator _` | `person_name` |
-| `--separator -` | `person-name` |
+| `--separator=:` | `person:name` (défaut) |
+| `--separator=->` | `person->name` |
+| `--separator=_` | `person_name` |
+| `--separator=-` | `person-name` |
 | `--prefix schme_` | `schme_person:name` |
 | `--no-runtime` | ne pas inclure les helpers `jsc_*` |
 | `--include-schema` | inclure le schéma JSON en commentaire |
@@ -161,7 +161,7 @@ ne peuvent donc pas être distinguées avec des symboles. Si une clé apparaît
 plusieurs fois, la première occurrence gagne.
 
 Les accesseurs retournent `'missing` lorsque la clé est absente ou que la valeur
-ne peut pas être parcourue. `'null` et `'missing` se propagent dans les accès
+ne peut pas être parcourue. `'null` et `'missing` sont conservés dans les accès
 imbriqués.
 
 ## Tests

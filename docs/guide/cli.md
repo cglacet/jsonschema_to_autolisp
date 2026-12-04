@@ -24,10 +24,10 @@ uv run jsc2lsp person.schema.json > person.lsp
 
 | Option | Effet |
 |---|---|
-| `--separator :` | `person:name` (défaut) |
-| `--separator ->` | `person->name` |
-| `--separator _` | `person_name` |
-| `--separator -` | `person-name` |
+| `--separator=:` | `person:name` (défaut) |
+| `--separator=->` | `person->name` |
+| `--separator=_` | `person_name` |
+| `--separator=-` | `person-name` |
 | `--prefix schme_` | `schme_person:name` |
 | `--no-runtime` | ne pas inclure `jsc_get`, `jsc_at`, etc. |
 | `--include-schema` | inclure le schéma JSON en commentaire |
