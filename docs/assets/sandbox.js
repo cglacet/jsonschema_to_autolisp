@@ -803,7 +803,9 @@ const SCRIPT_URL = document.currentScript?.src;
           if (!MANIFEST_URL) {
             throw new Error("Manifeste de la roue Python introuvable.");
           }
-          const response = await fetch(MANIFEST_URL);
+          // Le manifeste change à chaque build de la roue : ne pas le mettre en
+          // cache, sinon un ancien runtime peut rester chargé dans Pyodide.
+          const response = await fetch(MANIFEST_URL, { cache: "no-store" });
           if (!response.ok) {
             throw new Error(`Manifeste indisponible (${response.status}).`);
           }
@@ -893,6 +895,13 @@ json.dumps({"output": output, "interpreter": interpreter})
         const { output: code, interpreter } = JSON.parse(resultJson);
         interpreterCode = interpreter;
         output.textContent = code;
+        const runtimeStale = !interpreterCode.includes("(defun jsc_key_equal");
+        if (runtimeStale) {
+          setStatus(
+            "Runtime obsolète détecté. Rechargez la page (Ctrl+F5) pour mettre à jour Pyodide.",
+            "error",
+          );
+        }
         copyButton.disabled = !code;
         inlineGenerateButton.dataset.state = code ? "generated" : "idle";
         inlineGenerateLabel.textContent = code
@@ -915,7 +924,9 @@ json.dumps({"output": output, "interpreter": interpreter})
           consoleOutput.textContent = "Code chargé. Exécutez une expression.";
           setInterpreterStatus("Prêt à exécuter.", "ready");
         }
-        setStatus("Génération terminée.", "ok");
+        if (!runtimeStale) {
+          setStatus("Génération terminée.", "ok");
+        }
       } catch (error) {
         output.textContent = "";
         interpreterCode = "";
