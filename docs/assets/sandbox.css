@@ -252,7 +252,47 @@ a.sandbox-badge:hover {
 .sandbox-panel-actions {
   align-items: center;
   display: flex;
+  flex-wrap: wrap;
   gap: 0.6rem;
+  justify-content: flex-end;
+}
+
+.sandbox-generate {
+  align-items: center;
+  background: var(--md-primary-fg-color);
+  border: 1px solid var(--md-primary-fg-color);
+  border-radius: 0.3rem;
+  color: #fff;
+  cursor: pointer;
+  display: inline-flex;
+  font: inherit;
+  font-size: 0.62rem;
+  font-weight: 700;
+  gap: 0.3rem;
+  padding: 0.3rem 0.65rem;
+  text-transform: none;
+  transition: filter 120ms ease, transform 120ms ease;
+}
+
+.sandbox-generate svg {
+  display: none;
+  height: 0.8rem;
+  width: 0.8rem;
+}
+
+.sandbox-generate[data-state="generated"] svg {
+  display: block;
+}
+
+.sandbox-generate:hover:not(:disabled) {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+.sandbox-generate:disabled {
+  cursor: wait;
+  opacity: 0.6;
+  transform: none;
 }
 
 .sandbox-hint {

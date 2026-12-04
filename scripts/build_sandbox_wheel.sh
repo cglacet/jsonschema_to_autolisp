@@ -19,4 +19,7 @@ if [[ -z "$wheel" ]]; then
 fi
 
 cp "$wheel" docs/assets/
-printf '{"wheel": "%s"}\n' "$(basename "$wheel")" > docs/assets/sandbox-wheel.json
+wheel_name=$(basename "$wheel")
+wheel_digest=$(sha256sum "$wheel" | cut -d' ' -f1)
+printf '{"wheel": "%s?v=%s"}\n' "$wheel_name" "$wheel_digest" \
+  > docs/assets/sandbox-wheel.json

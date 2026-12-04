@@ -28,6 +28,12 @@ const SCRIPT_URL = document.currentScript?.src;
     const includeSchemaInput = document.getElementById("sandbox-include-schema");
     const generatedAtInput = document.getElementById("sandbox-generated-at");
     const runButton = document.getElementById("sandbox-run");
+    const inlineGenerateButton = document.getElementById(
+      "sandbox-generate-inline",
+    );
+    const inlineGenerateLabel = document.getElementById(
+      "sandbox-generate-label",
+    );
     const copyButton = document.getElementById("sandbox-copy");
     const copyCommandButton = document.getElementById("sandbox-copy-command");
     const status = document.getElementById("sandbox-status");
@@ -59,6 +65,8 @@ const SCRIPT_URL = document.currentScript?.src;
       !includeSchemaInput ||
       !generatedAtInput ||
       !runButton ||
+      !inlineGenerateButton ||
+      !inlineGenerateLabel ||
       !copyButton ||
       !copyCommandButton ||
       !commandOutput ||
@@ -740,6 +748,9 @@ const SCRIPT_URL = document.currentScript?.src;
 
     async function generate() {
       runButton.disabled = true;
+      inlineGenerateButton.disabled = true;
+      inlineGenerateButton.dataset.state = "loading";
+      inlineGenerateLabel.textContent = "Génération…";
       copyButton.disabled = true;
       evalButton.disabled = true;
       output.textContent = "";
@@ -783,8 +794,16 @@ generate(
 `);
         output.textContent = code;
         copyButton.disabled = !code;
+        inlineGenerateButton.dataset.state = code ? "generated" : "idle";
+        inlineGenerateLabel.textContent = code
+          ? "Régénérer"
+          : "Générer l'AutoLISP";
         const accessor = firstAccessor(code);
-        if (!expressionEdited && accessor) {
+        const currentExpression = editorValue(
+          expressionInput,
+          expressionEditor,
+        ).trim();
+        if (!expressionEdited && !currentExpression && accessor) {
           setEditorValue(
             expressionInput,
             expressionEditor,
@@ -801,11 +820,14 @@ generate(
         output.textContent = "";
         copyButton.disabled = true;
         evalButton.disabled = true;
+        inlineGenerateButton.dataset.state = "idle";
+        inlineGenerateLabel.textContent = "Générer l'AutoLISP";
         consoleOutput.textContent = "";
         setInterpreterStatus("Génération échouée.", "error");
         setStatus(error instanceof Error ? error.message : String(error), "error");
       } finally {
         runButton.disabled = false;
+        inlineGenerateButton.disabled = false;
       }
     }
 
@@ -942,6 +964,7 @@ generate(
     });
 
     runButton.addEventListener("click", generate);
+    inlineGenerateButton.addEventListener("click", generate);
     copyButton.addEventListener("click", copyOutput);
     copyCommandButton.addEventListener("click", copyCommand);
     evalButton.addEventListener("click", evaluateExpression);

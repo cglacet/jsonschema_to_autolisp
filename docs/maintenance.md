@@ -135,7 +135,8 @@ divergences.
 
 La page [Bac à sable](sandbox.md) charge Pyodide et la roue générée par
 `scripts/build_sandbox_wheel.sh`. Le workflow de documentation construit cette
-roue automatiquement.
+roue automatiquement. Le manifeste inclut un hash SHA-256 dans l'URL pour
+éviter qu'un navigateur réutilise une ancienne version en cache.
 
 Le bundle VeLisp utilisé par l'interpréteur est versionné dans
 `docs/assets/velisp.min.js`. Il provient du fork
