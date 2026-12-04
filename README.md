@@ -309,26 +309,34 @@ seraient propres à un parent, alors que le type `Address` ne l'est pas.
 Un tableau d'objets suit la même logique. L'élément reçoit un type synthétique
 nommé d'après la propriété, par exemple `person:previous_addresses`.
 
-Sans `jsc_nth`, on utilise `nth` directement :
+Sans `jsc_nth`, on utilise `nth` directement. Si l'index existe, il renvoie
+l'élément ; sinon, il renvoie `nil` :
+
+```lisp
+(setq addresses (person->previous_addresses person))
+
+(nth 0 addresses)  ; première adresse
+(nth 99 addresses) ; nil : l'index 99 n'existe pas
+```
+
+Le problème est que `nil` représente aussi une liste vide. Le résultat ne dit
+donc pas si l'index manque ou si l'élément est vide. Avec `jsc_nth`, l'absence
+d'index devient la sentinelle `'missing`, comme pour le reste des accesseurs :
+
+```lisp
+(jsc_nth addresses 0)  ; première adresse
+(jsc_nth addresses 99) ; 'missing
+```
+
+L'accesseur peut alors propager la sentinelle sans ambiguïté :
 
 ```lisp
 (person:previous_addresses->city
-  (nth 1 (person->previous_addresses person)))
+  (jsc_nth addresses 99)) ; 'missing
 ```
 
-Tant que la valeur est une liste et que l'index existe, cela fonctionne. Avec
-`jsc_nth`, le même accès reste sûr :
-
-```lisp
-(person:previous_addresses->city
-  (jsc_nth (person->previous_addresses person) 1))
-```
-
-Quand la clé `previousAddresses` manque, `nth` reçoit `'missing` et s'arrête sur
-une erreur. `jsc_nth` renvoie `'missing` et l'accesseur propage la sentinelle.
-Pour obtenir le même comportement sans `jsc_nth`, il faudrait vérifier à la main
-que la valeur est une liste, que l'index est entier et qu'il est dans les
-bornes.
+`jsc_nth` vérifie aussi que la valeur est une liste, que l'index est entier et
+qu'il est dans les bornes.
 
 Le type de l'élément n'est pas une personne, donc il n'existe pas d'alias
 `person->previous_addresses->city` qui prendrait directement la personne.
