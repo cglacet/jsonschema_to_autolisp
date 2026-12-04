@@ -13,119 +13,18 @@ import pytest
 
 from jsonschema_to_autolisp import generate
 
-FIXTURE = Path(__file__).parent / "fixtures" / "person.schema.json"
-
-ASSERTIONS = r"""
-(setq p '(("name" . "Alice")
-          ("age" . 42)
-          ("active" . true)
-          ("deletedAt" . null)
-          ("code" . "ABC")
-          ("address" . (("city" . "Paris") ("zip" . "75000")))
-          ("office" . (("city" . "Lyon") ("zip" . "69000")))
-          ("tags" . ("a" "b"))
-          ("previousAddresses" .
-            ((("city" . "Nice"))
-             (("city" . "Lille"))))))
-
-(if (not (equal (person->name p) "Alice")) (exit 1))
-(if (not (= (person->age p) 42)) (exit 1))
-(if (not (eq (person->active p) 'true)) (exit 1))
-(if (not (eq (person->deleted_at p) 'null)) (exit 1))
-(if (not (equal (person->code p) "ABC")) (exit 1))
-(if (not (equal (person->address->city p) "Paris")) (exit 1))
-(if (not (equal (person:address->city (person->address p)) "Paris")) (exit 1))
-(if (not (equal (address->city (person->office p)) "Lyon")) (exit 1))
-(if (not (equal (jsc_nth (person->tags p) 1) "b")) (exit 1))
-(if (not (equal (address->city (jsc_nth (person->previous_addresses p) 0)) "Nice"))
-  (exit 1))
-
-; Missing keys, missing objects, and wrong container types all yield 'missing.
-(if (not (eq (person->name '(("age" . 42))) 'missing)) (exit 1))
-(if (not (eq (person->name nil) 'missing)) (exit 1))
-(if (not (eq (person->name '("a" "b")) 'missing)) (exit 1))
-(if (not (eq (person->name '((("name" . "Alice")))) 'missing)) (exit 1))
-(if (not (eq (person->address->city 'missing) 'missing)) (exit 1))
-(if (not (eq (jsc_nth (person->tags p) 9) 'missing)) (exit 1))
-(if (not (eq (jsc_nth (person->tags p) -1) 'missing)) (exit 1))
-(if (not (eq (jsc_nth (person->tags p) 1.0) 'missing)) (exit 1))
-(if (not (eq (jsc_nth "not-an-array" 0) 'missing)) (exit 1))
-(if (not (eq (jsc_nth 'missing 0) 'missing)) (exit 1))
-(if (not (eq (jsc_nth 'null 0) 'null)) (exit 1))
-
-; Null propagates through nested access.
-(if (not (eq (person->address->city 'null) 'null)) (exit 1))
-
-; Runtime type helpers.
-(if (not (jsc_string_p "x")) (exit 1))
-(if (jsc_string_p 1) (exit 1))
-(if (not (jsc_number_p 1.0)) (exit 1))
-(if (not (jsc_integer_p 1)) (exit 1))
-(if (not (jsc_boolean_p 'false)) (exit 1))
-(if (not (jsc_null_p 'null)) (exit 1))
-(if (not (jsc_missing_p 'missing)) (exit 1))
-
-; Explicit false stays false.
-(setq inactive '(("active" . false)))
-(if (not (eq (person->active inactive) 'false)) (exit 1))
-
-; An explicitly empty array stays nil, not 'missing.
-(setq empty-tags '(("tags")))
-(if (not (null (person->tags empty-tags))) (exit 1))
-
-(exit 0)
-"""
-
-
-SYMBOL_ASSERTIONS = r"""
-(setq p '((name . "Alice")
-          (age . 42)
-          (active . true)
-          (deletedAt . null)
-          (code . "ABC")
-          (address . ((city . "Paris") (zip . "75000")))
-          (office . ((city . "Lyon") (zip . "69000")))
-          (tags . ("a" "b"))
-          (previousAddresses .
-            (((city . "Nice"))
-             ((city . "Lille"))))))
-
-(if (not (equal (person->name p) "Alice")) (exit 1))
-(if (not (= (person->age p) 42)) (exit 1))
-(if (not (eq (person->active p) 'true)) (exit 1))
-(if (not (eq (person->deleted_at p) 'null)) (exit 1))
-(if (not (equal (person->code p) "ABC")) (exit 1))
-(if (not (equal (person->address->city p) "Paris")) (exit 1))
-(if (not (equal (address->city (person->office p)) "Lyon")) (exit 1))
-(if (not (equal (jsc_nth (person->tags p) 1) "b")) (exit 1))
-(if (not (equal (address->city (jsc_nth (person->previous_addresses p) 0)) "Nice"))
-  (exit 1))
-
-; Les clés mixtes fonctionnent.
-(setq mixed '(("name" . "Alice") (age . 42)))
-(if (not (equal (person->name mixed) "Alice")) (exit 1))
-(if (not (= (person->age mixed) 42)) (exit 1))
-
-; Les symboles sont insensibles à la casse.
-(setq uppercase '((NAME . "Alice")))
-(if (not (equal (person->name uppercase) "Alice")) (exit 1))
-
-; En cas de doublon, la première occurrence gagne.
-(setq duplicates '((name . "First") ("name" . "Second")))
-(if (not (equal (person->name duplicates) "First")) (exit 1))
-(setq duplicates2 '(("name" . "First") (name . "Second")))
-(if (not (equal (person->name duplicates2) "First")) (exit 1))
-
-; Les chaînes restent sensibles à la casse, les symboles non.
-(if (jsc_key_equal "name" "Name") (exit 1))
-(if (not (jsc_key_equal "name" 'NAME)) (exit 1))
-
-(exit 0)
-"""
+FIXTURES = Path(__file__).parent / "fixtures"
+SCHEMA_FIXTURE = FIXTURES / "person.schema.json"
 
 
 def load_fixture() -> dict[str, Any]:
-    return json.loads(FIXTURE.read_text(encoding="utf-8"))
+    """Charge le schéma Person utilisé par les tests d'exécution."""
+    return json.loads(SCHEMA_FIXTURE.read_text(encoding="utf-8"))
+
+
+def load_lisp(name: str) -> str:
+    """Lit un script AutoLISP placé dans les fixtures."""
+    return (FIXTURES / name).read_text(encoding="utf-8")
 
 
 def find_velisp() -> str | None:
@@ -196,15 +95,21 @@ def assert_lisp_ok(
 
 def test_generated_accessors_run_in_velisp(velisp: str, tmp_path: Path) -> None:
     generated = generate(load_fixture(), source_name="person.schema.json")
-    assert_lisp_ok(velisp, generated + "\n" + ASSERTIONS, tmp_path)
+    assert_lisp_ok(
+        velisp, generated + "\n" + load_lisp("person_assertions.lsp"), tmp_path
+    )
 
 
 def test_symbol_keys_run_in_velisp(velisp: str, tmp_path: Path) -> None:
     generated = generate(load_fixture(), source_name="person.schema.json")
-    assert_lisp_ok(velisp, generated + "\n" + SYMBOL_ASSERTIONS, tmp_path)
+    assert_lisp_ok(
+        velisp,
+        generated + "\n" + load_lisp("person_symbol_assertions.lsp"),
+        tmp_path,
+    )
 
 
-def test_prefixed_runtime_executes(velisp: str, tmp_path: Path) -> None:
+def test_accessor_prefix_executes(velisp: str, tmp_path: Path) -> None:
     schema = {
         "title": "Person",
         "type": "object",
@@ -212,9 +117,8 @@ def test_prefixed_runtime_executes(velisp: str, tmp_path: Path) -> None:
     }
     script = (
         generate(schema, prefix="schme_")
-        + '\n(setq p \'(("name" . "Alice")))\n'
-        + '(if (not (equal (schme_person->name p) "Alice")) (exit 1))\n'
-        + "(exit 0)\n"
+        + "\n"
+        + load_lisp("prefixed_accessor_assertions.lsp")
     )
     assert_lisp_ok(velisp, script, tmp_path)
 
@@ -227,8 +131,7 @@ def test_runtime_prefix_executes(velisp: str, tmp_path: Path) -> None:
     }
     script = (
         generate(schema, runtime_prefix="rt_")
-        + '\n(setq p \'(("name" . "Alice")))\n'
-        + '(if (not (equal (person->name p) "Alice")) (exit 1))\n'
-        + "(exit 0)\n"
+        + "\n"
+        + load_lisp("prefixed_runtime_assertions.lsp")
     )
     assert_lisp_ok(velisp, script, tmp_path)
