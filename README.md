@@ -65,48 +65,47 @@ Pour un schéma `Person` avec une propriété `name`, le générateur produit :
 )
 ```
 
-## Accesseur généré ou `assoc` directe ?
+## Pourquoi un accesseur plutôt que `assoc` ?
 
-`(assoc 'name data)` retourne la paire `(name . "Alice")`, pas la valeur. La
-lecture directe complète est donc :
+`(assoc 'name data)` renvoie la paire `(name . "Alice")`, pas la valeur. Pour
+lire la valeur, il faut donc écrire :
 
 ```lisp
 (cdr (assoc 'name data))
 ```
 
-L’accesseur généré fait la même lecture :
+L’accesseur généré fait cette lecture et porte un nom plus lisible :
 
 ```lisp
 (person:name data)
 ```
 
-La différence porte sur les cas limites et sur la forme des clés :
+Il gère aussi les cas qui demandent plus de code à la main :
 
-| Cas | `(cdr (assoc ...))` | `(person:name data)` |
+| Situation | `(cdr (assoc ...))` | `(person:name data)` |
 |---|---|---|
-| clé symbole | `(assoc 'name data)` | fonctionne |
-| clé chaîne | `(assoc "name" data)` | fonctionne aussi |
 | clé absente | `nil` | `'missing` |
 | valeur `null` | `'null` | `'null` |
-| accès imbriqué | chaîne manuelle de `cdr` et `assoc` | accesseurs dédiés qui propagent `'missing` et `'null` |
-| tableau | `nth` à la main | `jsc_at`, avec contrôle d’index |
+| objet imbriqué | plusieurs `assoc` et `cdr` | un seul appel |
+| tableau | `nth` à la main | `jsc_at` |
 
-Par exemple, l’accès imbriqué s’écrit :
+`'missing` veut dire « clé absente ». `nil` peut aussi représenter une liste
+vide, donc il ne permet pas de faire la différence.
 
-```lisp
-(cdr (assoc 'city (cdr (assoc 'address data))))
-```
-
-avec les accesseurs générés :
+Pour un objet imbriqué, l’accesseur prend directement l’objet de départ :
 
 ```lisp
 (person:address:city data)
 ```
 
-`nil` ne permet pas de distinguer une clé absente d’un tableau vide ; `'missing`
-le permet. Les accesseurs ne valident pas les données : la validation reste du
-côté de la conversion JSON → AutoLISP. Pour du code rapide dont la forme des
-données est maîtrisée, `(cdr (assoc ...))` reste parfaitement adapté.
+au lieu de :
+
+```lisp
+(cdr (assoc 'city (cdr (assoc 'address data))))
+```
+
+Les accesseurs ne vérifient pas les données. Pour du code rapide dont la forme
+est connue, `(cdr (assoc ...))` suffit.
 
 ## CLI
 
@@ -148,7 +147,7 @@ l'empreinte SHA-256 du schéma, mais aucun timestamp. Les dates sont optionnelle
 
 | JSON | AutoLISP |
 |---|---|
-| objet | alist pointée : `((name . "Alice"))` |
+| objet | liste de paires : `((name . "Alice"))` |
 | tableau | liste : `("a" "b")` |
 | chaîne | chaîne |
 | nombre | entier ou réel |
