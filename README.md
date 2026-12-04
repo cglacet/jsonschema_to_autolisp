@@ -70,16 +70,28 @@ du runtime est configurable avec `--runtime-prefix` (`jsc_` par défaut).
 Par défaut, la sortie est reproductible : elle contient la version du paquet et
 l'empreinte SHA-256 du schéma, mais aucun timestamp. Les dates sont optionnelles.
 
-## Développement local
+## Contrat de données
 
-Pour contribuer ou modifier le générateur.
+| JSON | AutoLISP |
+|---|---|
+| objet | liste de paires : `((name . "Alice"))` |
+| tableau | liste : `("a" "b")` |
+| chaîne | chaîne |
+| nombre | entier ou réel |
+| `true` / `false` | `'true` / `'false` |
+| `null` | `'null` |
 
-Prérequis : Python 3.13+ et [uv](https://docs.astral.sh/uv/).
+Les clés peuvent être des symboles (`(name . "Alice")`, recommandé) ou des
+chaînes (`("name" . "Alice")`). Les clés symboles sont comparées sans tenir
+compte de la casse : deux propriétés dont les noms ne diffèrent que par la casse
+ne peuvent donc pas être distinguées avec des symboles. Si une clé apparaît
+plusieurs fois, la première occurrence gagne.
 
-```bash
-uv sync --group dev
-uv run jsc2lsp person.schema.json -o person.lsp
-```
+Les accesseurs retournent `'missing` lorsqu'une clé ou un index manque, ou que
+la valeur ne peut pas être parcourue. `'null` et `'missing` sont conservés dans
+les accès imbriqués.
+
+## Exemple de sortie
 
 Pour un schéma `Person` avec une propriété `name`, le générateur produit :
 
@@ -151,72 +163,6 @@ au lieu de :
 
 Les accesseurs ne valident pas les données par rapport au schéma. Pour du code
 rapide dont la forme est connue, `(cdr (assoc ...))` suffit.
-
-## Contrat de données
-
-| JSON | AutoLISP |
-|---|---|
-| objet | liste de paires : `((name . "Alice"))` |
-| tableau | liste : `("a" "b")` |
-| chaîne | chaîne |
-| nombre | entier ou réel |
-| `true` / `false` | `'true` / `'false` |
-| `null` | `'null` |
-
-Les clés peuvent être des symboles (`(name . "Alice")`, recommandé) ou des
-chaînes (`("name" . "Alice")`). Les clés symboles sont comparées sans tenir
-compte de la casse : deux propriétés dont les noms ne diffèrent que par la casse
-ne peuvent donc pas être distinguées avec des symboles. Si une clé apparaît
-plusieurs fois, la première occurrence gagne.
-
-Les accesseurs retournent `'missing` lorsqu'une clé ou un index manque, ou que
-la valeur ne peut pas être parcourue. `'null` et `'missing` sont conservés dans
-les accès imbriqués.
-
-## Tests
-
-```bash
-./test.sh
-```
-
-Le script lance `pytest` avec couverture via `uv` et exécute aussi le code généré
-avec VeLisp lorsqu'un binaire local est disponible. La CI ajoute Ruff, ty et la
-construction Zensical.
-
-## Documentation
-
-Un [bac à sable interactif](https://cglacet.github.io/jsonschema_to_autolisp/sandbox/)
-permet de tester le générateur dans le navigateur avec Pyodide. Le code généré
-peut aussi être exécuté dans un interpréteur VeLisp embarqué, dans un Web
-Worker. Le site est construit avec [Zensical](https://zensical.org/docs/).
-
-```bash
-./scripts/build_sandbox_wheel.sh
-./scripts/build_velisp_browser.sh   # optionnel, bundle versionné
-uv run --group dev zensical build --clean
-uv run python scripts/add_preview_attrs.py
-python -m http.server 8000 --directory site
-```
-
-Pour le rechargement automatique pendant l'édition, utiliser
-`uv run --group dev zensical serve` ; le post-traitement des aperçus n'est
-alors pas appliqué.
-
-Le [guide de démarrage](https://cglacet.github.io/jsonschema_to_autolisp/guide/first-steps/)
-et la [documentation interne](https://cglacet.github.io/jsonschema_to_autolisp/internals/architecture/)
-sont aussi disponibles. Le [guide de maintenance](https://cglacet.github.io/jsonschema_to_autolisp/maintenance/)
-contient les limites connues et les instructions de publication.
-
-## Structure
-
-```text
-jsonschema_to_autolisp/  # générateur et CLI
-tests/                   # tests pytest
-docs/                    # documentation Zensical + bac à sable
-scripts/                 # outillage de documentation
-AGENTS.md                # cahier des charges pour agents IA
-test.sh                  # lance les tests
-```
 
 <a id="noms-imbriques"></a>
 
@@ -359,6 +305,62 @@ Elle évite de multiplier les alias pour un même type partagé et rend les
 signatures explicites : `person:address->city` attend une adresse,
 `person->address->city` attend une personne. Le nom indique donc à la fois le
 type attendu et le chemin parcouru.
+
+## Développement local
+
+Pour contribuer ou modifier le générateur.
+
+Prérequis : Python 3.13+ et [uv](https://docs.astral.sh/uv/).
+
+```bash
+uv sync --group dev
+uv run jsc2lsp person.schema.json -o person.lsp
+```
+
+## Tests
+
+```bash
+./test.sh
+```
+
+Le script lance `pytest` avec couverture via `uv` et exécute aussi le code généré
+avec VeLisp lorsqu'un binaire local est disponible. La CI ajoute Ruff, ty et la
+construction Zensical.
+
+## Documentation
+
+Un [bac à sable interactif](https://cglacet.github.io/jsonschema_to_autolisp/sandbox/)
+permet de tester le générateur dans le navigateur avec Pyodide. Le code généré
+peut aussi être exécuté dans un interpréteur VeLisp embarqué, dans un Web
+Worker. Le site est construit avec [Zensical](https://zensical.org/docs/).
+
+```bash
+./scripts/build_sandbox_wheel.sh
+./scripts/build_velisp_browser.sh   # optionnel, bundle versionné
+uv run --group dev zensical build --clean
+uv run python scripts/add_preview_attrs.py
+python -m http.server 8000 --directory site
+```
+
+Pour le rechargement automatique pendant l'édition, utiliser
+`uv run --group dev zensical serve` ; le post-traitement des aperçus n'est
+alors pas appliqué.
+
+Le [guide de démarrage](https://cglacet.github.io/jsonschema_to_autolisp/guide/first-steps/)
+et la [documentation interne](https://cglacet.github.io/jsonschema_to_autolisp/internals/architecture/)
+sont aussi disponibles. Le [guide de maintenance](https://cglacet.github.io/jsonschema_to_autolisp/maintenance/)
+contient les limites connues et les instructions de publication.
+
+## Structure
+
+```text
+jsonschema_to_autolisp/  # générateur et CLI
+tests/                   # tests pytest
+docs/                    # documentation Zensical + bac à sable
+scripts/                 # outillage de documentation
+AGENTS.md                # cahier des charges pour agents IA
+test.sh                  # lance les tests
+```
 
 ## Licence
 
