@@ -65,6 +65,49 @@ Pour un schéma `Person` avec une propriété `name`, le générateur produit :
 )
 ```
 
+## Accesseur généré ou `assoc` directe ?
+
+`(assoc 'name data)` retourne la paire `(name . "Alice")`, pas la valeur. La
+lecture directe complète est donc :
+
+```lisp
+(cdr (assoc 'name data))
+```
+
+L’accesseur généré fait la même lecture :
+
+```lisp
+(person:name data)
+```
+
+La différence porte sur les cas limites et sur la forme des clés :
+
+| Cas | `(cdr (assoc ...))` | `(person:name data)` |
+|---|---|---|
+| clé symbole | `(assoc 'name data)` | fonctionne |
+| clé chaîne | `(assoc "name" data)` | fonctionne aussi |
+| clé absente | `nil` | `'missing` |
+| valeur `null` | `'null` | `'null` |
+| accès imbriqué | chaîne manuelle de `cdr` et `assoc` | accesseurs dédiés qui propagent `'missing` et `'null` |
+| tableau | `nth` à la main | `jsc_at`, avec contrôle d’index |
+
+Par exemple, l’accès imbriqué s’écrit :
+
+```lisp
+(cdr (assoc 'city (cdr (assoc 'address data))))
+```
+
+avec les accesseurs générés :
+
+```lisp
+(person:address:city (person:address data))
+```
+
+`nil` ne permet pas de distinguer une clé absente d’un tableau vide ; `'missing`
+le permet. Les accesseurs ne valident pas les données : la validation reste du
+côté de la conversion JSON → AutoLISP. Pour du code rapide dont la forme des
+données est maîtrisée, `(cdr (assoc ...))` reste parfaitement adapté.
+
 ## CLI
 
 ```bash
