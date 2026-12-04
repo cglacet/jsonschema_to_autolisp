@@ -233,7 +233,9 @@ donc à l'intérieur du nom du type, tandis que `->` décrit une lecture de
 propriété. Ce ne sont pas des opérateurs AutoLISP : ce sont des séparateurs
 dans le nom du symbole.
 
-C'est ce qui explique les deux appels suivants :
+[![Math lady meme](https://media.giphy.com/media/WRQBXSCnEFJIuxktnw/giphy.gif)](https://giphy.com/gifs/math-lady-meme-WRQBXSCnEFJIuxktnw)
+
+Prenons un exemple, voulez-vous ?
 
 ```lisp
 (person:address->city address) ; address est un person:address
@@ -305,13 +307,28 @@ seraient propres à un parent, alors que le type `Address` ne l'est pas.
 ### Tableaux
 
 Un tableau d'objets suit la même logique. L'élément reçoit un type synthétique
-nommé d'après la propriété, par exemple `person:previous_addresses`. On lit
-d'abord le tableau, puis l'élément avec `jsc_nth`, puis la propriété :
+nommé d'après la propriété, par exemple `person:previous_addresses`.
+
+Sans `jsc_nth`, on utilise `nth` directement :
+
+```lisp
+(person:previous_addresses->city
+  (nth 1 (person->previous_addresses person)))
+```
+
+Tant que la valeur est une liste et que l'index existe, cela fonctionne. Avec
+`jsc_nth`, le même accès reste sûr :
 
 ```lisp
 (person:previous_addresses->city
   (jsc_nth (person->previous_addresses person) 1))
 ```
+
+Quand la clé `previousAddresses` manque, `nth` reçoit `'missing` et s'arrête sur
+une erreur. `jsc_nth` renvoie `'missing` et l'accesseur propage la sentinelle.
+Pour obtenir le même comportement sans `jsc_nth`, il faudrait vérifier à la main
+que la valeur est une liste, que l'index est entier et qu'il est dans les
+bornes.
 
 Le type de l'élément n'est pas une personne, donc il n'existe pas d'alias
 `person->previous_addresses->city` qui prendrait directement la personne.
