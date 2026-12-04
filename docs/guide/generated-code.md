@@ -132,8 +132,9 @@ La clé JSON d'origine est conservée telle quelle :
 (jsc_get x "deletedAt")
 ```
 
-Un préfixe optionnel s'applique aux accesseurs. Le préfixe du runtime est aussi
-configurable :
+Un préfixe optionnel s'applique aux accesseurs. Il est ajouté une seule fois au
+début du nom, y compris pour les types synthétiques. Le préfixe du runtime est
+aussi configurable :
 
 ```bash
 uv run jsc2lsp person.schema.json --prefix schme_ --runtime-prefix rt_
@@ -142,7 +143,13 @@ uv run jsc2lsp person.schema.json --prefix schme_ --runtime-prefix rt_
 ```lisp
 (rt_get x "deletedAt")
 (schme_person->name person)
+(schme_person:address->city address)
+(schme_person->address->city person)
+(schme_address->city address)
 ```
+
+Le type `person:address` reste inchangé ; seul le nom public de la fonction est
+préfixé.
 
 ## Ce que le code ne fait pas
 

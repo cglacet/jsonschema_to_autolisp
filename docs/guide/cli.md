@@ -42,8 +42,9 @@ Un nom d'accesseur se lit comme un chemin : `_` relie les mots, `:` introduit
 un type synthétique et `->` sépare les lectures de propriété. Le détail est
 dans [Comprendre le code généré](generated-code.md#les-noms).
 
-Le préfixe s'applique aux accesseurs générés (`schme_person->name`). Le préfixe
-du runtime est configurable (`jsc_` par défaut).
+Le préfixe s'applique une seule fois au début de chaque accesseur, y compris
+pour les types synthétiques (`schme_person:address->city`). Le préfixe du
+runtime est configurable (`jsc_` par défaut).
 
 La sortie par défaut est reproductible : version du paquet et empreinte SHA-256
 du schéma, sans timestamp. Les dates sont opt-in.

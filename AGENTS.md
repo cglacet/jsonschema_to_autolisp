@@ -125,6 +125,9 @@ Exemples :
 - `person:address->city` lit `city` dans une adresse ;
 - `person->address->city` lit l'adresse d'une personne, puis sa ville.
 
+Le préfixe commun est ajouté une seule fois au début de chaque nom public, y
+compris pour les types synthétiques : `schme_person:address->city`.
+
 Les objets inline produisent les deux points de vue à tous les niveaux : le
 type synthétique (`person:address`) et le chemin depuis le parent
 (`person->address`). Les types `$ref` gardent l'accès par le type

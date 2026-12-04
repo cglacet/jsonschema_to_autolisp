@@ -121,6 +121,19 @@ Les deux dernières lignes se ressemblent, mais ne prennent pas le même objet :
 attend une personne. Le détail de ce cas est expliqué dans
 [Noms imbriqués : les cas subtils](#noms-imbriques).
 
+Avec `--prefix schme_`, le préfixe est ajouté une seule fois au début du nom,
+pas à chaque segment de sous-type :
+
+```lisp
+(schme_person->name data)
+(schme_person:address->city address)
+(schme_person->address->city data)
+(schme_address->city address)
+```
+
+Le type synthétique reste `person:address` ; seul le nom public de la fonction
+est préfixé.
+
 ## Pourquoi un accesseur plutôt que `assoc` ?
 
 `(assoc 'name data)` renvoie la paire `(name . "Alice")`, pas la valeur. Pour
