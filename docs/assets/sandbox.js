@@ -51,6 +51,9 @@ const SCRIPT_URL = document.currentScript?.src;
     const interpreterStatus = document.getElementById(
       "sandbox-interpreter-status",
     );
+    const interpreterRefreshButton = document.getElementById(
+      "sandbox-interpreter-refresh",
+    );
     const consoleOutput = document.getElementById("sandbox-console");
     const stdoutPanel = document.getElementById("sandbox-stdout-panel");
     const stdoutOutput = document.getElementById("sandbox-stdout");
@@ -84,6 +87,7 @@ const SCRIPT_URL = document.currentScript?.src;
       !expressionInput ||
       !evalButton ||
       !interpreterStatus ||
+      !interpreterRefreshButton ||
       !consoleOutput ||
       !stdoutPanel ||
       !stdoutOutput ||
@@ -134,6 +138,14 @@ const SCRIPT_URL = document.currentScript?.src;
     function setInterpreterStatus(message, kind = "ready") {
       interpreterStatus.textContent = message;
       interpreterStatus.dataset.kind = kind;
+    }
+
+    function setInterpreterOutdated(outdated, message = "") {
+      interpreterRefreshButton.hidden = !outdated;
+      interpreterRefreshButton.disabled = !outdated || !interpreterCode;
+      if (outdated && message) {
+        setInterpreterStatus(message, "stale");
+      }
     }
 
     function conciseError(error) {
@@ -970,6 +982,8 @@ const SCRIPT_URL = document.currentScript?.src;
       inlineGenerateLabel.textContent = "Génération…";
       copyButton.disabled = true;
       evalButton.disabled = true;
+      const previousCode = interpreterCode;
+      setInterpreterOutdated(false);
       interpreterCode = "";
       setOutput("");
       consoleOutput.textContent = "";
@@ -1017,6 +1031,7 @@ interpreter = output if include_runtime else generate(
 json.dumps({"output": output, "interpreter": interpreter})
 `);
         const { output: code, interpreter } = JSON.parse(resultJson);
+        const codeChanged = Boolean(previousCode) && previousCode !== interpreter;
         interpreterCode = interpreter;
         setOutput(code);
         const runtimeStale = !interpreterCode.includes(
@@ -1046,8 +1061,13 @@ json.dumps({"output": output, "interpreter": interpreter})
           );
         }
         evalButton.disabled = !code;
-        if (code) {
+        if (code && codeChanged) {
+          consoleOutput.textContent =
+            "Code régénéré. Exécutez à nouveau l'expression.";
+          setInterpreterOutdated(true, "Code régénéré — exécutez à nouveau.");
+        } else if (code) {
           consoleOutput.textContent = "Code chargé. Exécutez une expression.";
+          setInterpreterOutdated(false);
           setInterpreterStatus("Prêt à exécuter.", "ready");
         }
         if (!runtimeStale) {
@@ -1056,6 +1076,7 @@ json.dumps({"output": output, "interpreter": interpreter})
       } catch (error) {
         setOutput("");
         interpreterCode = "";
+        setInterpreterOutdated(false);
         copyButton.disabled = true;
         evalButton.disabled = true;
         inlineGenerateButton.dataset.state = "idle";
@@ -1077,6 +1098,7 @@ json.dumps({"output": output, "interpreter": interpreter})
       }
 
       evalButton.disabled = true;
+      setInterpreterOutdated(false);
       consoleOutput.textContent = "Exécution…";
       consoleOutput.dataset.kind = "ready";
       clearStdout();
@@ -1211,6 +1233,7 @@ json.dumps({"output": output, "interpreter": interpreter})
     copyButton.addEventListener("click", copyOutput);
     copyCommandButton.addEventListener("click", copyCommand);
     evalButton.addEventListener("click", evaluateExpression);
+    interpreterRefreshButton.addEventListener("click", evaluateExpression);
     htmlClose.addEventListener("click", clearHtml);
     stdoutClear.addEventListener("click", clearStdout);
     updateCommand();

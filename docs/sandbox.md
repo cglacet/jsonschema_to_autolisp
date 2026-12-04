@@ -433,12 +433,22 @@ il est traité par Python compilé en WebAssembly via Pyodide.
         <button id="sandbox-eval" class="sandbox-button" type="button" disabled>
           Exécuter
         </button>
-        <span
-          id="sandbox-interpreter-status"
-          class="sandbox-hint sandbox-interpreter-status"
-        >
-          En attente du code généré.
-        </span>
+        <div class="sandbox-interpreter-status-line">
+          <span
+            id="sandbox-interpreter-status"
+            class="sandbox-hint sandbox-interpreter-status"
+          >
+            En attente du code généré.
+          </span>
+          <button
+            id="sandbox-interpreter-refresh"
+            class="sandbox-copy"
+            type="button"
+            hidden
+          >
+            Rafraîchir
+          </button>
+        </div>
       </div>
 
       <div class="sandbox-output-block">
