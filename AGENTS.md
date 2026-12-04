@@ -183,6 +183,7 @@ docs/assets/sandbox.css
 docs/assets/velisp-worker.js
 docs/assets/velisp.min.js
 docs/assets/velisp.LICENSE.txt
+scripts/add_preview_attrs.py
 scripts/build_sandbox_wheel.sh
 scripts/build_velisp_browser.sh
 ```

@@ -20,3 +20,4 @@ jobs:
       - run: uv run --frozen pytest -v --cov=jsonschema_to_autolisp --cov-report=xml --cov-report=term-missing
       - run: ./scripts/build_sandbox_wheel.sh
       - run: uv run --frozen --group dev zensical build --clean
+      - run: uv run --frozen python scripts/add_preview_attrs.py

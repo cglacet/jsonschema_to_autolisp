@@ -181,8 +181,14 @@ Worker. Le site est construit avec [Zensical](https://zensical.org/docs/).
 ```bash
 ./scripts/build_sandbox_wheel.sh
 ./scripts/build_velisp_browser.sh   # optionnel, bundle déjà versionné
-uv run --group dev zensical serve
+uv run --group dev zensical build --clean
+uv run python scripts/add_preview_attrs.py
+python -m http.server 8000 --directory site
 ```
+
+Pour le rechargement automatique pendant l'édition, utiliser
+`uv run --group dev zensical serve` ; le post-traitement des aperçus n'est
+alors pas appliqué.
 
 Le [guide de démarrage](https://cglacet.github.io/jsonschema_to_autolisp/guide/first-steps/)
 et la [documentation interne](https://cglacet.github.io/jsonschema_to_autolisp/internals/architecture/)

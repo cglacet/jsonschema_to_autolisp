@@ -15,6 +15,8 @@ _FORBIDDEN_PREFIX = re.compile(r"""[\s().'";/]""")
 def _split_words(value: str) -> list[str]:
     """Découpe un nom JSON en mots minuscules.
 
+    Impact : détermine les mots utilisés dans tous les noms générés.
+
     Gère camelCase, PascalCase, les acronymes, les espaces, les accents et les
     caractères de ponctuation.
 
@@ -34,6 +36,9 @@ def _split_words(value: str) -> list[str]:
 def identifier(value: str, separator: str = ":") -> str:
     """Transforme un nom JSON en composant de symbole AutoLISP.
 
+    Impact : produit les composants des noms d'accesseurs et de types
+    via [`_split_words`][jsonschema_to_autolisp.names._split_words].
+
     Args:
         value: Nom JSON d'origine.
         separator: Séparateur utilisé entre les mots.
@@ -45,8 +50,10 @@ def identifier(value: str, separator: str = ":") -> str:
         ValueError: Si le séparateur n'est pas pris en charge.
 
     Example:
+        ```python
         >>> identifier("deletedAt", ":")
         'deleted:at'
+        ```
     """
     if separator not in SEPARATORS:
         raise ValueError(f"séparateur non pris en charge : {separator!r}")
@@ -61,6 +68,8 @@ def identifier(value: str, separator: str = ":") -> str:
 def pascal(value: str) -> str:
     """Retourne un nom lisible en PascalCase.
 
+    Impact : produit les noms lisibles des types synthétiques.
+
     Args:
         value: Nom JSON d'origine.
 
@@ -68,14 +77,18 @@ def pascal(value: str) -> str:
         Nom en PascalCase, ou ``"Value"`` si le nom est vide.
 
     Example:
+        ```python
         >>> pascal("personAddress")
         'PersonAddress'
+        ```
     """
     return "".join(word.capitalize() for word in _split_words(value)) or "Value"
 
 
 def validate_prefix(prefix: str) -> str:
     """Valide un préfixe de fonction AutoLISP.
+
+    Impact : garantit que le préfixe CLI forme un symbole AutoLISP valide.
 
     Args:
         prefix: Préfixe brut fourni par l'utilisateur.
@@ -88,8 +101,10 @@ def validate_prefix(prefix: str) -> str:
             caractère interdit dans un symbole AutoLISP.
 
     Example:
+        ```python
         >>> validate_prefix("schme_")
         'schme_'
+        ```
     """
     if not prefix:
         return prefix
@@ -105,6 +120,9 @@ def validate_prefix(prefix: str) -> str:
 def unique(base: str, used: set[str], separator: str = ":") -> str:
     """Retourne un nom unique en ajoutant un suffixe numérique si nécessaire.
 
+    Impact : suffixe les collisions au lieu d'écraser un accesseur
+    produit par [`identifier`][jsonschema_to_autolisp.names.identifier].
+
     Args:
         base: Nom souhaité.
         used: Ensemble des noms déjà utilisés. Il est modifié sur place.
@@ -114,9 +132,11 @@ def unique(base: str, used: set[str], separator: str = ":") -> str:
         ``base`` ou ``base<sep>2``, ``base<sep>3``, etc.
 
     Example:
+        ```python
         >>> used = {"person"}
         >>> unique("person", used, ":")
         'person:2'
+        ```
     """
     candidate = base
     counter = 2

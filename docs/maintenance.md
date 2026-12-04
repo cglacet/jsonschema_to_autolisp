@@ -91,6 +91,7 @@ tests/
 docs/
   assets/         # JS/CSS du bac à sable et bundle VeLisp
 scripts/
+  add_preview_attrs.py
   build_sandbox_wheel.sh
   build_velisp_browser.sh
 ```
@@ -122,9 +123,13 @@ AutoLispExt (`@Description`, `@Param`, `@Returns`, `@Remark`).
 
 ```bash
 ./scripts/build_sandbox_wheel.sh
-uv run --group dev zensical serve
 uv run --group dev zensical build --clean
+uv run python scripts/add_preview_attrs.py
+python -m http.server 8000 --directory site
 ```
+
+Pour le rechargement automatique pendant l'édition, `zensical serve` est
+disponible, mais il ne passe pas par le post-traitement des aperçus.
 
 Le site est généré dans `site/`. La configuration se trouve dans
 `zensical.toml`.
@@ -137,6 +142,9 @@ La page [Bac à sable](sandbox.md) charge Pyodide et la roue générée par
 `scripts/build_sandbox_wheel.sh`. Le workflow de documentation construit cette
 roue automatiquement. Le manifeste inclut un hash SHA-256 dans l'URL pour
 éviter qu'un navigateur réutilise une ancienne version en cache.
+
+Après `zensical build`, `scripts/add_preview_attrs.py` ajoute les attributs
+d'aperçu au survol aux références croisées générées par `mkdocstrings`.
 
 Le bundle VeLisp utilisé par l'interpréteur est versionné dans
 `docs/assets/velisp.min.js`. Il provient du fork

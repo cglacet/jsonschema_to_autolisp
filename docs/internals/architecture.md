@@ -31,6 +31,13 @@ person.lsp ──► runtime jsc_*
    AutoLispExt.
 6. **Runtime** : fournit les fonctions `jsc_*` utilisées par le code généré.
 
+## Lire les docstrings
+
+Chaque fonction documentée indique son rôle, ses entrées/sorties et une ligne
+**Impact** qui précise ce qu'elle change dans le fichier AutoLISP final. Les
+références croisées entre fonctions sont cliquables et disposent d'un aperçu au
+survol.
+
 ## Pourquoi un graphe intermédiaire ?
 
 Le graphe sépare la compréhension du schéma de la mise en forme du code. Les

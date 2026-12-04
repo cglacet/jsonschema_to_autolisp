@@ -32,6 +32,8 @@ _SPECIFICATIONS = (
 def has_type(schema: Schema, name: str) -> bool:
     """Indique si un schéma déclare explicitement un type donné.
 
+    Impact : guide la détection objet/tableau et donc les accesseurs émis.
+
     Args:
         schema: Nœud de schéma.
         name: Nom JSON du type recherché.
@@ -47,6 +49,8 @@ def has_type(schema: Schema, name: str) -> bool:
 
 def is_object_schema(schema: Any) -> TypeGuard[dict[str, Any]]:
     """Indique si un nœud de schéma décrit un objet JSON.
+
+    Impact : décide si un type produit des accesseurs de propriétés.
 
     Args:
         schema: Valeur de schéma, éventuellement booléenne.
@@ -64,6 +68,8 @@ def is_object_schema(schema: Any) -> TypeGuard[dict[str, Any]]:
 def is_array_schema(schema: Any) -> TypeGuard[dict[str, Any]]:
     """Indique si un nœud de schéma décrit un tableau JSON.
 
+    Impact : déclenche la génération du type des éléments.
+
     Args:
         schema: Valeur de schéma, éventuellement booléenne.
 
@@ -79,6 +85,8 @@ def is_array_schema(schema: Any) -> TypeGuard[dict[str, Any]]:
 
 def title(schema: Schema) -> str | None:
     """Retourne le titre nettoyé d'un schéma.
+
+    Impact : alimente les noms de types et les titres de commentaires.
 
     Args:
         schema: Nœud de schéma.
@@ -96,6 +104,8 @@ def title(schema: Schema) -> str | None:
 def description(schema: Schema) -> str | None:
     """Retourne la description nettoyée d'un schéma.
 
+    Impact : alimente ``@Description`` et ``@Remark``.
+
     Args:
         schema: Nœud de schéma.
 
@@ -112,6 +122,8 @@ def description(schema: Schema) -> str | None:
 def ref_tail(ref: str) -> str:
     """Retourne le dernier composant d'une référence JSON.
 
+    Impact : fournit un nom de repli pour les ``$ref``.
+
     Args:
         ref: Référence JSON, par exemple ``#/$defs/Address``.
 
@@ -119,14 +131,18 @@ def ref_tail(ref: str) -> str:
         Le dernier composant de la référence.
 
     Example:
+        ```python
         >>> ref_tail("#/$defs/Address")
         'Address'
+        ```
     """
     return ref.rsplit("/", 1)[-1].replace("~1", "/").replace("~0", "~")
 
 
 def specification(schema: Schema) -> Any:
     """Choisit la spécification ``referencing`` correspondant au brouillon.
+
+    Impact : choisit la sémantique de référence utilisée par le compilateur.
 
     Args:
         schema: Schéma racine, ou booléen.

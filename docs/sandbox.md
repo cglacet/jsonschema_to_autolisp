@@ -134,7 +134,15 @@ il est traité par Python compilé en WebAssembly via Pyodide.
   "properties": {
     "name": {"type": "string", "description": "Full name."},
     "age": {"type": "integer", "description": "Age in years."},
-    "tags": {"type": "array", "items": {"type": "string"}}
+    "tags": {"type": "array", "items": {"type": "string"}},
+    "location": {
+      "type": "object",
+      "description": "Current location.",
+      "properties": {
+        "city": {"type": "string", "description": "City name."},
+        "country": {"type": "string", "description": "Country name."}
+      }
+    }
   }
 }</textarea>
     </section>
@@ -295,7 +303,9 @@ il est traité par Python compilé en WebAssembly via Pyodide.
             aria-label="Données AutoLISP"
           >((name . "Alice")
  (age . 30)
- (tags . ("lisp" "json")))</textarea>
+ (tags . ("lisp" "json"))
+ (location . ((city . "Paris")
+              (country . "France"))))</textarea>
         </label>
 
         <label class="sandbox-field" for="sandbox-expression">
@@ -314,7 +324,11 @@ il est traité par Python compilé en WebAssembly via Pyodide.
                (person:name data)
                " tu as "
                (itoa (person:age data))
-               " ans !"
+               " ans, tu vis à "
+               (person:location:city (person:location data))
+               " en "
+               (person:location:country (person:location data))
+               " !"
              )
 )
 

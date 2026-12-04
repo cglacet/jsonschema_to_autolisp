@@ -11,6 +11,9 @@ from .schema import Schema, is_object_schema
 class Field:
     """Une propriété d'objet et le type qu'elle référence.
 
+    Impact : chaque ``Field`` produit un accesseur dans
+    [`_emit_accessor`][jsonschema_to_autolisp.emitters._emit_accessor].
+
     Attributes:
         key: Clé JSON d'origine.
         name: Nom normalisé utilisé dans le symbole AutoLISP.
@@ -31,6 +34,9 @@ class Field:
 @dataclass
 class TypeDef:
     """Un schéma nommé : racine, entrée de ``$defs`` ou type synthétique.
+
+    Impact : chaque ``TypeDef`` produit un groupe d'accesseurs via
+    [`_emit_type`][jsonschema_to_autolisp.emitters._emit_type].
 
     Attributes:
         name: Nom normalisé utilisé dans les symboles AutoLISP.

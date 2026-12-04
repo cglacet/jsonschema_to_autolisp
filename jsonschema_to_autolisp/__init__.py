@@ -25,6 +25,9 @@ def generate(
 ) -> str:
     """Génère le code AutoLISP correspondant à un schéma JSON.
 
+    Impact : point d'entrée public : il alimente le compilateur puis
+    [`emit_document`][jsonschema_to_autolisp.emitters.emit_document].
+
     Args:
         schema: Schéma JSON à compiler.
         separator: Séparateur des noms d'accesseurs.
@@ -47,8 +50,10 @@ def generate(
             préfixe n'est pas un symbole AutoLISP valide.
 
     Example:
+        ```python
         >>> generate({"type": "string"}, include_runtime=False)
         ';;; Généré par jsonschema-to-autolisp. Ne pas modifier.\\n...'
+        ```
     """
     compiler = SchemaCompiler(schema, separator=separator, base_uri=base_uri)
     return emit_document(

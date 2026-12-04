@@ -33,6 +33,8 @@ RUNTIME_FUNCTIONS = {
 def _lisp_string(value: str) -> str:
     """Retourne une chaîne Python sous forme de littéral AutoLISP.
 
+    Impact : sécurise les clés et textes insérés dans les ``defun`` et les commentaires.
+
     Args:
         value: Texte à échapper.
 
@@ -40,8 +42,10 @@ def _lisp_string(value: str) -> str:
         Le littéral AutoLISP entouré de guillemets.
 
     Example:
+        ```python
         >>> _lisp_string('a"b')
         '"a\\\\"b"'
+        ```
     """
     escaped = (
         value.replace("\\", "\\\\")
@@ -56,6 +60,8 @@ def _lisp_string(value: str) -> str:
 def _comment_text(text: str) -> str:
     """Empêche un texte de fermer prématurément un commentaire bloc.
 
+    Impact : évite qu'une description de schéma casse un bloc ``;| ... |;``.
+
     Args:
         text: Texte à sécuriser.
 
@@ -67,6 +73,8 @@ def _comment_text(text: str) -> str:
 
 def _inline_text(text: str) -> str:
     """Ramène un texte sur une seule ligne, sans caractères de contrôle.
+
+    Impact : produit les titres et les lignes ``@Param``/``@Remark``.
 
     Args:
         text: Texte à aplatir.
@@ -80,6 +88,8 @@ def _inline_text(text: str) -> str:
 
 def _doc_lines(text: str) -> list[str]:
     """Découpe une description en lignes sûres pour ``;| ... |;``.
+
+    Impact : découpe les descriptions multi-lignes des commentaires générés.
 
     Args:
         text: Description multi-ligne.
@@ -99,6 +109,8 @@ def _doc_lines(text: str) -> list[str]:
 def _join_or(items: Iterable[str]) -> str:
     """Joint des alternatives avec « or » et une virgule finale.
 
+    Impact : met en forme les alternatives de types dans ``@Param`` et ``@Returns``.
+
     Args:
         items: Alternatives à joindre.
 
@@ -106,8 +118,10 @@ def _join_or(items: Iterable[str]) -> str:
         Une énumération lisible.
 
     Example:
+        ```python
         >>> _join_or(["A", "B", "C"])
         'A, B, or C'
+        ```
     """
     values = list(items)
     if not values:
@@ -123,6 +137,8 @@ def _join_or(items: Iterable[str]) -> str:
 def _dedupe(items: Iterable[str]) -> list[str]:
     """Supprime les doublons en conservant l'ordre.
 
+    Impact : évite les répétitions dans les labels de types.
+
     Args:
         items: Éléments à dédupliquer.
 
@@ -134,6 +150,8 @@ def _dedupe(items: Iterable[str]) -> list[str]:
 
 def _sentence(text: str) -> str:
     """Ajoute un point final si nécessaire.
+
+    Impact : normalise la ponctuation des commentaires AutoLispExt.
 
     Args:
         text: Texte à terminer.
@@ -157,6 +175,8 @@ _SCALAR_LABELS = {
 def _array_label(schema: dict, item_ref: TypeDef | None) -> str:
     """Décrit un tableau et, si possible, le type de ses éléments.
 
+    Impact : décrit les tableaux dans la ligne ``@Returns``.
+
     Args:
         schema: Schéma du tableau.
         item_ref: Type des éléments, ou ``None``.
@@ -178,6 +198,8 @@ def _array_label(schema: dict, item_ref: TypeDef | None) -> str:
 def _ref_labels(ref: TypeDef) -> list[str]:
     """Décrit un type nommé référencé.
 
+    Impact : nomme les types référencés dans les commentaires.
+
     Args:
         ref: Type référencé.
 
@@ -192,6 +214,8 @@ def _ref_labels(ref: TypeDef) -> list[str]:
 
 def _untyped_labels(schema: dict, item_ref: TypeDef | None) -> list[str]:
     """Décrit un schéma sans mot-clé ``type`` explicite.
+
+    Impact : couvre les schémas sans ``type`` explicite dans la documentation générée.
 
     Args:
         schema: Schéma sans ``type``.
@@ -213,6 +237,8 @@ def _declared_labels(
     item_ref: TypeDef | None,
 ) -> list[str]:
     """Décrit les types déclarés par le mot-clé ``type``.
+
+    Impact : traduit les types JSON déclarés en labels AutoLISP.
 
     Args:
         schema: Schéma source.
@@ -238,6 +264,10 @@ def _type_labels(
     item_ref: TypeDef | None = None,
 ) -> list[str]:
     """Retourne les types possibles d'une valeur.
+
+    Impact : alimente
+    [`_returns_label`][jsonschema_to_autolisp.emitters._returns_label]
+    et tous les ``@Returns``.
 
     Args:
         schema: Schéma de la valeur.
@@ -267,6 +297,8 @@ def _returns_label(
 ) -> str:
     """Décrit la valeur retournée par un accesseur.
 
+    Impact : définit la ligne ``@Returns`` de chaque accesseur.
+
     Args:
         schema: Schéma de la valeur.
         ref: Type nommé éventuellement associé.
@@ -287,6 +319,8 @@ def _doc_comment(
     remark: str,
 ) -> str:
     """Construit un commentaire de documentation au format AutoLispExt.
+
+    Impact : construit le bloc de documentation placé avant chaque ``defun``.
 
     Args:
         description: Description principale.
@@ -316,6 +350,9 @@ def _emit_accessor(
 ) -> str:
     """Génère un accesseur et sa documentation.
 
+    Impact : produit un ``defun`` public et sa documentation ; c'est l'unité
+    de sortie visible.
+
     Args:
         td: Type parent.
         field: Propriété lue par l'accesseur.
@@ -344,6 +381,11 @@ def _emit_type(
     prefix: str,
 ) -> str:
     """Génère tous les accesseurs d'un type objet.
+
+    Impact : fixe l'ordre, les noms et les collisions des accesseurs
+    d'un type via
+    [`_emit_accessor`][jsonschema_to_autolisp.emitters._emit_accessor]
+    et [`unique`][jsonschema_to_autolisp.names.unique].
 
     Args:
         td: Type à émettre.
@@ -385,6 +427,8 @@ def _emit_type(
 def _schema_json(schema: Schema) -> str:
     """Sérialise un schéma de manière stable.
 
+    Impact : fixe le commentaire ``--include-schema`` et l'empreinte du schéma.
+
     Args:
         schema: Schéma JSON à sérialiser.
 
@@ -396,6 +440,8 @@ def _schema_json(schema: Schema) -> str:
 
 def _schema_digest(schema: Schema) -> str:
     """Calcule une empreinte stable du schéma.
+
+    Impact : alimente l'en-tête reproductible (``Schéma SHA-256``).
 
     Args:
         schema: Schéma JSON à hacher.
@@ -421,6 +467,10 @@ def emit_document(
 ) -> str:
     """Assemble le fichier AutoLISP final.
 
+    Impact : assemble l'en-tête, le runtime et tous les accesseurs via
+    [`_emit_type`][jsonschema_to_autolisp.emitters._emit_type] ; c'est
+    la sortie finale.
+
     Args:
         types: Types à émettre.
         schema: Schéma source, utilisé pour l'empreinte et l'inclusion.
@@ -441,10 +491,12 @@ def emit_document(
         ValueError: Si le préfixe n'est pas un symbole AutoLISP valide.
 
     Example:
+        ```python
         >>> emit_document(
         ...     [], schema={}, separator=":", source_name="empty.json"
         ... )
         ';;; Généré par jsonschema-to-autolisp. Ne pas modifier.\\n...'
+        ```
     """
     prefix = validate_prefix(prefix)
     parts = [

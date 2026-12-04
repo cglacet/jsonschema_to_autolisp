@@ -26,6 +26,8 @@ from .schema import (
 class SchemaCompiler:
     """Construit le graphe de types à partir d'un document JSON Schema.
 
+    Impact : le graphe produit décide de tous les accesseurs et de leur ordre.
+
     Le compilateur valide le schéma, résout les ``$ref`` et produit des
     ``TypeDef`` et ``Field`` prêts à être émis.
 
@@ -46,6 +48,9 @@ class SchemaCompiler:
         base_uri: str = "urn:root",
     ) -> None:
         """Valide le schéma et prépare la résolution des références.
+
+        Impact : valide le document et prépare les références utilisées par
+        tous les accesseurs.
 
         Args:
             schema: Schéma JSON à compiler.
@@ -74,6 +79,8 @@ class SchemaCompiler:
     def build(self) -> list[TypeDef]:
         """Retourne les types dans l'ordre d'émission.
 
+        Impact : fixe l'ordre des blocs dans le fichier généré.
+
         Returns:
             La liste des types découverts, racine en premier.
         """
@@ -90,6 +97,8 @@ class SchemaCompiler:
 
     def _reserve_root_name(self) -> str | None:
         """Réserve le nom de la racine avant les définitions.
+
+        Impact : réserve le nom du type racine avant les entrées de ``$defs``.
 
         Returns:
             Le nom réservé, ou ``None`` si la racine n'est pas un objet/tableau.
@@ -111,6 +120,8 @@ class SchemaCompiler:
     def _iter_defs(self) -> Iterator[tuple[str, Schema]]:
         """Énumère les entrées nommées de ``$defs`` et ``definitions``.
 
+        Impact : expose les définitions nommées qui deviendront des types.
+
         Yields:
             Couples ``(nom, schéma)`` des définitions.
         """
@@ -124,7 +135,10 @@ class SchemaCompiler:
                         yield key, subschema
 
     def _register_defs(self) -> None:
-        """Enregistre les entrées de ``$defs`` et ``definitions``."""
+        """Enregistre les entrées de ``$defs`` et ``definitions``.
+
+        Impact : crée les types nommés dans ``$defs`` et ``definitions``.
+        """
         for key, subschema in self._iter_defs():
             self._create_type(
                 subschema,
@@ -138,6 +152,8 @@ class SchemaCompiler:
 
     def _register_root(self, root_name: str | None) -> None:
         """Enregistre le schéma racine, ou le type qu'il référence.
+
+        Impact : place le type racine en tête de l'émission.
 
         Args:
             root_name: Nom réservé pour la racine, éventuellement ``None``.
@@ -171,6 +187,8 @@ class SchemaCompiler:
     def _process_type(self, td: TypeDef) -> None:
         """Ajoute les champs ou les éléments d'un type.
 
+        Impact : déclenche la création des champs ou du type d'élément.
+
         Args:
             td: Type à parcourir.
         """
@@ -183,6 +201,8 @@ class SchemaCompiler:
 
     def _process_fields(self, td: TypeDef) -> None:
         """Crée les champs d'un type objet.
+
+        Impact : détermine quels accesseurs seront émis pour un objet.
 
         Args:
             td: Type objet à compléter.
@@ -207,6 +227,10 @@ class SchemaCompiler:
         used_field_names: set[str],
     ) -> Field:
         """Crée un champ et résout le type associé si nécessaire.
+
+        Impact : fixe le nom, la description et le type cible d'un
+        accesseur ([`Field`][jsonschema_to_autolisp.model.Field],
+        [`_ensure_type`][jsonschema_to_autolisp.compiler.SchemaCompiler._ensure_type]).
 
         Args:
             td: Type parent.
@@ -251,6 +275,8 @@ class SchemaCompiler:
     def _process_items(self, td: TypeDef) -> None:
         """Crée le type des éléments d'un tableau nommé.
 
+        Impact : prépare le type utilisé par les éléments de tableau.
+
         Args:
             td: Type tableau à compléter.
         """
@@ -270,6 +296,8 @@ class SchemaCompiler:
         display_hint: str,
     ) -> TypeDef | None:
         """Retourne le type des éléments d'un tableau, si utile.
+
+        Impact : décide si un tableau reçoit un type d'élément nommé.
 
         Args:
             items: Schéma ``items`` du tableau.
@@ -296,6 +324,8 @@ class SchemaCompiler:
     def _move_to_front(self, td: TypeDef) -> None:
         """Place un type en tête de la liste d'émission.
 
+        Impact : garantit que la racine précède ses dépendances.
+
         Args:
             td: Type à déplacer.
         """
@@ -307,6 +337,8 @@ class SchemaCompiler:
 
     def _existing_type(self, schema: Schema) -> TypeDef | None:
         """Retourne le type déjà associé à un schéma.
+
+        Impact : évite de dupliquer un type pour le même nœud de schéma.
 
         Args:
             schema: Schéma recherché.
@@ -320,6 +352,8 @@ class SchemaCompiler:
 
     def _create_type(self, schema: Schema, *, name: str, display: str) -> TypeDef:
         """Crée un type, ou retourne celui déjà associé au même schéma.
+
+        Impact : ajoute un type au graphe et à la file d'émission.
 
         Args:
             schema: Schéma du type.
@@ -354,6 +388,10 @@ class SchemaCompiler:
     ) -> TypeDef:
         """Retourne ou crée un type pour un schéma donné.
 
+        Impact : nomme et enregistre les types synthétiques via
+        [`_create_type`][jsonschema_to_autolisp.compiler.SchemaCompiler._create_type]
+        et [`unique`][jsonschema_to_autolisp.names.unique].
+
         Args:
             schema: Schéma à enregistrer.
             name_hint: Nom proposé si le type doit être créé.
@@ -385,6 +423,9 @@ class SchemaCompiler:
     ) -> TypeDef:
         """Résout une référence puis retourne ou crée son type.
 
+        Impact : relie un ``$ref`` au type via
+        [`_resolve`][jsonschema_to_autolisp.compiler.SchemaCompiler._resolve].
+
         Args:
             ref: Référence JSON à résoudre.
             name_hint: Nom proposé si le type doit être créé.
@@ -405,6 +446,8 @@ class SchemaCompiler:
 
     def _resolve(self, ref: str) -> Schema:
         """Suit une chaîne de ``$ref`` et retourne le schéma final.
+
+        Impact : suit les chaînes de références et détecte les cycles.
 
         Args:
             ref: Référence JSON de départ.
@@ -436,6 +479,8 @@ class SchemaCompiler:
 
     def _display_name(self, schema: Schema, fallback: str) -> str:
         """Choisit un nom lisible pour un type.
+
+        Impact : fournit les noms lisibles des titres et des commentaires.
 
         Args:
             schema: Schéma du type.
