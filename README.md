@@ -65,14 +65,19 @@ Pour un schéma `Person` avec une propriété `name`, le générateur produit :
 )
 ```
 
-Les noms suivent une règle fixe : `_` sépare les mots, `:` construit les
-sous-types et `->` sépare les propriétés.
+Un nom d'accesseur se lit comme un chemin : `_` relie les mots d'un même nom,
+`:` introduit un type synthétique, et `->` sépare chaque lecture de propriété.
 
 ```lisp
-(person->name data)
-(person:address->city address)
-(person->address->city data)
+(person->name data)             ; lit "name" dans une personne
+(person:address->city address)  ; lit "city" dans une adresse
+(person->address->city data)    ; lit l'adresse d'une personne, puis sa ville
 ```
+
+Les deux dernières lignes se ressemblent, mais ne prennent pas le même objet :
+`person:address->city` attend une adresse, tandis que `person->address->city`
+attend une personne. Le détail de ce cas est expliqué dans
+[Noms imbriqués : les cas subtils](#noms-imbriques).
 
 ## Pourquoi un accesseur plutôt que `assoc` ?
 
@@ -113,8 +118,8 @@ au lieu de :
 (cdr (assoc 'city (cdr (assoc 'address data))))
 ```
 
-Les accesseurs ne vérifient pas les données. Pour du code rapide dont la forme
-est connue, `(cdr (assoc ...))` suffit.
+Les accesseurs ne valident pas les données par rapport au schéma. Pour du code
+rapide dont la forme est connue, `(cdr (assoc ...))` suffit.
 
 ## CLI
 
@@ -186,7 +191,7 @@ Worker. Le site est construit avec [Zensical](https://zensical.org/docs/).
 
 ```bash
 ./scripts/build_sandbox_wheel.sh
-./scripts/build_velisp_browser.sh   # optionnel, bundle déjà versionné
+./scripts/build_velisp_browser.sh   # optionnel, bundle versionné
 uv run --group dev zensical build --clean
 uv run python scripts/add_preview_attrs.py
 python -m http.server 8000 --directory site
@@ -211,6 +216,112 @@ scripts/                 # outillage de documentation
 AGENTS.md                # cahier des charges pour agents IA
 test.sh                  # lance les tests
 ```
+
+<a id="noms-imbriques"></a>
+
+## Noms imbriqués : les cas subtils
+
+Un nom comme `person->name` se lit de gauche à droite : on part d'un objet
+`Person`, on suit la propriété `name`. Les objets imbriqués demandent une
+distinction supplémentaire, parce qu'il faut nommer à la fois le type de
+l'objet et le chemin qui y mène.
+
+`person:address` est le nom du type synthétique créé pour un objet `address`
+écrit directement dans `Person`. Ce n'est pas une fonction. `person->address`
+est l'accesseur qui lit la propriété `address` dans une personne. Le `:` reste
+donc à l'intérieur du nom du type, tandis que `->` décrit une lecture de
+propriété. Ce ne sont pas des opérateurs AutoLISP : ce sont des séparateurs
+dans le nom du symbole.
+
+C'est ce qui explique les deux appels suivants :
+
+```lisp
+(person:address->city address) ; address est un person:address
+(person->address->city person) ; person est un Person
+```
+
+- `person:address->city` prend un objet de type `person:address` et lit `city`
+  dedans.
+- `person->address->city` prend un `Person`, lit sa propriété `address`, puis
+  lit `city` dans l'adresse obtenue.
+
+Avec ce schéma :
+
+```json
+{
+  "title": "Person",
+  "type": "object",
+  "properties": {
+    "address": {
+      "type": "object",
+      "properties": {"city": {"type": "string"}}
+    }
+  }
+}
+```
+
+et ces données :
+
+```lisp
+(setq person '((name . "Alice")
+               (address . ((city . "Paris")))))
+```
+
+les deux lectures équivalentes sont :
+
+```lisp
+(person->address->city person)                ; "Paris"
+(person:address->city (person->address person)) ; "Paris"
+```
+
+La seconde forme sert quand l'objet adresse est déjà disponible. La première
+évite de l'extraire explicitement. En revanche, appeler l'accesseur de type sur
+la personne ne fonctionne pas : la fonction cherche une clé `city` dans la
+personne, pas une adresse.
+
+```lisp
+(person:address->city person) ; 'missing
+```
+
+### Objets inline et types `$ref`
+
+Un objet écrit directement dans une propriété reçoit un type synthétique. Ce
+type est propre à cette propriété, ce qui permet de générer l'accès depuis le
+parent : `person->address->city`.
+
+Un objet déclaré dans `$defs` et utilisé par `$ref` garde au contraire son nom
+de type, par exemple `address`. Il est partagé par plusieurs propriétés et
+plusieurs schémas. Le générateur produit donc `address->city`, et l'appel se
+fait en deux temps :
+
+```lisp
+(address->city (person->home person))
+(address->city (person->office person))
+```
+
+Il n'y a pas de `person->home->city` ni de `person->office->city` : ces alias
+seraient propres à un parent, alors que le type `Address` ne l'est pas.
+
+### Tableaux
+
+Un tableau d'objets suit la même logique. L'élément reçoit un type synthétique
+nommé d'après la propriété, par exemple `person:previous_addresses`. On lit
+d'abord le tableau, puis l'élément avec `jsc_nth`, puis la propriété :
+
+```lisp
+(person:previous_addresses->city
+  (jsc_nth (person->previous_addresses person) 1))
+```
+
+Le type de l'élément n'est pas une personne, donc il n'existe pas d'alias
+`person->previous_addresses->city` qui prendrait directement la personne.
+
+### Pourquoi cette distinction ?
+
+Elle évite de multiplier les alias pour un même type partagé et rend les
+signatures explicites : `person:address->city` attend une adresse,
+`person->address->city` attend une personne. Le nom indique donc à la fois le
+type attendu et le chemin parcouru.
 
 ## Licence
 

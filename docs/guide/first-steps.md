@@ -20,7 +20,7 @@ part de ce contrat :
 
 | JSON | AutoLISP |
 |---|---|
-| objet | alist pointée : `((name . "Alice"))` |
+| objet | liste de paires : `((name . "Alice"))` |
 | tableau | liste : `("a" "b")` |
 | chaîne | chaîne |
 | nombre | entier ou réel |
@@ -32,8 +32,8 @@ chaînes (`("name" . "Alice")`). Les clés symboles sont comparées sans tenir
 compte de la casse. Si une clé apparaît plusieurs fois, la première occurrence
 gagne.
 
-Les accesseurs ajoutent `'missing` quand une clé est absente ou que la valeur ne
-peut pas être parcourue. `'null` et `'missing` se propagent dans les accès
+Les accesseurs retournent `'missing` quand une clé est absente ou que la valeur
+ne peut pas être parcourue. `'null` et `'missing` se propagent dans les accès
 imbriqués.
 
 ## Votre premier schéma

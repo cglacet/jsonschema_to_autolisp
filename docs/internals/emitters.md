@@ -65,10 +65,12 @@ Les labels servent uniquement à produire des commentaires `@Param` et
 Le rendu construit les blocs `;| ... |;` et les `defun`, puis réserve les noms
 pour éviter les collisions avec le runtime.
 
-Les objets inline portent un chemin de clés depuis leur racine. `_emit_accessor`
-génère deux formes : `person:address->city` pour l'objet Address et
-`person->address->city` pour l'objet Person, avec des appels chaînés à
-`jsc_get`.
+Un objet inline a deux points de vue : le type synthétique (`person:address`)
+et le chemin depuis son parent (`person->address`). `_emit_accessor` produit les
+accesseurs correspondants : `person:address->city` lit une adresse, tandis que
+`person->address->city` lit une personne puis son adresse, avec des appels
+chaînés à `jsc_get`. Le point de vue utilisateur est détaillé dans
+[Noms imbriqués : les cas subtils](../index.md#noms-imbriques).
 
 ::: jsonschema_to_autolisp.emitters._doc_comment
 

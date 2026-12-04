@@ -212,7 +212,7 @@ uv tool install jsonschema-to-autolisp
 
 ## Limites connues
 
-- pas encore de prédicats de validation générés ;
+- pas de prédicats de validation générés ;
 - `allOf` / `anyOf` / `oneOf` non pris en charge ;
 - `prefixItems` et les scopes `$id` imbriqués ne sont pas pris en charge ;
 - les `$ref` externes ne sont pas récupérés ;

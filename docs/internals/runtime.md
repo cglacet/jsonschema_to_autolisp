@@ -14,7 +14,7 @@ petit et sans dépendance.
 | `jsc_get` | lit une clé dans un objet, propage `'missing` et `'null` |
 | `jsc_key_equal` | compare une clé chaîne et une clé symbole |
 | `jsc_nth` | lit un index dans un tableau |
-| `jsc_object_p` | reconnaît une alist objet |
+| `jsc_object_p` | reconnaît une liste de paires |
 
 ```lisp
 (jsc_get person "name")         ; clé chaîne

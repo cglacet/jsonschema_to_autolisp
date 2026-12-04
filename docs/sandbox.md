@@ -84,8 +84,8 @@ il est traité par Python compilé en WebAssembly via Pyodide.
         Exemple : <code id="sandbox-example">person->name</code>
       </p>
       <p class="sandbox-hint">
-        Noms fixes : <code>_</code> pour les mots, <code>:</code> pour les
-        sous-types, <code>-></code> pour les propriétés.
+        Noms : <code>_</code> pour les mots, <code>:</code> pour les types
+        synthétiques, <code>-></code> pour les propriétés.
       </p>
     </section>
 

@@ -1,7 +1,7 @@
 ;;; ---------------------------------------------------------------------------
 ;;; Helpers d'exécution pour les valeurs JSON converties en données AutoLISP.
 ;;;
-;;; Les objets sont des alists pointées avec des clés chaînes ou symboles.
+;;; Les objets sont des listes de paires avec des clés chaînes ou symboles.
 ;;; Les clés symboles sont recommandées : ((name . "Alice")).
 ;;; Les tableaux sont des listes.
 ;;; true/false/null sont les symboles 'true, 'false et 'null.
@@ -9,7 +9,7 @@
 ;;; ---------------------------------------------------------------------------
 
 ;|
-  @Description Retourne T quand X ressemble à un objet JSON (alist pointée).
+  @Description Retourne T quand X ressemble à un objet JSON (liste de paires).
   @Param x Toute valeur.
   @Returns T ou nil.
   @Remark Vérifie la première entrée pour garder un coût constant avant assoc.
@@ -45,7 +45,7 @@
 
 ;|
   @Description Lit KEY dans un objet, en propageant les sentinelles.
-  @Param obj Alist objet, 'null, ou 'missing.
+  @Param obj Objet (liste de paires), 'null, ou 'missing.
   @Param key Clé chaîne ou symbole.
   @Returns Valeur, 'null, ou 'missing.
   @Remark Accepte les clés chaînes et symboles équivalentes.

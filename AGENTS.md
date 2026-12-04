@@ -25,7 +25,7 @@ lecture au-dessus de ces structures.
 
 | JSON | AutoLISP |
 |---|---|
-| objet | alist pointée : `((name . "Alice"))` |
+| objet | liste de paires : `((name . "Alice"))` |
 | tableau | liste : `("a" "b")` |
 | chaîne | chaîne |
 | nombre | entier ou réel |
@@ -113,21 +113,23 @@ Contraintes :
 
 ## Noms
 
-La grammaire est fixe :
+Un nom d'accesseur se lit comme un chemin :
 
-- `_` sépare les mots ;
-- `:` construit un nom de sous-type ;
-- `->` sépare les propriétés.
+- `_` relie les mots d'un même nom ;
+- `:` introduit un type synthétique ;
+- `->` sépare chaque lecture de propriété.
 
 Exemples :
 
-- `person->name`
-- `person:address->city`
-- `person->address->city`
+- `person->name` lit `name` dans une personne ;
+- `person:address->city` lit `city` dans une adresse ;
+- `person->address->city` lit l'adresse d'une personne, puis sa ville.
 
-Les objets inline produisent les deux formes à tous les niveaux. Les types
-`$ref` gardent l'accès par le type (`address->city`) et ne génèrent pas d'alias
-racine. Les tableaux passent par l'accesseur du type d'élément.
+Les objets inline produisent les deux points de vue à tous les niveaux : le
+type synthétique (`person:address`) et le chemin depuis le parent
+(`person->address`). Les types `$ref` gardent l'accès par le type
+(`address->city`) et ne génèrent pas d'alias propre à un parent. Les tableaux
+passent par l'accesseur du type d'élément.
 
 Règles :
 

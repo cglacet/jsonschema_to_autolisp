@@ -54,13 +54,17 @@ non reproductible ; ils sont donc désactivés par défaut.
 | `'true` / `'false` | booléens JSON |
 | `nil` | liste vide |
 
-Les accès imbriqués prennent directement l’objet racine et propagent les
-sentinelles :
+Un accès imbriqué comme `person->address->city` prend directement l'objet
+racine et propage les sentinelles :
 
 ```lisp
 (person->address->city person)
 ; "Paris", 'null, ou 'missing
 ```
+
+La variante `person:address->city` prend directement l'objet adresse. Cette
+différence de signature est expliquée dans
+[Noms imbriqués : les cas subtils](../index.md#noms-imbriques).
 
 ## Clés symboles ou chaînes
 
@@ -72,7 +76,7 @@ Les objets peuvent utiliser des clés symboles, recommandées :
  (tags . ("lisp" "json")))
 ```
 
-Les clés chaînes restent acceptées pour compatibilité :
+Les clés chaînes sont aussi acceptées :
 
 ```lisp
 (("name" . "Alice")
@@ -80,7 +84,7 @@ Les clés chaînes restent acceptées pour compatibilité :
 ```
 
 Les deux formes peuvent être mélangées. Une clé symbole est comparée sans tenir
-compte de la casse ; les clés chaînes restent sensibles à la casse. Deux
+compte de la casse ; les clés chaînes sont sensibles à la casse. Deux
 propriétés dont les noms ne diffèrent que par la casse ne peuvent donc pas être
 distinguées avec des symboles.
 
@@ -102,19 +106,24 @@ l’index est entier et dans les bornes, puis propage `'missing` et `'null`.
 
 ## Les noms
 
-Les noms suivent une règle fixe :
+Un nom d'accesseur se lit comme un chemin :
 
-- `_` sépare les mots ;
-- `:` construit un nom de sous-type ;
-- `->` sépare les propriétés.
+- `_` relie les mots d'un même nom ;
+- `:` introduit un type synthétique ;
+- `->` sépare chaque lecture de propriété.
 
 ```lisp
-(person->name data)
-(person:address->city address)
-(person->address->city data)
+(person->name data)             ; lit "name" dans une personne
+(person:address->city address)  ; lit "city" dans une adresse
+(person->address->city data)    ; lit l'adresse d'une personne, puis sa ville
 ```
 
-La clé JSON d'origine reste toujours intacte :
+`person:address` est un nom de type, pas une fonction : c'est le type
+synthétique de l'adresse inline. `person:address->city` attend donc une adresse,
+alors que `person->address->city` attend une personne. Ce cas est détaillé dans
+[Noms imbriqués : les cas subtils](../index.md#noms-imbriques).
+
+La clé JSON d'origine est conservée telle quelle :
 
 ```lisp
 (jsc_get x "deletedAt")
@@ -134,9 +143,10 @@ uv run jsc2lsp person.schema.json --prefix schme_ --runtime-prefix rt_
 
 ## Ce que le code ne fait pas
 
-Les accesseurs sont **en lecture seule** et ne valident pas les données. La
-validation est la responsabilité de l'étape Python qui convertit le JSON en
-AutoLISP. Cette séparation garde le code généré petit et prévisible.
+Les accesseurs sont **en lecture seule** et ne valident pas les données par
+rapport au schéma. La validation est la responsabilité de l'étape Python qui
+convertit le JSON en AutoLISP. Cette séparation garde le code généré petit et
+prévisible.
 
 ## Voir aussi
 

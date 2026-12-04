@@ -4,7 +4,7 @@ icon: lucide/braces
 
 # Schémas avancés
 
-Le générateur reste volontairement petit, mais il couvre déjà les schémas
+Le générateur est volontairement petit, mais il couvre les schémas
 réutilisables et les objets imbriqués.
 
 ## Réutiliser un type avec `$defs`
@@ -35,6 +35,9 @@ réutilisables et les objets imbriqués.
 (address->city (person->office person))
 ```
 
+Le type `Address` est partagé par plusieurs propriétés. Le générateur ne crée
+donc pas d'alias propre à un parent, comme `person->home->city`.
+
 ## Objets inline
 
 Un objet sans `$ref` reçoit un nom synthétique :
@@ -52,12 +55,18 @@ Un objet sans `$ref` reçoit un nom synthétique :
 }
 ```
 
-Résultat :
+L'objet reçoit le type synthétique `person:address`. Le générateur produit
+l'accès depuis ce type et l'accès depuis la personne :
 
 ```lisp
-(person->address person)                  ; l'objet adresse
-(person->address->city person)           ; accès direct depuis Person
+(person->address person)                 ; l'objet adresse
+(person:address->city address)           ; ville depuis une adresse
+(person->address->city person)           ; ville depuis une personne
 ```
+
+Les deux derniers appels ne prennent pas le même objet. Le cas complet est
+expliqué dans
+[Noms imbriqués : les cas subtils](../index.md#noms-imbriques).
 
 ## Références récursives
 
@@ -87,9 +96,9 @@ first-name -> person->first_name
 
 La génération échoue avec un message de collision.
 
-## Limites actuelles
+## Limites
 
-- `allOf` / `anyOf` / `oneOf` ne sont pas encore interprétés ;
+- `allOf` / `anyOf` / `oneOf` ne sont pas interprétés ;
 - `prefixItems` et les scopes `$id` imbriqués ne sont pas pris en charge ;
 - les `$ref` externes ne sont pas récupérés ;
 - la validation n'est pas générée.

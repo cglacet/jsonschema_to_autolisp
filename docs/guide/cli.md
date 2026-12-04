@@ -38,8 +38,9 @@ uv run jsc2lsp person.schema.json > person.lsp
 `--source-date` nécessite un fichier source. `--quiet` ne change pas le code
 généré.
 
-Les noms sont fixes : `_` sépare les mots, `:` construit les sous-types et
-`->` sépare les propriétés.
+Un nom d'accesseur se lit comme un chemin : `_` relie les mots, `:` introduit
+un type synthétique et `->` sépare les lectures de propriété. Le détail est
+dans [Comprendre le code généré](generated-code.md#les-noms).
 
 Le préfixe s'applique aux accesseurs générés (`schme_person->name`). Le préfixe
 du runtime est configurable (`jsc_` par défaut).

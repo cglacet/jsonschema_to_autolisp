@@ -50,9 +50,9 @@ l'ordre d'émission ; les méthodes `_...` sont internes.
 
 ## Les noms
 
-Les noms JSON sont découpés en mots, translittérés, puis assemblés avec `_`.
-Les sous-types utilisent `:` et les accesseurs `->`. Une collision de noms
-lève une erreur.
+Les noms JSON sont découpés en mots et translittérés. `_` relie les mots d'un
+même nom, `:` introduit un type synthétique et `->` marque une lecture de
+propriété. Une collision de noms lève une erreur.
 
 ::: jsonschema_to_autolisp.names.identifier
 

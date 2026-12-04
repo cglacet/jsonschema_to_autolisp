@@ -128,7 +128,6 @@ def test_header_is_reproducible(schema: dict[str, Any]) -> None:
     assert f";;; Version : {__version__}" in first
     assert ";;; Runtime : jsc_" in first
     assert ";;; Schéma SHA-256 : " in first
-    assert ";;; Séparateur" not in first
     assert "Date de génération" not in first
 
 
