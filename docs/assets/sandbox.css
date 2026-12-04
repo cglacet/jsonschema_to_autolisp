@@ -376,12 +376,14 @@ a.sandbox-badge:hover {
 }
 
 .sandbox-interpreter-repo:focus-visible,
-.sandbox-interpreter-help:focus-visible {
+.sandbox-interpreter-help:focus-visible,
+.sandbox-interpreter-settings:focus-visible {
   outline: 2px solid var(--md-accent-fg-color);
   outline-offset: 2px;
 }
 
-.sandbox-interpreter-help {
+.sandbox-interpreter-help,
+.sandbox-interpreter-settings {
   align-items: center;
   border-radius: 999px;
   color: var(--sandbox-muted);
@@ -391,13 +393,45 @@ a.sandbox-badge:hover {
   transition: color 120ms ease;
 }
 
-.sandbox-interpreter-help svg {
+.sandbox-interpreter-settings {
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  flex: 0 0 auto;
+  height: 1rem;
+  padding: 0;
+  width: 1rem;
+}
+
+.sandbox-interpreter-help svg,
+.sandbox-interpreter-settings svg {
   height: 0.9rem;
   width: 0.9rem;
 }
 
-.sandbox-interpreter-help:hover {
+.sandbox-interpreter-help:hover,
+.sandbox-interpreter-settings:hover {
   color: var(--md-primary-fg-color);
+}
+
+.sandbox-theme-panel {
+  align-items: center;
+  background: color-mix(in srgb, var(--md-default-fg-color) 4%, transparent);
+  border: 1px solid var(--sandbox-border);
+  border-radius: 0.35rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  padding: 0.55rem 0.7rem;
+}
+
+.sandbox-theme-panel[hidden] {
+  display: none;
+}
+
+.sandbox-theme-panel label {
+  font-size: 0.72rem;
+  font-weight: 700;
 }
 
 .sandbox-interpreter-fields {

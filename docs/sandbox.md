@@ -196,9 +196,42 @@ il est traité par Python compilé en WebAssembly via Pyodide.
           </svg>
           <span>VeLisp</span>
         </a>
+        <button
+          id="sandbox-editor-settings"
+          class="sandbox-interpreter-settings"
+          type="button"
+          aria-label="Thème des éditeurs"
+          aria-expanded="false"
+          title="Thème des éditeurs"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.38a2 2 0 0 0-.73-2.73l-.15-.09a2 2 0 0 1-1-1.74v-.51a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path>
+            <circle cx="12" cy="12" r="3"></circle>
+          </svg>
+        </button>
       </span>
     </div>
     <div class="sandbox-interpreter-body">
+      <div id="sandbox-editor-theme-panel" class="sandbox-theme-panel" hidden>
+        <label for="sandbox-editor-theme">Thème des éditeurs</label>
+        <select id="sandbox-editor-theme">
+          <option value="auto">Auto (clair/sombre)</option>
+          <option value="neo">Neo (clair)</option>
+          <option value="material-darker">Material Dark</option>
+          <option value="dracula">Dracula</option>
+          <option value="monokai">Monokai</option>
+          <option value="eclipse">Eclipse</option>
+        </select>
+        <span class="sandbox-hint">sauvegardé localement</span>
+      </div>
       <p class="sandbox-interpreter-intro">
         Le code généré est rechargé à chaque exécution. La variable
         <code>data</code> reçoit la valeur ci-dessous, lue avec

@@ -158,7 +158,9 @@ Le bundle est distribué sous GPL-3.0-or-later ; `docs/assets/velisp.LICENSE.txt
 contient la licence et le source reste disponible sur le fork.
 
 Les éditeurs du bac à sable utilisent CodeMirror 5 chargé depuis jsDelivr. Si le
-CDN est indisponible, les textareas restent utilisables.
+CDN est indisponible, les textareas restent utilisables. Le thème est choisi via
+la roue crantée et mémorisé dans `localStorage`
+(`jsc-sandbox-editor-theme`).
 
 La documentation suit trois niveaux de lecture : **Guide** pour démarrer,
 **Bac à sable** pour expérimenter, **Internals** pour les docstrings et les

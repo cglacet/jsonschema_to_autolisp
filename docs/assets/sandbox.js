@@ -7,6 +7,15 @@ const SCRIPT_URL = document.currentScript?.src;
   const PYODIDE_INDEX = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;
   const CODEMIRROR_VERSION = "5.65.16";
   const CODEMIRROR_BASE = `https://cdn.jsdelivr.net/npm/codemirror@${CODEMIRROR_VERSION}/`;
+  const THEME_STORAGE_KEY = "jsc-sandbox-editor-theme";
+  const EDITOR_THEMES = new Set([
+    "auto",
+    "neo",
+    "material-darker",
+    "dracula",
+    "monokai",
+    "eclipse",
+  ]);
   const MANIFEST_URL = SCRIPT_URL
     ? new URL("sandbox-wheel.json", SCRIPT_URL).href
     : null;
@@ -36,6 +45,11 @@ const SCRIPT_URL = document.currentScript?.src;
     const htmlFrame = document.getElementById("sandbox-html-frame");
     const htmlClose = document.getElementById("sandbox-html-close");
     const lolNotice = document.getElementById("sandbox-lol-notice");
+    const editorSettingsButton = document.getElementById(
+      "sandbox-editor-settings",
+    );
+    const themePanel = document.getElementById("sandbox-editor-theme-panel");
+    const themeSelect = document.getElementById("sandbox-editor-theme");
 
     if (
       !schemaInput ||
@@ -57,7 +71,10 @@ const SCRIPT_URL = document.currentScript?.src;
       !htmlPanel ||
       !htmlFrame ||
       !htmlClose ||
-      !lolNotice
+      !lolNotice ||
+      !editorSettingsButton ||
+      !themePanel ||
+      !themeSelect
     ) {
       return;
     }
@@ -73,6 +90,8 @@ const SCRIPT_URL = document.currentScript?.src;
     let dataEditor = null;
     let expressionEditor = null;
     let syncingEditor = false;
+    let editorTheme = readStoredTheme();
+    themeSelect.value = editorTheme;
     const veLispPending = new Map();
     const lolHelp = document.querySelector(".sandbox-interpreter-help");
     const lolDetails = document
@@ -112,6 +131,51 @@ const SCRIPT_URL = document.currentScript?.src;
       syncingEditor = true;
       editor.setValue(value);
       syncingEditor = false;
+    }
+
+    function readStoredTheme() {
+      try {
+        const value = localStorage.getItem(THEME_STORAGE_KEY);
+        return EDITOR_THEMES.has(value) ? value : "auto";
+      } catch {
+        return "auto";
+      }
+    }
+
+    function storeTheme(value) {
+      try {
+        localStorage.setItem(THEME_STORAGE_KEY, value);
+      } catch {
+        // Le stockage local peut être indisponible en navigation privée.
+      }
+    }
+
+    function isDarkScheme() {
+      const scheme = document.body.getAttribute("data-md-color-scheme");
+      if (scheme) {
+        return scheme === "slate";
+      }
+      return window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false;
+    }
+
+    function resolveEditorTheme() {
+      const selected = themeSelect.value || "auto";
+      if (selected !== "auto") {
+        return selected;
+      }
+      return isDarkScheme() ? "material-darker" : "neo";
+    }
+
+    function applyEditorTheme() {
+      const theme = resolveEditorTheme();
+      for (const editor of [schemaEditor, dataEditor, expressionEditor]) {
+        editor?.setOption("theme", theme);
+      }
+    }
+
+    function closeThemePanel() {
+      themePanel.hidden = true;
+      editorSettingsButton.setAttribute("aria-expanded", "false");
     }
 
     function onWorkerMessage(event) {
@@ -544,9 +608,18 @@ const SCRIPT_URL = document.currentScript?.src;
 
     async function setupEditors() {
       try {
+        const themeFiles = [
+          "neo",
+          "material-darker",
+          "dracula",
+          "monokai",
+          "eclipse",
+        ];
         await Promise.all([
           loadStyle(`${CODEMIRROR_BASE}lib/codemirror.css`),
-          loadStyle(`${CODEMIRROR_BASE}theme/material-darker.css`),
+          ...themeFiles.map((theme) =>
+            loadStyle(`${CODEMIRROR_BASE}theme/${theme}.css`),
+          ),
         ]);
         await loadScript(`${CODEMIRROR_BASE}lib/codemirror.js`);
         await Promise.all(
@@ -600,6 +673,16 @@ const SCRIPT_URL = document.currentScript?.src;
             expressionEdited = true;
           }
         });
+
+        applyEditorTheme();
+        const schemeObserver = new MutationObserver(applyEditorTheme);
+        schemeObserver.observe(document.body, {
+          attributes: true,
+          attributeFilter: ["data-md-color-scheme"],
+        });
+        window
+          .matchMedia?.("(prefers-color-scheme: dark)")
+          ?.addEventListener?.("change", applyEditorTheme);
 
         requestAnimationFrame(() => {
           schemaEditor?.refresh();
@@ -820,6 +903,41 @@ generate(
       if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
         event.preventDefault();
         evaluateExpression();
+      }
+    });
+
+    editorSettingsButton.addEventListener("click", (event) => {
+      event.stopPropagation();
+      const opening = themePanel.hidden;
+      themePanel.hidden = !opening;
+      editorSettingsButton.setAttribute("aria-expanded", String(opening));
+      if (opening) {
+        themeSelect.focus();
+      }
+    });
+
+    themeSelect.addEventListener("change", () => {
+      editorTheme = themeSelect.value;
+      storeTheme(editorTheme);
+      applyEditorTheme();
+    });
+
+    document.addEventListener("click", (event) => {
+      if (themePanel.hidden) {
+        return;
+      }
+      if (
+        themePanel.contains(event.target) ||
+        editorSettingsButton.contains(event.target)
+      ) {
+        return;
+      }
+      closeThemePanel();
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        closeThemePanel();
       }
     });
 
