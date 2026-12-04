@@ -8,7 +8,7 @@ from collections.abc import Iterable
 from pathlib import Path
 
 from .model import Field, TypeDef
-from .names import ACCESS_SEPARATOR, TYPE_SEPARATOR, unique, validate_prefix
+from .names import ACCESS_SEPARATOR, TYPE_SEPARATOR, reserve, validate_prefix
 from .schema import Schema, is_array_schema, is_object_schema
 from .version import __version__
 
@@ -387,19 +387,41 @@ def _emit_accessor(
     return f"{doc}\n(defun {function_name} (x)\n  {body}\n)\n"
 
 
-def _root_accessor_prefix(td: TypeDef) -> str | None:
-    """Retourne le préfixe d'accès racine d'un type inline.
+def _parent_accessor_prefix(td: TypeDef) -> str | None:
+    """Retourne le préfixe d'accès depuis le parent d'un type inline.
 
     Args:
         td: Type inline.
 
     Returns:
-        Le préfixe ``root->path``, ou ``None`` si le type n'est pas inline.
+        Le préfixe ``parent->chemin``, ou ``None`` si le type n'est pas inline.
     """
     if not td.path or TYPE_SEPARATOR not in td.name:
         return None
     parts = td.name.split(TYPE_SEPARATOR)
-    return parts[0] + "".join(f"{ACCESS_SEPARATOR}{part}" for part in parts[1:])
+    keep = len(parts) - len(td.path)
+    if keep < 1:
+        return None
+    parent = TYPE_SEPARATOR.join(parts[:keep])
+    return parent + "".join(f"{ACCESS_SEPARATOR}{part}" for part in parts[keep:])
+
+
+def accessor_count(td: TypeDef) -> int:
+    """Compte les accesseurs générés pour un type objet.
+
+    Impact : fournit le nombre affiché par le résumé CLI pour un type, alias
+    compris.
+
+    Args:
+        td: Type à compter.
+
+    Returns:
+        Le nombre de fonctions ``defun`` produites pour ce type.
+    """
+    if not td.fields:
+        return 0
+    has_parent_accessors = _parent_accessor_prefix(td) is not None
+    return len(td.fields) * (2 if has_parent_accessors else 1)
 
 
 def _emit_type(
@@ -413,7 +435,7 @@ def _emit_type(
     Impact : fixe l'ordre, les noms et les collisions des accesseurs
     d'un type via
     [`_emit_accessor`][jsonschema_to_autolisp.emitters._emit_accessor]
-    et [`unique`][jsonschema_to_autolisp.names.unique].
+    et [`reserve`][jsonschema_to_autolisp.names.reserve].
 
     Args:
         td: Type à émettre.
@@ -436,7 +458,7 @@ def _emit_type(
 
     chunks = []
     for field in td.fields:
-        function_name = unique(
+        function_name = reserve(
             f"{prefix}{td.name}{ACCESS_SEPARATOR}{field.name}",
             used_names,
         )
@@ -452,11 +474,11 @@ def _emit_type(
             )
         )
 
-    root_prefix = _root_accessor_prefix(td)
-    if root_prefix is not None:
+    parent_prefix = _parent_accessor_prefix(td)
+    if parent_prefix is not None:
         for field in td.fields:
-            function_name = unique(
-                f"{prefix}{root_prefix}{ACCESS_SEPARATOR}{field.name}",
+            function_name = reserve(
+                f"{prefix}{parent_prefix}{ACCESS_SEPARATOR}{field.name}",
                 used_names,
             )
             chunks.append(
@@ -466,7 +488,7 @@ def _emit_type(
                     function_name,
                     runtime_get,
                     path=td.path,
-                    param_display=td.root_display or td.display,
+                    param_display=td.parent_display or td.display,
                     remark_display=td.display,
                 )
             )
@@ -556,7 +578,7 @@ def emit_document(
         f";;; Version : {__version__}",
         f";;; Source : {_inline_text(source_name)}",
         f";;; Préfixe : {_inline_text(prefix) or '(aucun)'}",
-        f";;; Runtime : {_inline_text(runtime_prefix) or '(aucun)'}",
+        f";;; Préfixe runtime : {_inline_text(runtime_prefix) or '(aucun)'}",
     ]
     if source_modified_at:
         parts.append(f";;; Date du schéma : {_inline_text(source_modified_at)}")

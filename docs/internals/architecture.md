@@ -4,8 +4,8 @@ icon: lucide/network
 
 # Architecture
 
-Le projet tient en quatre modules Python et un petit runtime AutoLISP. Le bac à
-sable et la documentation vivent en dehors du paquet.
+Le générateur tient en quelques modules Python et un petit runtime AutoLISP. Le
+bac à sable et la documentation vivent en dehors du paquet.
 
 ```text
 JSON Schema
@@ -20,7 +20,7 @@ emitters.py ──► commentaires + defun
 person.lsp ──► runtime jsc_*
 ```
 
-## Les trois étages
+## Les composants
 
 1. **Compiler** : valide le schéma avec `jsonschema`, résout les `$ref` avec
    `referencing`, puis construit un graphe de types.
@@ -31,6 +31,7 @@ person.lsp ──► runtime jsc_*
    AutoLispExt.
 6. **Runtime** : fournit les helpers `jsc_*` utilisés par le code généré. Leur
    préfixe est configurable avec `--runtime-prefix`.
+7. **CLI** : lit le schéma, pilote la génération et affiche le résumé.
 
 ## Lire les docstrings
 

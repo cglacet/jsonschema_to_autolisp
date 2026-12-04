@@ -38,9 +38,9 @@ compte de la casse : deux propriétés dont les noms ne diffèrent que par la ca
 ne peuvent pas être distinguées avec des symboles. Si une clé apparaît plusieurs
 fois, la première occurrence gagne.
 
-Sentinelle supplémentaire : `'missing`, retournée quand une clé manque ou que la
-valeur ne peut pas être parcourue. `'null` et `'missing` se propagent dans les
-accès imbriqués.
+Sentinelle supplémentaire : `'missing`, retournée quand une clé ou un index
+manque, ou que la valeur ne peut pas être parcourue. `'null` et `'missing` se
+propagent dans les accès imbriqués.
 
 ## Sortie attendue
 
@@ -73,9 +73,9 @@ produire :
 Les commentaires suivent le format AutoLispExt et sont placés juste avant chaque
 `defun`.
 
-L'en-tête généré contient toujours la version du paquet, le nom du schéma, le
-préfixe runtime et une empreinte SHA-256 stable. Il ne contient pas de timestamp
-par défaut.
+L'en-tête généré contient toujours la version du paquet, le nom du schéma, les
+préfixes d'accesseurs et de runtime, et une empreinte SHA-256 stable. Il ne
+contient pas de timestamp par défaut.
 
 ## Architecture
 

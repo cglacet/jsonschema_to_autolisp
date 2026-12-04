@@ -105,13 +105,13 @@ def validate_prefix(prefix: str) -> str:
         raise ValueError(
             "préfixe invalide : utiliser un nom de symbole AutoLISP "
             "sans espace, point, parenthèse, guillemet, apostrophe, "
-            "point-virgule, slash, deux-points, chevron, ni signe inférieur"
+            "point-virgule, slash, deux-points ni chevrons"
         )
     return prefix
 
 
-def unique(base: str, used: set[str]) -> str:
-    """Vérifie qu'un nom AutoLISP est unique.
+def reserve(base: str, used: set[str]) -> str:
+    """Réserve un nom AutoLISP en refusant les collisions.
 
     Args:
         base: Nom souhaité.
@@ -128,7 +128,7 @@ def unique(base: str, used: set[str]) -> str:
     Example:
         ```python
         >>> used = {"person"}
-        >>> unique("person", used)
+        >>> reserve("person", used)
         Traceback (most recent call last):
         ...
         ValueError: collision de nom AutoLISP : 'person'

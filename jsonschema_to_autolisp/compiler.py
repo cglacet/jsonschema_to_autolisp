@@ -9,7 +9,7 @@ from jsonschema import validators
 from referencing import Registry, Resource
 
 from .model import Field, TypeDef
-from .names import TYPE_SEPARATOR, identifier, pascal, unique
+from .names import TYPE_SEPARATOR, identifier, pascal, reserve
 from .schema import (
     Schema,
     description,
@@ -107,7 +107,7 @@ class SchemaCompiler:
             return None
 
         root_title = schema_title(self.schema)
-        return unique(
+        return reserve(
             identifier(root_title or "root"),
             self.used_type_names,
         )
@@ -137,7 +137,7 @@ class SchemaCompiler:
         for key, subschema in self._iter_defs():
             self._create_type(
                 subschema,
-                name=unique(identifier(key), self.used_type_names),
+                name=reserve(identifier(key), self.used_type_names),
                 display=self._display_name(subschema, key),
             )
 
@@ -232,7 +232,7 @@ class SchemaCompiler:
         Returns:
             Le champ construit.
         """
-        field_name = unique(identifier(key), used_field_names)
+        field_name = reserve(identifier(key), used_field_names)
         field = Field(
             key=key,
             name=field_name,
@@ -253,7 +253,7 @@ class SchemaCompiler:
                 name_hint=name_hint,
                 display_hint=self._display_name(prop, f"{td.display}{pascal(key)}"),
                 path=[*td.path, key],
-                root_display=td.root_display or td.display,
+                parent_display=td.parent_display or td.display,
             )
         elif is_array_schema(prop):
             field.item_ref = self._item_ref_for(
@@ -352,7 +352,7 @@ class SchemaCompiler:
         name: str,
         display: str,
         path: list[str] | None = None,
-        root_display: str | None = None,
+        parent_display: str | None = None,
     ) -> TypeDef:
         """Crée un type, ou retourne celui déjà associé au même schéma.
 
@@ -362,8 +362,8 @@ class SchemaCompiler:
             schema: Schéma du type.
             name: Nom normalisé du type.
             display: Nom lisible pour la documentation.
-            path: Clés JSON depuis la racine du type.
-            root_display: Nom lisible de l'objet attendu par les accesseurs.
+            path: Clés JSON depuis l'objet parent.
+            parent_display: Nom lisible de l'objet attendu par les accesseurs parent.
 
         Returns:
             Le type créé ou existant.
@@ -378,7 +378,7 @@ class SchemaCompiler:
             schema=schema,
             description=description(schema),
             path=list(path or []),
-            root_display=root_display or display,
+            parent_display=parent_display or display,
         )
         if isinstance(schema, dict):
             self.by_schema_id[id(schema)] = td
@@ -393,20 +393,20 @@ class SchemaCompiler:
         name_hint: str,
         display_hint: str | None = None,
         path: list[str] | None = None,
-        root_display: str | None = None,
+        parent_display: str | None = None,
     ) -> TypeDef:
         """Retourne ou crée un type pour un schéma donné.
 
         Impact : nomme et enregistre les types synthétiques via
         [`_create_type`][jsonschema_to_autolisp.compiler.SchemaCompiler._create_type]
-        et [`unique`][jsonschema_to_autolisp.names.unique].
+        et [`reserve`][jsonschema_to_autolisp.names.reserve].
 
         Args:
             schema: Schéma à enregistrer.
             name_hint: Nom proposé si le type doit être créé.
             display_hint: Nom lisible proposé.
-            path: Clés JSON depuis la racine du type.
-            root_display: Nom lisible de l'objet attendu par les accesseurs.
+            path: Clés JSON depuis l'objet parent.
+            parent_display: Nom lisible de l'objet attendu par les accesseurs parent.
 
         Returns:
             Le type existant ou nouvellement créé.
@@ -417,10 +417,10 @@ class SchemaCompiler:
 
         return self._create_type(
             schema,
-            name=unique(name_hint, self.used_type_names),
+            name=reserve(name_hint, self.used_type_names),
             display=display_hint or self._display_name(schema, name_hint),
             path=path,
-            root_display=root_display,
+            parent_display=parent_display,
         )
 
     def _type_for_ref(

@@ -45,7 +45,7 @@ def generate(
 
     Raises:
         jsonschema.exceptions.SchemaError: Si le schéma est invalide.
-        ValueError: Si une référence est introuvable, circulaire, ou si le
+        ValueError: Si une référence est introuvable ou circulaire, ou si un
             préfixe n'est pas un symbole AutoLISP valide.
 
     Example:

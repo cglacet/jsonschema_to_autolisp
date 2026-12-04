@@ -32,9 +32,9 @@ chaînes (`("name" . "Alice")`). Les clés symboles sont comparées sans tenir
 compte de la casse. Si une clé apparaît plusieurs fois, la première occurrence
 gagne.
 
-Les accesseurs retournent `'missing` quand une clé est absente ou que la valeur
-ne peut pas être parcourue. `'null` et `'missing` se propagent dans les accès
-imbriqués.
+Les accesseurs retournent `'missing` quand une clé ou un index manque, ou que
+la valeur ne peut pas être parcourue. `'null` et `'missing` se propagent dans
+les accès imbriqués.
 
 ## Votre premier schéma
 

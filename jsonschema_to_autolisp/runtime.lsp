@@ -5,7 +5,8 @@
 ;;; Les clés symboles sont recommandées : ((name . "Alice")).
 ;;; Les tableaux sont des listes.
 ;;; true/false/null sont les symboles 'true, 'false et 'null.
-;;; Les accesseurs retournent 'missing quand une valeur ou une clé manque.
+;;; Les accesseurs retournent 'missing quand une clé ou un index manque,
+;;; ou quand une valeur ne peut pas être parcourue.
 ;;; ---------------------------------------------------------------------------
 
 ;|
@@ -64,7 +65,7 @@
 
 ;|
   @Description Lit INDEX dans un tableau, comme nth mais sans erreur.
-  @Param lst Liste tableau, 'null, ou 'missing.
+  @Param lst Liste (tableau), 'null, ou 'missing.
   @Param index Index entier.
   @Returns Valeur, 'null, ou 'missing.
   @Remark Vérifie la liste, l'index entier et les bornes ; nth ne le fait pas.

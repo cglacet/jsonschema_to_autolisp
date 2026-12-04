@@ -11,6 +11,7 @@ from referencing.jsonschema import (
     DRAFT7,
     DRAFT201909,
     DRAFT202012,
+    Specification,
 )
 
 Schema = dict[str, Any] | bool
@@ -139,7 +140,7 @@ def ref_tail(ref: str) -> str:
     return ref.rsplit("/", 1)[-1].replace("~1", "/").replace("~0", "~")
 
 
-def specification(schema: Schema) -> Any:
+def specification(schema: Schema) -> Specification:
     """Choisit la spécification ``referencing`` correspondant au brouillon.
 
     Impact : choisit la sémantique de référence utilisée par le compilateur.

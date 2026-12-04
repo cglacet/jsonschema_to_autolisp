@@ -4,7 +4,8 @@ icon: lucide/code
 
 # Comprendre le code généré
 
-Le générateur produit une fonction AutoLISP par propriété d'objet. Chaque
+Le générateur produit un accesseur AutoLISP par propriété d'objet. Un objet
+inline en produit deux : un pour son type et un pour son parent. Chaque
 fonction est un simple lecteur, jamais un mutateur.
 
 ## Anatomie d'un accesseur
@@ -36,7 +37,7 @@ Le fichier commence par un en-tête stable :
 ;;; Version : 0.1.0
 ;;; Source : person.schema.json
 ;;; Préfixe : (aucun)
-;;; Runtime : jsc_
+;;; Préfixe runtime : jsc_
 ;;; Schéma SHA-256 : ...
 ;;; Sentinelles : 'true 'false 'null 'missing
 ```
@@ -49,7 +50,7 @@ non reproductible ; ils sont donc désactivés par défaut.
 
 | Valeur | Signification |
 |---|---|
-| `'missing` | clé absente ou valeur impossible à parcourir |
+| `'missing` | clé ou index absent, ou valeur impossible à parcourir |
 | `'null` | valeur JSON `null` |
 | `'true` / `'false` | booléens JSON |
 | `nil` | liste vide |
@@ -102,7 +103,9 @@ Un tableau est une liste AutoLISP. Utilisez `jsc_nth` pour un accès sûr :
 ```
 
 `jsc_nth` est un `nth` protégé : il vérifie que la valeur est une liste, que
-l’index est entier et dans les bornes, puis propage `'missing` et `'null`.
+l’index est entier et dans les bornes, puis propage `'missing` et `'null`. Le
+cas d’un index absent est détaillé dans
+[Noms imbriqués : les cas subtils](../index.md#noms-imbriques).
 
 ## Les noms
 

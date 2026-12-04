@@ -133,8 +133,9 @@ Il gère aussi les cas qui demandent plus de code à la main :
 | objet imbriqué | plusieurs `assoc` et `cdr` | un seul appel |
 | tableau | `nth` à la main | `jsc_nth` |
 
-`'missing` veut dire « clé absente ». `nil` peut aussi représenter une liste
-vide, donc il ne permet pas de faire la différence.
+`'missing` veut dire « valeur absente » : clé manquante, index hors bornes ou
+valeur impossible à parcourir. `nil` peut aussi représenter une liste vide, donc
+il ne permet pas de faire la différence.
 
 Pour un objet imbriqué, l’accesseur prend directement l’objet de départ :
 
@@ -168,9 +169,9 @@ compte de la casse : deux propriétés dont les noms ne diffèrent que par la ca
 ne peuvent donc pas être distinguées avec des symboles. Si une clé apparaît
 plusieurs fois, la première occurrence gagne.
 
-Les accesseurs retournent `'missing` lorsque la clé est absente ou que la valeur
-ne peut pas être parcourue. `'null` et `'missing` sont conservés dans les accès
-imbriqués.
+Les accesseurs retournent `'missing` lorsqu'une clé ou un index manque, ou que
+la valeur ne peut pas être parcourue. `'null` et `'missing` sont conservés dans
+les accès imbriqués.
 
 ## Tests
 
@@ -317,7 +318,9 @@ Sans `jsc_nth`, on utilise `nth` directement. Si l'index existe, il renvoie
 l'élément ; sinon, il renvoie `nil` :
 
 ```lisp
-(setq addresses (person->previous_addresses person))
+(setq addresses
+  '(((city . "Lyon"))
+    ((city . "Turin"))))
 
 (nth 0 addresses)  ; première adresse
 (nth 99 addresses) ; nil : l'index 99 n'existe pas
@@ -344,6 +347,11 @@ qu'il est dans les bornes.
 
 Le type de l'élément n'est pas une personne, donc il n'existe pas d'alias
 `person->previous_addresses->city` qui prendrait directement la personne.
+
+Si l'élément contient lui-même un objet inline, l'alias part du type de
+l'élément : `person:previous_addresses->geo->lat` prend un élément de
+`previousAddresses`, tandis que `person:previous_addresses:geo->lat` prend le
+type `geo`.
 
 ### Pourquoi cette distinction ?
 

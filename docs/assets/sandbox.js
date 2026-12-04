@@ -1019,7 +1019,9 @@ json.dumps({"output": output, "interpreter": interpreter})
         const { output: code, interpreter } = JSON.parse(resultJson);
         interpreterCode = interpreter;
         setOutput(code);
-        const runtimeStale = !interpreterCode.includes("(defun jsc_key_equal");
+        const runtimeStale = !interpreterCode.includes(
+          `(defun ${runtimePrefixInput.value}key_equal`,
+        );
         if (runtimeStale) {
           setStatus(
             "Runtime obsolète détecté. Rechargez la page (Ctrl+F5) pour mettre à jour Pyodide.",

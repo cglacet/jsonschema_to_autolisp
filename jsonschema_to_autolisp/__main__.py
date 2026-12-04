@@ -26,7 +26,7 @@ from rich.progress import (
 from rich.table import Table
 
 from .compiler import SchemaCompiler
-from .emitters import DEFAULT_RUNTIME_PREFIX, emit_document
+from .emitters import DEFAULT_RUNTIME_PREFIX, accessor_count, emit_document
 from .model import TypeDef
 from .schema import Schema
 from .version import __version__
@@ -149,16 +149,16 @@ def _summary(
         description = td.description.splitlines()[0] if td.description else ""
         table.add_row(
             escape(td.display),
-            str(len(td.fields)),
+            str(accessor_count(td)),
             escape(description),
         )
 
     destination = output if output and output != "-" else "stdout"
-    accessor_count = sum(len(td.fields) for td in object_types)
+    total = sum(accessor_count(td) for td in object_types)
     console.print(table)
     console.print(f"[dim]Source :[/] {escape(generation.source_name)}")
     console.print(
-        f"[green]✓[/] {accessor_count} accesseurs, "
+        f"[green]✓[/] {total} accesseurs, "
         f"{len(object_types)} types, "
         f"{len(generation.text.encode('utf-8'))} octets "
         f"→ [bold]{escape(destination)}[/]"
@@ -208,7 +208,8 @@ def _generate(
         OSError: Si un fichier ne peut pas être lu ou écrit.
         json.JSONDecodeError: Si l'entrée n'est pas du JSON valide.
         jsonschema.exceptions.SchemaError: Si le schéma est invalide.
-        ValueError: Si une référence est introuvable ou circulaire.
+        ValueError: Si une référence est introuvable ou circulaire, si un préfixe
+            est invalide, ou si un nom entre en collision.
     """
     with _progress(quiet) as progress:
         task = progress.add_task("Lecture du schéma", total=4)
@@ -315,7 +316,7 @@ def run(
     quiet: Annotated[
         bool,
         Parameter(
-            help="Désactiver les couleurs et la progression.",
+            help="Désactiver couleurs, progression et résumé.",
             negative="",
         ),
     ] = False,

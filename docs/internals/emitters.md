@@ -63,7 +63,7 @@ Les labels servent uniquement à produire des commentaires `@Param` et
 ## Rendu
 
 Le rendu construit les blocs `;| ... |;` et les `defun`, puis réserve les noms
-pour éviter les collisions avec le runtime.
+pour éviter les collisions entre accesseurs et avec le runtime.
 
 Un objet inline a deux points de vue : le type synthétique (`person:address`)
 et le chemin depuis son parent (`person->address`). `_emit_accessor` produit les
@@ -72,10 +72,14 @@ accesseurs correspondants : `person:address->city` lit une adresse, tandis que
 chaînés à `jsc_get`. Le point de vue utilisateur est détaillé dans
 [Noms imbriqués : les cas subtils](../index.md#noms-imbriques).
 
+`accessor_count` compte ces deux points de vue pour le résumé de la CLI.
+
 ::: jsonschema_to_autolisp.emitters._doc_comment
 
 ::: jsonschema_to_autolisp.emitters._emit_accessor
 
-::: jsonschema_to_autolisp.emitters._root_accessor_prefix
+::: jsonschema_to_autolisp.emitters._parent_accessor_prefix
 
 ::: jsonschema_to_autolisp.emitters._emit_type
+
+::: jsonschema_to_autolisp.emitters.accessor_count

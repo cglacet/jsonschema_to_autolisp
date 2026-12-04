@@ -10,7 +10,8 @@ import pytest
 from jsonschema.exceptions import SchemaError
 
 from jsonschema_to_autolisp import __version__, generate
-from jsonschema_to_autolisp.emitters import _schema_digest
+from jsonschema_to_autolisp.compiler import SchemaCompiler
+from jsonschema_to_autolisp.emitters import _schema_digest, accessor_count
 
 FIXTURE = Path(__file__).parent / "fixtures" / "person.schema.json"
 
@@ -82,6 +83,38 @@ def test_inline_array_item_type_name() -> None:
     assert "(defun person->previous_addresses->city (x)" not in output
 
 
+def test_nested_inline_object_in_array_item_uses_item_relative_alias() -> None:
+    schema = {
+        "title": "Person",
+        "type": "object",
+        "properties": {
+            "previousAddresses": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "geo": {
+                            "type": "object",
+                            "properties": {"lat": {"type": "number"}},
+                        }
+                    },
+                },
+            }
+        },
+    }
+    output = generate(schema)
+    assert "(defun person:previous_addresses:geo->lat (x)" in output
+    assert "(defun person:previous_addresses->geo->lat (x)" in output
+    assert "(defun person->previous_addresses->geo->lat (x)" not in output
+
+
+def test_accessor_count_matches_generated_defuns(schema: dict[str, Any]) -> None:
+    types = SchemaCompiler(schema).build()
+    output = generate(schema, include_runtime=False)
+    defun_count = sum(1 for line in output.splitlines() if line.startswith("(defun "))
+    assert sum(accessor_count(td) for td in types) == defun_count
+
+
 def test_scalar_definition_does_not_get_accessors(schema: dict[str, Any]) -> None:
     output = generate(schema)
     assert "Code (String)" in output
@@ -126,7 +159,7 @@ def test_header_is_reproducible(schema: dict[str, Any]) -> None:
     second = generate(schema, include_runtime=False)
     assert first == second
     assert f";;; Version : {__version__}" in first
-    assert ";;; Runtime : jsc_" in first
+    assert ";;; Préfixe runtime : jsc_" in first
     assert ";;; Schéma SHA-256 : " in first
     assert "Date de génération" not in first
 
@@ -171,7 +204,7 @@ def test_runtime_prefix() -> None:
     assert "(defun rt_get (obj key / pair)" in output
     assert '(rt_get x "name")' in output
     assert "jsc_get" not in output
-    assert ";;; Runtime : rt_" in output
+    assert ";;; Préfixe runtime : rt_" in output
 
 
 def test_invalid_prefix(schema: dict[str, Any]) -> None:

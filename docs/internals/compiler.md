@@ -58,7 +58,7 @@ propriété. Une collision de noms lève une erreur.
 
 ::: jsonschema_to_autolisp.names.pascal
 
-::: jsonschema_to_autolisp.names.unique
+::: jsonschema_to_autolisp.names.reserve
 
 ## Détection et métadonnées
 
