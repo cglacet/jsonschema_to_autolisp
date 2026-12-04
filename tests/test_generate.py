@@ -48,6 +48,14 @@ def schema() -> dict[str, Any]:
                 "person-address-city",
             ],
         ),
+        (
+            "->",
+            [
+                "person->name",
+                "person->deleted->at",
+                "person->address->city",
+            ],
+        ),
     ],
 )
 def test_separator_names(
@@ -70,6 +78,13 @@ def test_inline_object_gets_synthetic_type(schema: dict[str, Any]) -> None:
     output = generate(schema)
     assert "(defun person:address (x)" in output
     assert "(defun person:address:city (x)" in output
+
+
+def test_nested_accessor_reads_from_root_object(schema: dict[str, Any]) -> None:
+    output = generate(schema)
+    assert (
+        '(defun person:address:city (x)\n  (jsc_get (jsc_get x "address") "city")\n)\n'
+    ) in output
 
 
 def test_ref_reuses_named_type(schema: dict[str, Any]) -> None:

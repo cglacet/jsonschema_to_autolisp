@@ -56,7 +56,7 @@ Résultat :
 
 ```lisp
 (person:address person)                  ; l'objet adresse
-(person:address:city (person:address person))
+(person:address:city person)             ; accès direct depuis Person
 ```
 
 ## Références récursives

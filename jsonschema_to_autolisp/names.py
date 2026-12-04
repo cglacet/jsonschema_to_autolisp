@@ -6,7 +6,7 @@ import re
 import unicodedata
 from typing import Literal, get_args
 
-Separator = Literal[":", "_", "-"]
+Separator = Literal[":", "->", "_", "-"]
 SEPARATORS = get_args(Separator)
 
 _FORBIDDEN_PREFIX = re.compile(r"""[\s().'";/]""")

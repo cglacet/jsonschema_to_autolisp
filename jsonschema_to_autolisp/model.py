@@ -43,6 +43,8 @@ class TypeDef:
         display: Nom lisible pour la documentation.
         schema: Nœud de schéma d'origine.
         description: Description destinée à la documentation.
+        path: Clés JSON à traverser depuis l'objet racine du type.
+        root_display: Nom lisible de l'objet attendu par les accesseurs.
         fields: Propriétés du type lorsqu'il décrit un objet.
         item_ref: Type des éléments lorsqu'il décrit un tableau.
     """
@@ -51,6 +53,8 @@ class TypeDef:
     display: str
     schema: Schema
     description: str | None = None
+    path: list[str] = field(default_factory=list)
+    root_display: str = ""
     fields: list[Field] = field(default_factory=list)
     item_ref: TypeDef | None = None
 

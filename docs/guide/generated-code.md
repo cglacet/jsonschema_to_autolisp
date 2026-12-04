@@ -54,10 +54,11 @@ non reproductible ; ils sont donc désactivés par défaut.
 | `'true` / `'false` | booléens JSON |
 | `nil` | liste vide |
 
-Les accès imbriqués propagent les sentinelles :
+Les accès imbriqués prennent directement l’objet racine et propagent les
+sentinelles :
 
 ```lisp
-(address:city (person:address person))
+(person:address:city person)
 ; "Paris", 'null, ou 'missing
 ```
 
@@ -105,6 +106,12 @@ les niveaux de type.
 
     ```lisp
     (person:address:city person)
+    ```
+
+=== "->"
+
+    ```lisp
+    (person->address->city person)
     ```
 
 === "_"

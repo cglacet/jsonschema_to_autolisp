@@ -11,6 +11,7 @@ from jsonschema_to_autolisp.names import identifier, pascal, unique, validate_pr
     ("separator", "expected"),
     [
         (":", "deleted:at"),
+        ("->", "deleted->at"),
         ("_", "deleted_at"),
         ("-", "deleted-at"),
     ],

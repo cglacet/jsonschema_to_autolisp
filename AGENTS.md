@@ -113,13 +113,18 @@ Contraintes :
 
 ## Noms
 
-Séparateurs autorisés : `:`, `_`, `-`.
+Séparateurs autorisés : `:`, `->`, `_`, `-`. `:` et `->` sont les formes
+naturelles ; `_` et `-` restent acceptés pour compatibilité.
 
 Exemples :
 
 - `person:name`
+- `person->name`
 - `person_name`
 - `person-name`
+
+Les accesseurs imbriqués prennent l'objet racine : `(person:address:city person)`
+et non `(person:address:city (person:address person))`.
 
 Règles :
 
@@ -138,7 +143,7 @@ uv run jsc2lsp schema.json -o schema.lsp
 Options :
 
 - `-o`, `--output` ;
-- `--separator` avec `:`, `_`, `-` ;
+- `--separator` avec `:`, `->`, `_`, `-` ;
 - `--prefix` : préfixe commun des accesseurs ; le runtime garde `jsc_*` ;
 - `--no-runtime` ;
 - `--include-schema` ;

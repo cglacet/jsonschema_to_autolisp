@@ -65,6 +65,10 @@ Les labels servent uniquement à produire des commentaires `@Param` et
 Le rendu construit les blocs `;| ... |;` et les `defun`, puis réserve les noms
 pour éviter les collisions avec le runtime.
 
+Les objets inline portent un chemin de clés depuis leur racine. `_emit_accessor`
+chaîne les appels à `jsc_get` pour que `person:address:city` accepte directement
+l'objet Person.
+
 ::: jsonschema_to_autolisp.emitters._doc_comment
 
 ::: jsonschema_to_autolisp.emitters._emit_accessor

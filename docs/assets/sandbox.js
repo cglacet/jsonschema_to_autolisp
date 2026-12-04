@@ -588,10 +588,12 @@ const SCRIPT_URL = document.currentScript?.src;
     function buildCommand() {
       const parts = ["uv run jsc2lsp schema.json", "-o", "schema.lsp"];
 
-      if (separatorInput.value === "-") {
-        parts.push("--separator=-");
-      } else if (separatorInput.value !== ":") {
-        parts.push("--separator", separatorInput.value);
+      if (separatorInput.value !== ":") {
+        if (separatorInput.value.startsWith("-")) {
+          parts.push(`--separator=${separatorInput.value}`);
+        } else {
+          parts.push("--separator", separatorInput.value);
+        }
       }
 
       if (prefixInput.value) {

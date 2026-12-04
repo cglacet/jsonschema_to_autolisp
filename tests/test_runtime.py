@@ -33,7 +33,7 @@ ASSERTIONS = r"""
 (if (not (eq (person:active p) 'true)) (exit 1))
 (if (not (eq (person:deleted:at p) 'null)) (exit 1))
 (if (not (equal (person:code p) "ABC")) (exit 1))
-(if (not (equal (person:address:city (person:address p)) "Paris")) (exit 1))
+(if (not (equal (person:address:city p) "Paris")) (exit 1))
 (if (not (equal (address:city (person:office p)) "Lyon")) (exit 1))
 (if (not (equal (jsc_at (person:tags p) 1) "b")) (exit 1))
 (if (not (equal (address:city (jsc_at (person:previous:addresses p) 0)) "Nice"))
@@ -94,7 +94,7 @@ SYMBOL_ASSERTIONS = r"""
 (if (not (eq (person:active p) 'true)) (exit 1))
 (if (not (eq (person:deleted:at p) 'null)) (exit 1))
 (if (not (equal (person:code p) "ABC")) (exit 1))
-(if (not (equal (person:address:city (person:address p)) "Paris")) (exit 1))
+(if (not (equal (person:address:city p) "Paris")) (exit 1))
 (if (not (equal (address:city (person:office p)) "Lyon")) (exit 1))
 (if (not (equal (jsc_at (person:tags p) 1) "b")) (exit 1))
 (if (not (equal (address:city (jsc_at (person:previous:addresses p) 0)) "Nice"))
@@ -222,6 +222,7 @@ def test_prefixed_runtime_executes(velisp: str, tmp_path: Path) -> None:
     ("separator", "accessor"),
     [
         (":", "person:name"),
+        ("->", "person->name"),
         ("_", "person_name"),
         ("-", "person-name"),
     ],

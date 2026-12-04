@@ -363,14 +363,18 @@ def _emit_accessor(
         Le code AutoLISP du ``defun``.
     """
     display = _inline_text(td.display)
+    param_display = _inline_text(td.root_display or td.display)
     field_description = field.description or f'Accès à la propriété "{field.key}".'
     doc = _doc_comment(
         description=field_description,
-        param=_join_or([f"{display} object (alist)", "'null", "'missing"]),
+        param=_join_or([f"{param_display} object (alist)", "'null", "'missing"]),
         returns=_returns_label(field.schema, field.ref, field.item_ref),
         remark=f"Propriété JSON {_lisp_string(field.key)} de {display}.",
     )
-    body = f"({runtime_get} x {_lisp_string(field.key)})"
+    access = "x"
+    for key in td.path:
+        access = f"({runtime_get} {access} {_lisp_string(key)})"
+    body = f"({runtime_get} {access} {_lisp_string(field.key)})"
     return f"{doc}\n(defun {function_name} (x)\n  {body}\n)\n"
 
 

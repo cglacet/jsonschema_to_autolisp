@@ -48,8 +48,9 @@ il est traité par Python compilé en WebAssembly via Pyodide.
           <span>Séparateur type / propriété</span>
           <select id="sandbox-separator">
             <option value=":" selected>:</option>
-            <option value="_">_</option>
+            <option value="->">-></option>
             <option value="-">-</option>
+            <option value="_">_</option>
           </select>
         </label>
 
@@ -325,9 +326,9 @@ il est traité par Python compilé en WebAssembly via Pyodide.
                " tu as "
                (itoa (person:age data))
                " ans, tu vis à "
-               (person:location:city (person:location data))
+               (person:location:city data)
                " en "
-               (person:location:country (person:location data))
+               (person:location:country data)
                " !"
              )
 )

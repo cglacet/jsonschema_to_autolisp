@@ -262,6 +262,8 @@ class SchemaCompiler:
                 prop,
                 name_hint=name_hint,
                 display_hint=self._display_name(prop, f"{td.display}{pascal(key)}"),
+                path=[*td.path, key],
+                root_display=td.root_display or td.display,
             )
         elif is_array_schema(prop):
             field.item_ref = self._item_ref_for(
@@ -350,7 +352,15 @@ class SchemaCompiler:
             return None
         return self.by_schema_id.get(id(schema))
 
-    def _create_type(self, schema: Schema, *, name: str, display: str) -> TypeDef:
+    def _create_type(
+        self,
+        schema: Schema,
+        *,
+        name: str,
+        display: str,
+        path: list[str] | None = None,
+        root_display: str | None = None,
+    ) -> TypeDef:
         """Crée un type, ou retourne celui déjà associé au même schéma.
 
         Impact : ajoute un type au graphe et à la file d'émission.
@@ -359,6 +369,8 @@ class SchemaCompiler:
             schema: Schéma du type.
             name: Nom normalisé du type.
             display: Nom lisible pour la documentation.
+            path: Clés JSON depuis la racine du type.
+            root_display: Nom lisible de l'objet attendu par les accesseurs.
 
         Returns:
             Le type créé ou existant.
@@ -372,6 +384,8 @@ class SchemaCompiler:
             display=display,
             schema=schema,
             description=description(schema),
+            path=list(path or []),
+            root_display=root_display or display,
         )
         if isinstance(schema, dict):
             self.by_schema_id[id(schema)] = td
@@ -385,6 +399,8 @@ class SchemaCompiler:
         *,
         name_hint: str,
         display_hint: str | None = None,
+        path: list[str] | None = None,
+        root_display: str | None = None,
     ) -> TypeDef:
         """Retourne ou crée un type pour un schéma donné.
 
@@ -396,6 +412,8 @@ class SchemaCompiler:
             schema: Schéma à enregistrer.
             name_hint: Nom proposé si le type doit être créé.
             display_hint: Nom lisible proposé.
+            path: Clés JSON depuis la racine du type.
+            root_display: Nom lisible de l'objet attendu par les accesseurs.
 
         Returns:
             Le type existant ou nouvellement créé.
@@ -412,6 +430,8 @@ class SchemaCompiler:
                 self.separator,
             ),
             display=display_hint or self._display_name(schema, name_hint),
+            path=path,
+            root_display=root_display,
         )
 
     def _type_for_ref(

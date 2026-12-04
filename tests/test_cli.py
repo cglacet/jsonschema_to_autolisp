@@ -36,6 +36,13 @@ def test_stdout_and_hyphen_separator() -> None:
     assert "(defun jsc_get" not in result.stdout
 
 
+def test_arrow_separator() -> None:
+    result = run_cli(str(FIXTURE), "--separator=->", "--no-runtime")
+    assert result.returncode == 0, result.stderr
+    assert "(defun person->name (x)" in result.stdout
+    assert '(jsc_get x "name")' in result.stdout
+
+
 def test_writes_output_file(tmp_path: Path) -> None:
     output = tmp_path / "person.lsp"
     result = run_cli(str(FIXTURE), "--separator", "_", "-o", str(output))

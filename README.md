@@ -100,7 +100,7 @@ Par exemple, l’accès imbriqué s’écrit :
 avec les accesseurs générés :
 
 ```lisp
-(person:address:city (person:address data))
+(person:address:city data)
 ```
 
 `nil` ne permet pas de distinguer une clé absente d’un tableau vide ; `'missing`
@@ -118,6 +118,7 @@ uv run jsc2lsp person.schema.json --separator=- -o person.lsp
 | Option | Effet |
 |---|---|
 | `--separator :` | `person:name` (défaut) |
+| `--separator ->` | `person->name` |
 | `--separator _` | `person_name` |
 | `--separator -` | `person-name` |
 | `--prefix schme_` | `schme_person:name` |
@@ -133,6 +134,9 @@ uv run jsc2lsp person.schema.json --separator=- -o person.lsp
 `--source-date` nécessite un fichier source. `--quiet` ne change pas le code
 généré. Sur un terminal, la commande affiche une barre de progression, un résumé
 des types générés et des messages colorés.
+
+Les séparateurs `:` et `->` sont les formes naturelles. `_` et `-` restent
+acceptés pour compatibilité.
 
 Le préfixe s'applique aux accesseurs générés (`schme_person:name`). Le runtime
 garde des noms prévisibles (`jsc_get`, `jsc_at`, etc.).
