@@ -1,7 +1,8 @@
 ;;; ---------------------------------------------------------------------------
 ;;; Helpers d'exécution pour les valeurs JSON converties en données AutoLISP.
 ;;;
-;;; Les objets sont des alists pointées avec des clés chaînes.
+;;; Les objets sont des alists pointées avec des clés chaînes ou symboles.
+;;; Les clés symboles sont recommandées : ((name . "Alice")).
 ;;; Les tableaux sont des listes.
 ;;; true/false/null sont les symboles 'true, 'false et 'null.
 ;;; Les accesseurs retournent 'missing quand une valeur ou une clé manque.
@@ -17,22 +18,48 @@
   (or (null x)
       (and (listp x)
            (listp (car x))
-           (eq (type (caar x)) 'STR)))
+           (or (eq (type (caar x)) 'STR)
+               (eq (type (caar x)) 'SYM))))
+)
+
+;|
+  @Description Compare deux clés en acceptant chaînes et symboles.
+  @Param a Première clé.
+  @Param b Deuxième clé.
+  @Returns T si les clés désignent le même nom.
+  @Remark Les symboles sont comparés sans tenir compte de la casse.
+|;
+(defun jsc_key_equal (a b)
+  (cond
+    ((and (eq (type a) 'STR) (eq (type b) 'STR))
+     (equal a b))
+    ((and (eq (type a) 'STR) (eq (type b) 'SYM))
+     (equal (strcase a) (strcase (vl-symbol-name b))))
+    ((and (eq (type a) 'SYM) (eq (type b) 'STR))
+     (equal (strcase (vl-symbol-name a)) (strcase b)))
+    ((and (eq (type a) 'SYM) (eq (type b) 'SYM))
+     (eq a b))
+    (T nil)
+  )
 )
 
 ;|
   @Description Lit KEY dans un objet, en propageant les sentinelles.
   @Param obj Alist objet, 'null, ou 'missing.
-  @Param key Clé chaîne.
+  @Param key Clé chaîne ou symbole.
   @Returns Valeur, 'null, ou 'missing.
+  @Remark Accepte les clés chaînes et symboles équivalentes.
 |;
 (defun jsc_get (obj key / pair)
   (cond
     ((eq obj 'missing) 'missing)
     ((eq obj 'null) 'null)
     ((not (jsc_object_p obj)) 'missing)
-    ((setq pair (assoc key obj)) (cdr pair))
-    (T 'missing))
+    (T
+     (while (and obj (not (jsc_key_equal key (caar obj))))
+       (setq obj (cdr obj)))
+     (if (setq pair (car obj)) (cdr pair) 'missing))
+  )
 )
 
 ;|

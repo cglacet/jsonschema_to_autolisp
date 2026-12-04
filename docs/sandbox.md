@@ -271,16 +271,18 @@ il est traité par Python compilé en WebAssembly via Pyodide.
         <label class="sandbox-field" for="sandbox-data">
           <span class="sandbox-field-head">
             <span>Données AutoLISP</span>
-            <span class="sandbox-hint">variable data</span>
+            <span class="sandbox-hint">
+              variable data · symboles recommandés
+            </span>
           </span>
           <textarea
             id="sandbox-data"
             class="sandbox-data-input sandbox-editor"
             spellcheck="false"
             aria-label="Données AutoLISP"
-          >(("name" . "Alice")
- ("age" . 30)
- ("tags" . ("lisp" "json")))</textarea>
+          >((name . "Alice")
+ (age . 30)
+ (tags . ("lisp" "json")))</textarea>
         </label>
 
         <label class="sandbox-field" for="sandbox-expression">

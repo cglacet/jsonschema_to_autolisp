@@ -25,12 +25,18 @@ lecture au-dessus de ces structures.
 
 | JSON | AutoLISP |
 |---|---|
-| objet | alist pointée : `(("name" . "Alice"))` |
+| objet | alist pointée : `((name . "Alice"))` |
 | tableau | liste : `("a" "b")` |
 | chaîne | chaîne |
 | nombre | entier ou réel |
 | `true` / `false` | `'true` / `'false` |
 | `null` | `'null` |
+
+Les clés peuvent être des symboles (`(name . "Alice")`, recommandé) ou des
+chaînes (`("name" . "Alice")`). Les clés symboles sont comparées sans tenir
+compte de la casse : deux propriétés dont les noms ne diffèrent que par la casse
+ne peuvent pas être distinguées avec des symboles. Si une clé apparaît plusieurs
+fois, la première occurrence gagne.
 
 Sentinelle supplémentaire : `'missing`, retournée quand une clé manque ou que la
 valeur ne peut pas être parcourue. `'null` et `'missing` se propagent dans les

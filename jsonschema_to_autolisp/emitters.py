@@ -18,6 +18,7 @@ RUNTIME_PATH = Path(__file__).with_name("runtime.lsp")
 # les fonctions utilitaires du runtime.
 RUNTIME_FUNCTIONS = {
     "jsc_object_p",
+    "jsc_key_equal",
     "jsc_get",
     "jsc_at",
     "jsc_string_p",

@@ -12,13 +12,20 @@ petit et sans dépendance.
 | Fonction | Rôle |
 |---|---|
 | `jsc_get` | lit une clé dans un objet, propage `'missing` et `'null` |
+| `jsc_key_equal` | compare une clé chaîne et une clé symbole |
 | `jsc_at` | lit un index dans un tableau |
 | `jsc_object_p` | reconnaît une alist objet |
 
 ```lisp
-(jsc_get person "name")        ; valeur, 'null, ou 'missing
+(jsc_get person "name")         ; clé chaîne
+(jsc_get person 'name)          ; clé symbole
 (jsc_at (person:tags person) 0) ; premier élément
 ```
+
+Les objets acceptent des clés symboles (`((name . "Alice"))`, recommandé) ou
+des clés chaînes (`(("name" . "Alice"))`). Les clés symboles sont comparées
+sans tenir compte de la casse. En cas de doublon, la première occurrence
+gagne.
 
 ## Prédicats
 
