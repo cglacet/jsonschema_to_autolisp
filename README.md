@@ -40,6 +40,36 @@ Pour ajouter le générateur comme dépendance d'un projet :
 uv add "jsonschema-to-autolisp @ git+https://github.com/cglacet/jsonschema_to_autolisp.git"
 ```
 
+## CLI
+
+```bash
+uv run jsc2lsp --help
+uv run jsc2lsp person.schema.json -o person.lsp
+```
+
+| Option | Effet |
+|---|---|
+| `--prefix schme_` | `schme_person->name` |
+| `--runtime-prefix rt_` | helpers `rt_get`, `rt_nth`, etc. |
+| `--no-runtime` | ne pas inclure le runtime |
+| `--include-schema` | inclure le schéma JSON en commentaire |
+| `--source-date` | inclure la date de modification du schéma |
+| `--generated-at` | inclure la date de génération |
+| `--runtime-at-end` | placer le runtime après les accesseurs |
+| `--quiet` | désactiver couleurs, progression et résumé |
+| `-o`, `--output` | fichier de sortie |
+| `--help`, `--version` | aide et version |
+
+`--source-date` nécessite un fichier source. `--quiet` ne change pas le code
+généré. Sur un terminal, la commande affiche une barre de progression, un résumé
+des types générés et des messages colorés.
+
+Le préfixe s'applique aux accesseurs générés (`schme_person->name`). Le préfixe
+du runtime est configurable avec `--runtime-prefix` (`jsc_` par défaut).
+
+Par défaut, la sortie est reproductible : elle contient la version du paquet et
+l'empreinte SHA-256 du schéma, mais aucun timestamp. Les dates sont optionnelles.
+
 ## Développement local
 
 Pour contribuer ou modifier le générateur.
@@ -120,36 +150,6 @@ au lieu de :
 
 Les accesseurs ne valident pas les données par rapport au schéma. Pour du code
 rapide dont la forme est connue, `(cdr (assoc ...))` suffit.
-
-## CLI
-
-```bash
-uv run jsc2lsp --help
-uv run jsc2lsp person.schema.json -o person.lsp
-```
-
-| Option | Effet |
-|---|---|
-| `--prefix schme_` | `schme_person->name` |
-| `--runtime-prefix rt_` | helpers `rt_get`, `rt_nth`, etc. |
-| `--no-runtime` | ne pas inclure le runtime |
-| `--include-schema` | inclure le schéma JSON en commentaire |
-| `--source-date` | inclure la date de modification du schéma |
-| `--generated-at` | inclure la date de génération |
-| `--runtime-at-end` | placer le runtime après les accesseurs |
-| `--quiet` | désactiver couleurs, progression et résumé |
-| `-o`, `--output` | fichier de sortie |
-| `--help`, `--version` | aide et version |
-
-`--source-date` nécessite un fichier source. `--quiet` ne change pas le code
-généré. Sur un terminal, la commande affiche une barre de progression, un résumé
-des types générés et des messages colorés.
-
-Le préfixe s'applique aux accesseurs générés (`schme_person->name`). Le préfixe
-du runtime est configurable avec `--runtime-prefix` (`jsc_` par défaut).
-
-Par défaut, la sortie est reproductible : elle contient la version du paquet et
-l'empreinte SHA-256 du schéma, mais aucun timestamp. Les dates sont optionnelles.
 
 ## Contrat de données
 
@@ -233,7 +233,11 @@ donc à l'intérieur du nom du type, tandis que `->` décrit une lecture de
 propriété. Ce ne sont pas des opérateurs AutoLISP : ce sont des séparateurs
 dans le nom du symbole.
 
-[![Math lady meme](https://media.giphy.com/media/WRQBXSCnEFJIuxktnw/giphy.gif)](https://giphy.com/gifs/math-lady-meme-WRQBXSCnEFJIuxktnw)
+<p align="center">
+  <a href="https://giphy.com/gifs/math-lady-meme-WRQBXSCnEFJIuxktnw">
+    <img src="https://media.giphy.com/media/WRQBXSCnEFJIuxktnw/giphy.gif" alt="Math lady meme">
+  </a>
+</p>
 
 Prenons un exemple, voulez-vous ?
 
