@@ -28,16 +28,41 @@ il est traité par Python compilé en WebAssembly via Pyodide.
       <h2>Essayez le générateur</h2>
       <p class="sandbox-intro">
         Modifiez le schéma, choisissez vos options, puis générez les accesseurs.
-        Testez ensuite le code dans la boîte suivante.
+        L'exemple couvre les accès directs, imbriqués et les tableaux. Testez
+        ensuite le code dans la boîte suivante.
       </p>
     </div>
-    <a
-      class="sandbox-badge"
-      href="https://pyodide.org/"
-      target="_blank"
-      rel="noopener noreferrer"
-      title="Propulsé par Pyodide"
-    >Pyodide · local</a>
+    <div class="sandbox-header-actions">
+      <a
+        class="sandbox-badge"
+        href="https://pyodide.org/"
+        target="_blank"
+        rel="noopener noreferrer"
+        title="Propulsé par Pyodide"
+      >Pyodide · local</a>
+      <button
+        class="sandbox-fullscreen"
+        type="button"
+        aria-pressed="false"
+        title="Plein écran"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M8 3H5a2 2 0 0 0-2 2v3"></path>
+          <path d="M21 8V5a2 2 0 0 0-2-2h-3"></path>
+          <path d="M3 16v3a2 2 0 0 0 2 2h3"></path>
+          <path d="M16 21h3a2 2 0 0 0 2-2v-3"></path>
+        </svg>
+        <span>Plein écran</span>
+      </button>
+    </div>
   </div>
 
   <div class="sandbox-options">
@@ -56,7 +81,7 @@ il est traité par Python compilé en WebAssembly via Pyodide.
         </label>
       </div>
       <p class="sandbox-example">
-        Exemple : <code id="sandbox-example">personne->age</code>
+        Exemple : <code id="sandbox-example">person->name</code>
       </p>
       <p class="sandbox-hint">
         Noms fixes : <code>_</code> pour les mots, <code>:</code> pour les
@@ -139,13 +164,28 @@ il est traité par Python compilé en WebAssembly via Pyodide.
   "properties": {
     "name": {"type": "string", "description": "Full name."},
     "age": {"type": "integer", "description": "Age in years."},
-    "tags": {"type": "array", "items": {"type": "string"}},
+    "tags": {
+      "type": "array",
+      "description": "Skills and interests.",
+      "items": {"type": "string"}
+    },
     "location": {
       "type": "object",
       "description": "Current location.",
       "properties": {
         "city": {"type": "string", "description": "City name."},
         "country": {"type": "string", "description": "Country name."}
+      }
+    },
+    "previousAddresses": {
+      "type": "array",
+      "description": "Previous addresses, most recent first.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "city": {"type": "string", "description": "City name."},
+          "country": {"type": "string", "description": "Country name."}
+        }
       }
     }
   }
@@ -200,13 +240,39 @@ il est traité par Python compilé en WebAssembly via Pyodide.
       <p class="sandbox-intro">
         Le code généré est rechargé à chaque exécution. La variable
         <code>data</code> reçoit la valeur ci-dessous, lue avec
-        <code>read</code>. Le runtime reste disponible dans l'interpréteur même
-        s'il n'est pas affiché dans la sortie. Astuce : <kbd>Alt</kbd> +
+        <code>read</code>. Les appels à <code>princ</code> s'affichent dans la
+        sortie standard, sous le résultat. Le runtime reste disponible dans
+        l'interpréteur même s'il n'est pas affiché dans la sortie. Chaque bloc
+        peut être ouvert en plein écran. Astuce : <kbd>Alt</kbd> +
         <kbd>↑</kbd>/<kbd>↓</kbd> déplace une ligne, <kbd>Ctrl</kbd>/<kbd>⌘</kbd>
         + <kbd>/</kbd> commente.
       </p>
     </div>
-    <span class="sandbox-badge">VeLisp · Web Worker</span>
+    <div class="sandbox-header-actions">
+      <span class="sandbox-badge">VeLisp · Web Worker</span>
+      <button
+        class="sandbox-fullscreen"
+        type="button"
+        aria-pressed="false"
+        title="Plein écran"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M8 3H5a2 2 0 0 0-2 2v3"></path>
+          <path d="M21 8V5a2 2 0 0 0-2-2h-3"></path>
+          <path d="M3 16v3a2 2 0 0 0 2 2h3"></path>
+          <path d="M16 21h3a2 2 0 0 0 2-2v-3"></path>
+        </svg>
+        <span>Plein écran</span>
+      </button>
+    </div>
   </div>
 
   <section class="sandbox-panel sandbox-interpreter">
@@ -308,9 +374,14 @@ il est traité par Python compilé en WebAssembly via Pyodide.
             aria-label="Données AutoLISP"
           >((name . "Alice")
  (age . 30)
- (tags . ("lisp" "json"))
+ (tags . ("lisp" "json" "autolisp"))
  (location . ((city . "Paris")
-              (country . "France"))))</textarea>
+              (country . "France")))
+ (previousAddresses .
+   (((city . "Lyon")
+     (country . "France"))
+    ((city . "Turin")
+     (country . "Italie")))))</textarea>
         </label>
 
         <label class="sandbox-field" for="sandbox-expression">
@@ -324,21 +395,21 @@ il est traité par Python compilé en WebAssembly via Pyodide.
             spellcheck="false"
             autocomplete="off"
             aria-label="Expression AutoLISP à évaluer"
-          >(setq phrase (strcat
-               "Bonjour "
-               (person->name data)
-               " tu as "
-               (itoa (person->age data))
-               " ans, tu vis à "
-               (person->location->city data)
-               " en "
-               (person->location->country data)
-               " !"
-             )
-)
-
-(speak phrase)
-phrase</textarea>
+          >(progn
+  (princ "Accès direct : ")
+  (princ (person->name data))
+  (princ "\nComposé en une instruction : ")
+  (princ (person->location->city data))
+  (princ "\nComposé en deux instructions : ")
+  (princ (person:location->city (person->location data)))
+  (princ "\nN-ième élément : ")
+  (princ (jsc_nth (person->tags data) 1))
+  (princ "\nSous-propriété du N-ième élément : ")
+  (princ (person:previous_addresses->city
+           (jsc_nth (person->previous_addresses data) 1)))
+  (princ "\n")
+  nil
+)</textarea>
         </label>
       </div>
 
@@ -354,11 +425,34 @@ phrase</textarea>
         </span>
       </div>
 
-      <pre
-        id="sandbox-console"
-        class="sandbox-console"
-        aria-live="polite"
-      >Prêt.</pre>
+      <div class="sandbox-output-block">
+        <div class="sandbox-output-head">
+          <span>Résultat de l'expression</span>
+        </div>
+        <pre
+          id="sandbox-console"
+          class="sandbox-console"
+          aria-live="polite"
+        >Prêt.</pre>
+      </div>
+
+      <div id="sandbox-stdout-panel" class="sandbox-output-block" hidden>
+        <div class="sandbox-output-head">
+          <span>Sortie standard · princ / print</span>
+          <button
+            id="sandbox-stdout-clear"
+            class="sandbox-copy"
+            type="button"
+          >
+            Effacer
+          </button>
+        </div>
+        <pre
+          id="sandbox-stdout"
+          class="sandbox-stdout"
+          aria-live="polite"
+        ></pre>
+      </div>
 
       <div id="sandbox-html" class="sandbox-html" hidden>
         <div class="sandbox-html-head">

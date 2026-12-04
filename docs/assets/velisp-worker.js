@@ -23,6 +23,8 @@ function sendAction(action, payload = {}) {
 }
 
 function evaluate(message) {
+  globalThis.__velisp_stdout = "";
+  globalThis.__velisp_stderr = "";
   const interpreter = VeLispBrowser.createInterpreter({
     host: {
       alert: (message) => sendAction("alert", { message }),
@@ -44,23 +46,30 @@ function evaluate(message) {
     interpreter.eval(`(setq data (read ${lispString(message.data)}))`);
   }
 
+  globalThis.__velisp_stdout = "";
   const result = interpreter.eval(message.expression || "data");
-  return String(result);
+  return {
+    result: String(result),
+    stdout: globalThis.__velisp_stdout || "",
+  };
 }
 
 self.addEventListener("message", (event) => {
   const message = event.data || {};
   try {
+    const { result, stdout } = evaluate(message);
     self.postMessage({
       id: message.id,
       ok: true,
-      result: evaluate(message),
+      result,
+      stdout,
     });
   } catch (error) {
     self.postMessage({
       id: message.id,
       ok: false,
       error: error instanceof Error ? error.message : String(error),
+      stdout: globalThis.__velisp_stdout || "",
     });
   }
 });

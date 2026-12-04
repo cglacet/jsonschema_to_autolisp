@@ -59,6 +59,67 @@ a.sandbox-badge:hover {
   background: color-mix(in srgb, var(--md-primary-fg-color) 22%, transparent);
 }
 
+.sandbox-header-actions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: flex-end;
+}
+
+.sandbox-fullscreen {
+  align-items: center;
+  background: transparent;
+  border: 1px solid var(--sandbox-border);
+  border-radius: 999px;
+  color: var(--sandbox-muted);
+  cursor: pointer;
+  display: inline-flex;
+  font: inherit;
+  font-size: 0.68rem;
+  font-weight: 700;
+  gap: 0.35rem;
+  letter-spacing: 0.02em;
+  padding: 0.22rem 0.6rem;
+  transition: background 120ms ease, color 120ms ease;
+}
+
+.sandbox-fullscreen[hidden] {
+  display: none;
+}
+
+.sandbox-fullscreen svg {
+  height: 0.85rem;
+  width: 0.85rem;
+}
+
+.sandbox-fullscreen:hover,
+.sandbox-fullscreen[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--md-primary-fg-color) 12%, transparent);
+  border-color: color-mix(
+    in srgb,
+    var(--md-primary-fg-color) 45%,
+    transparent
+  );
+  color: var(--md-primary-fg-color);
+}
+
+.sandbox-fullscreen:focus-visible {
+  outline: 2px solid var(--md-accent-fg-color);
+  outline-offset: 2px;
+}
+
+.sandbox:fullscreen {
+  background: var(--md-default-bg-color);
+  border: 0;
+  border-radius: 0;
+  height: 100vh;
+  margin: 0;
+  overflow: auto;
+  padding: 1.5rem;
+  width: 100vw;
+}
+
 .sandbox .CodeMirror {
   border: 1px solid var(--sandbox-border);
   border-radius: 0.35rem;
@@ -590,18 +651,46 @@ a.sandbox-badge:hover {
   color: #c62828;
 }
 
+.sandbox-output-block {
+  border: 1px solid var(--sandbox-border);
+  border-radius: 0.4rem;
+  overflow: hidden;
+}
+
+.sandbox-output-block[hidden],
+.sandbox-html[hidden],
+.sandbox-lol-notice[hidden] {
+  display: none;
+}
+
+.sandbox-output-block .sandbox-console {
+  border: 0;
+  border-radius: 0;
+  margin: 0;
+}
+
+.sandbox-stdout {
+  background: color-mix(in srgb, var(--md-default-fg-color) 4%, transparent);
+  color: var(--md-default-fg-color);
+  font-family: var(--md-code-font-family, monospace);
+  font-size: 0.76rem;
+  line-height: 1.5;
+  margin: 0;
+  min-height: 6rem;
+  overflow: auto;
+  padding: 0.7rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
 .sandbox-html {
   border: 1px solid var(--sandbox-border);
   border-radius: 0.4rem;
   overflow: hidden;
 }
 
-.sandbox-html[hidden],
-.sandbox-lol-notice[hidden] {
-  display: none;
-}
-
-.sandbox-html-head {
+.sandbox-html-head,
+.sandbox-output-head {
   align-items: center;
   background: color-mix(in srgb, var(--md-default-fg-color) 5%, transparent);
   border-bottom: 1px solid var(--sandbox-border);
@@ -696,6 +785,10 @@ a.sandbox-badge:hover {
 
   .sandbox-badge {
     display: inline-block;
+  }
+
+  .sandbox-header-actions {
+    justify-content: flex-start;
     margin-top: 0.65rem;
   }
 

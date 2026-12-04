@@ -52,6 +52,9 @@ const SCRIPT_URL = document.currentScript?.src;
       "sandbox-interpreter-status",
     );
     const consoleOutput = document.getElementById("sandbox-console");
+    const stdoutPanel = document.getElementById("sandbox-stdout-panel");
+    const stdoutOutput = document.getElementById("sandbox-stdout");
+    const stdoutClear = document.getElementById("sandbox-stdout-clear");
     const htmlPanel = document.getElementById("sandbox-html");
     const htmlFrame = document.getElementById("sandbox-html-frame");
     const htmlClose = document.getElementById("sandbox-html-close");
@@ -82,6 +85,9 @@ const SCRIPT_URL = document.currentScript?.src;
       !evalButton ||
       !interpreterStatus ||
       !consoleOutput ||
+      !stdoutPanel ||
+      !stdoutOutput ||
+      !stdoutClear ||
       !htmlPanel ||
       !htmlFrame ||
       !htmlClose ||
@@ -133,6 +139,49 @@ const SCRIPT_URL = document.currentScript?.src;
       const message = error instanceof Error ? error.message : String(error);
       const lines = message.trim().split("\n").filter(Boolean);
       return lines[lines.length - 1] || message;
+    }
+
+    function setupFullscreen() {
+      const buttons = document.querySelectorAll(".sandbox-fullscreen");
+      const supported = Boolean(
+        document.fullscreenEnabled && Element.prototype.requestFullscreen,
+      );
+      for (const button of buttons) {
+        if (!supported) {
+          button.hidden = true;
+          continue;
+        }
+        button.addEventListener("click", async () => {
+          const target = button.closest(".sandbox");
+          if (!target) {
+            return;
+          }
+          try {
+            if (document.fullscreenElement === target) {
+              await document.exitFullscreen();
+            } else {
+              await target.requestFullscreen();
+            }
+          } catch (error) {
+            const report = target.classList.contains("sandbox-interpreter-box")
+              ? setInterpreterStatus
+              : setStatus;
+            report(`Plein écran impossible : ${conciseError(error)}`, "error");
+          }
+        });
+      }
+      document.addEventListener("fullscreenchange", () => {
+        for (const button of buttons) {
+          const target = button.closest(".sandbox");
+          const active = document.fullscreenElement === target;
+          button.setAttribute("aria-pressed", String(active));
+          button.title = active ? "Quitter le plein écran" : "Plein écran";
+          const label = button.querySelector("span");
+          if (label) {
+            label.textContent = active ? "Quitter" : "Plein écran";
+          }
+        }
+      });
     }
 
     function updateRuntimeWarning() {
@@ -229,7 +278,7 @@ const SCRIPT_URL = document.currentScript?.src;
         handleLolAction(event.data);
         return;
       }
-      const { id, ok, result, error } = event.data || {};
+      const { id, ok, result, stdout, error } = event.data || {};
       const request = veLispPending.get(id);
       if (!request) {
         return;
@@ -237,9 +286,11 @@ const SCRIPT_URL = document.currentScript?.src;
       clearTimeout(request.timer);
       veLispPending.delete(id);
       if (ok) {
-        request.resolve(result);
+        request.resolve({ result, stdout: stdout || "" });
       } else {
-        request.reject(new Error(error || "Erreur VeLisp."));
+        const failure = new Error(error || "Erreur VeLisp.");
+        failure.stdout = stdout || "";
+        request.reject(failure);
       }
     }
 
@@ -352,6 +403,17 @@ const SCRIPT_URL = document.currentScript?.src;
       if (previous) {
         URL.revokeObjectURL(previous);
       }
+    }
+
+    function clearStdout() {
+      stdoutOutput.textContent = "";
+      stdoutPanel.hidden = true;
+    }
+
+    function showStdout(text) {
+      const value = String(text ?? "");
+      stdoutOutput.textContent = value;
+      stdoutPanel.hidden = value === "";
     }
 
     function preparePopup() {
@@ -625,7 +687,33 @@ const SCRIPT_URL = document.currentScript?.src;
 
     function updateExample() {
       const prefix = prefixInput.value;
-      exampleOutput.textContent = `${prefix}personne->age`;
+      exampleOutput.textContent = `${prefix}person->name`;
+    }
+
+    function defaultExpression() {
+      const prefix = prefixInput.value;
+      const runtime = runtimePrefixInput.value;
+      return `(progn
+  (princ "Accès direct : ")
+  (princ (${prefix}person->name data))
+  (princ "\\nComposé en une instruction : ")
+  (princ (${prefix}person->location->city data))
+  (princ "\\nComposé en deux instructions : ")
+  (princ (${prefix}person:location->city (${prefix}person->location data)))
+  (princ "\\nN-ième élément : ")
+  (princ (${runtime}nth (${prefix}person->tags data) 1))
+  (princ "\\nSous-propriété du N-ième élément : ")
+  (princ (${prefix}person:previous_addresses->city
+           (${runtime}nth (${prefix}person->previous_addresses data) 1)))
+  (princ "\\n")
+  nil
+)`;
+    }
+
+    function refreshDefaultExpression() {
+      if (!expressionEdited) {
+        setEditorValue(expressionInput, expressionEditor, defaultExpression());
+      }
     }
 
     function loadScript(src) {
@@ -854,6 +942,7 @@ const SCRIPT_URL = document.currentScript?.src;
       output.textContent = "";
       consoleOutput.textContent = "";
       consoleOutput.dataset.kind = "ready";
+      clearStdout();
       clearHtml();
       clearLolNotice();
       setInterpreterStatus("En attente du code généré.", "ready");
@@ -956,21 +1045,24 @@ json.dumps({"output": output, "interpreter": interpreter})
       evalButton.disabled = true;
       consoleOutput.textContent = "Exécution…";
       consoleOutput.dataset.kind = "ready";
+      clearStdout();
       setInterpreterStatus("Exécution dans VeLisp…", "loading");
       preparePopup();
       const started = performance.now();
 
       try {
-        const result = await runInWorker({
+        const { result, stdout } = await runInWorker({
           code,
           data: editorValue(dataInput, dataEditor),
           expression: editorValue(expressionInput, expressionEditor),
         });
         const elapsed = Math.max(0, Math.round(performance.now() - started));
+        showStdout(stdout);
         consoleOutput.textContent = result === "" ? "(nil)" : result;
         consoleOutput.dataset.kind = "ok";
         setInterpreterStatus(`Exécuté en ${elapsed} ms.`, "ok");
       } catch (error) {
+        showStdout(error.stdout || "");
         consoleOutput.textContent = conciseError(error);
         consoleOutput.dataset.kind = "error";
         setInterpreterStatus("Échec de l'exécution.", "error");
@@ -1029,6 +1121,7 @@ json.dumps({"output": output, "interpreter": interpreter})
       control.addEventListener("change", () => {
         updateCommand();
         updateExample();
+        refreshDefaultExpression();
       });
     }
 
@@ -1085,9 +1178,11 @@ json.dumps({"output": output, "interpreter": interpreter})
     copyCommandButton.addEventListener("click", copyCommand);
     evalButton.addEventListener("click", evaluateExpression);
     htmlClose.addEventListener("click", clearHtml);
+    stdoutClear.addEventListener("click", clearStdout);
     updateCommand();
     updateExample();
     updateRuntimeWarning();
+    setupFullscreen();
     setupEditors();
   }
 

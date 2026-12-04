@@ -166,11 +166,17 @@ VELISP_DIR=/chemin/vers/velisp ./scripts/build_velisp_browser.sh
 Le bundle est distribué sous GPL-3.0-or-later ; `docs/assets/velisp.LICENSE.txt`
 contient la licence et le source reste disponible sur le fork.
 
+Le build navigateur redirige la sortie standard (`princ`, `print`, etc.) vers
+`globalThis.__velisp_stdout`, que le worker renvoie au panneau « Sortie
+standard ». `globalThis.__velisp_stderr` capture la sortie d'erreur.
+
 Les éditeurs du bac à sable utilisent CodeMirror 5 chargé depuis jsDelivr. Si le
 CDN est indisponible, les textareas restent utilisables. Le thème est choisi via
 la roue crantée et mémorisé dans `localStorage` (`velisp-editor-theme`), la même
 clé que le bac à sable du fork. Raccourcis : `Alt+↑/↓` déplace une ligne,
-`Ctrl+/` commente et `Ctrl+Shift+K` supprime une ligne.
+`Ctrl+/` commente et `Ctrl+Shift+K` supprime une ligne. Chaque bloc peut passer
+en plein écran via l'API Fullscreen ; le bouton est masqué si le navigateur ne
+la supporte pas.
 
 La documentation suit trois niveaux de lecture : **Guide** pour démarrer,
 **Bac à sable** pour expérimenter, **Internals** pour les docstrings et les
