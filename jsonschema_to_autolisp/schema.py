@@ -16,6 +16,32 @@ from referencing.jsonschema import (
 
 Schema = dict[str, Any] | bool
 
+
+def escape_pointer(value: str) -> str:
+    """Échappe un segment de pointeur JSON.
+
+    Args:
+        value: Segment brut.
+
+    Returns:
+        Le segment compatible avec un pointeur JSON.
+    """
+    return value.replace("~", "~0").replace("/", "~1")
+
+
+def pointer_append(base: str, *tokens: str) -> str:
+    """Ajoute des segments à un pointeur JSON.
+
+    Args:
+        base: Pointeur de départ, par exemple ``#``.
+        tokens: Segments à ajouter.
+
+    Returns:
+        Le pointeur complet, par exemple ``#/properties/name``.
+    """
+    return base + "".join(f"/{escape_pointer(token)}" for token in tokens)
+
+
 _SPECIFICATIONS = (
     ("2020-12", DRAFT202012),
     ("2019-09", DRAFT201909),

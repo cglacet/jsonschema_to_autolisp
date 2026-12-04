@@ -15,6 +15,7 @@ from .schema import (
     description,
     is_array_schema,
     is_object_schema,
+    pointer_append,
     ref_tail,
     specification,
 )
@@ -70,7 +71,7 @@ class SchemaCompiler:
         self.types: list[TypeDef] = []
         self.pending: list[TypeDef] = []
         self.by_schema_id: dict[int, TypeDef] = {}
-        self.used_type_names: set[str] = set()
+        self.used_type_names: dict[str, str] = {}
 
     def build(self) -> list[TypeDef]:
         """Retourne les types dans l'ordre d'émission.
@@ -107,18 +108,20 @@ class SchemaCompiler:
             return None
 
         root_title = schema_title(self.schema)
+        path = "#/title" if root_title else "#"
         return reserve(
             identifier(root_title or "root"),
             self.used_type_names,
+            path,
         )
 
-    def _iter_defs(self) -> Iterator[tuple[str, Schema]]:
+    def _iter_defs(self) -> Iterator[tuple[str, str, Schema]]:
         """Énumère les entrées nommées de ``$defs`` et ``definitions``.
 
         Impact : expose les définitions nommées qui deviendront des types.
 
         Yields:
-            Couples ``(nom, schéma)`` des définitions.
+            Triplets ``(conteneur, nom, schéma)`` des définitions.
         """
         if not isinstance(self.schema, dict):
             return
@@ -127,18 +130,20 @@ class SchemaCompiler:
             if isinstance(defs, dict):
                 for key, subschema in defs.items():
                     if isinstance(key, str):
-                        yield key, subschema
+                        yield container, key, subschema
 
     def _register_defs(self) -> None:
         """Enregistre les entrées de ``$defs`` et ``definitions``.
 
         Impact : crée les types nommés dans ``$defs`` et ``definitions``.
         """
-        for key, subschema in self._iter_defs():
+        for container, key, subschema in self._iter_defs():
+            path = pointer_append("#", container, key)
             self._create_type(
                 subschema,
-                name=reserve(identifier(key), self.used_type_names),
+                name=reserve(identifier(key), self.used_type_names, path),
                 display=self._display_name(subschema, key),
+                json_path=path,
             )
 
     def _register_root(self, root_name: str | None) -> None:
@@ -170,6 +175,7 @@ class SchemaCompiler:
                 self.schema,
                 name=root_name,
                 display=root_title or "Root",
+                json_path="#",
             )
             self._move_to_front(root)
 
@@ -204,7 +210,7 @@ class SchemaCompiler:
         if not isinstance(properties, dict):
             return
 
-        used_field_names: set[str] = set()
+        used_field_names: dict[str, str] = {}
         for key, prop in properties.items():
             if not isinstance(key, str):
                 continue
@@ -215,7 +221,7 @@ class SchemaCompiler:
         td: TypeDef,
         key: str,
         prop: Schema,
-        used_field_names: set[str],
+        used_field_names: dict[str, str],
     ) -> Field:
         """Crée un champ et résout le type associé si nécessaire.
 
@@ -232,7 +238,8 @@ class SchemaCompiler:
         Returns:
             Le champ construit.
         """
-        field_name = reserve(identifier(key), used_field_names)
+        path = pointer_append(td.json_path, "properties", key)
+        field_name = reserve(identifier(key), used_field_names, path)
         field = Field(
             key=key,
             name=field_name,
@@ -254,12 +261,14 @@ class SchemaCompiler:
                 display_hint=self._display_name(prop, f"{td.display}{pascal(key)}"),
                 path=[*td.path, key],
                 parent_display=td.parent_display or td.display,
+                json_path=path,
             )
         elif is_array_schema(prop):
             field.item_ref = self._item_ref_for(
                 prop.get("items"),
                 name_hint=name_hint,
                 display_hint=f"{td.display}{pascal(key)}Item",
+                json_path=pointer_append(path, "items"),
             )
 
         return field
@@ -278,6 +287,7 @@ class SchemaCompiler:
             td.schema.get("items"),
             name_hint=td.name + TYPE_SEPARATOR + "item",
             display_hint=f"{td.display}Item",
+            json_path=pointer_append(td.json_path, "items"),
         )
 
     def _item_ref_for(
@@ -286,6 +296,7 @@ class SchemaCompiler:
         *,
         name_hint: str,
         display_hint: str,
+        json_path: str,
     ) -> TypeDef | None:
         """Retourne le type des éléments d'un tableau, si utile.
 
@@ -295,6 +306,7 @@ class SchemaCompiler:
             items: Schéma ``items`` du tableau.
             name_hint: Nom proposé pour un type synthétique.
             display_hint: Nom lisible proposé pour la documentation.
+            json_path: Pointeur JSON du schéma ``items``.
 
         Returns:
             Le type des éléments, ou ``None`` si aucun type n'est nécessaire.
@@ -311,6 +323,7 @@ class SchemaCompiler:
                 items,
                 name_hint=name_hint,
                 display_hint=self._display_name(items, display_hint),
+                json_path=json_path,
             )
         return None
 
@@ -353,6 +366,7 @@ class SchemaCompiler:
         display: str,
         path: list[str] | None = None,
         parent_display: str | None = None,
+        json_path: str = "#",
     ) -> TypeDef:
         """Crée un type, ou retourne celui déjà associé au même schéma.
 
@@ -364,6 +378,7 @@ class SchemaCompiler:
             display: Nom lisible pour la documentation.
             path: Clés JSON depuis l'objet parent.
             parent_display: Nom lisible de l'objet attendu par les accesseurs parent.
+            json_path: Pointeur JSON du schéma d'origine.
 
         Returns:
             Le type créé ou existant.
@@ -377,6 +392,7 @@ class SchemaCompiler:
             display=display,
             schema=schema,
             description=description(schema),
+            json_path=json_path,
             path=list(path or []),
             parent_display=parent_display or display,
         )
@@ -394,6 +410,7 @@ class SchemaCompiler:
         display_hint: str | None = None,
         path: list[str] | None = None,
         parent_display: str | None = None,
+        json_path: str = "#",
     ) -> TypeDef:
         """Retourne ou crée un type pour un schéma donné.
 
@@ -407,6 +424,7 @@ class SchemaCompiler:
             display_hint: Nom lisible proposé.
             path: Clés JSON depuis l'objet parent.
             parent_display: Nom lisible de l'objet attendu par les accesseurs parent.
+            json_path: Pointeur JSON du schéma d'origine.
 
         Returns:
             Le type existant ou nouvellement créé.
@@ -417,10 +435,11 @@ class SchemaCompiler:
 
         return self._create_type(
             schema,
-            name=reserve(name_hint, self.used_type_names),
+            name=reserve(name_hint, self.used_type_names, json_path),
             display=display_hint or self._display_name(schema, name_hint),
             path=path,
             parent_display=parent_display,
+            json_path=json_path,
         )
 
     def _type_for_ref(
@@ -451,6 +470,7 @@ class SchemaCompiler:
             target,
             name_hint=name_hint,
             display_hint=display_hint or self._display_name(target, ref_tail(ref)),
+            json_path=ref,
         )
 
     def _resolve(self, ref: str) -> Schema:

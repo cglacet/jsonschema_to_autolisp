@@ -94,7 +94,8 @@ firstName  -> person->first_name
 first-name -> person->first_name
 ```
 
-La génération échoue avec un message de collision.
+La génération échoue avec un message de collision qui indique les pointeurs
+JSON concernés.
 
 ## Limites
 

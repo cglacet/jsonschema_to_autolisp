@@ -9,7 +9,7 @@ from pathlib import Path
 
 from .model import Field, TypeDef
 from .names import ACCESS_SEPARATOR, TYPE_SEPARATOR, reserve, validate_prefix
-from .schema import Schema, is_array_schema, is_object_schema
+from .schema import Schema, is_array_schema, is_object_schema, pointer_append
 from .version import __version__
 
 RUNTIME_PATH = Path(__file__).with_name("runtime.lsp")
@@ -426,7 +426,7 @@ def accessor_count(td: TypeDef) -> int:
 
 def _emit_type(
     td: TypeDef,
-    used_names: set[str],
+    used_names: dict[str, str],
     prefix: str,
     runtime_get: str,
 ) -> str:
@@ -439,7 +439,8 @@ def _emit_type(
 
     Args:
         td: Type à émettre.
-        used_names: Noms de fonctions déjà réservés. Modifié sur place.
+        used_names: Noms de fonctions déjà réservés et pointeur JSON de leur
+            origine. Modifié sur place.
         prefix: Préfixe commun des accesseurs générés.
         runtime_get: Nom du helper de lecture du runtime.
 
@@ -458,9 +459,11 @@ def _emit_type(
 
     chunks = []
     for field in td.fields:
+        path = pointer_append(td.json_path, "properties", field.key)
         function_name = reserve(
             f"{prefix}{td.name}{ACCESS_SEPARATOR}{field.name}",
             used_names,
+            path,
         )
         chunks.append(
             _emit_accessor(
@@ -477,9 +480,11 @@ def _emit_type(
     parent_prefix = _parent_accessor_prefix(td)
     if parent_prefix is not None:
         for field in td.fields:
+            path = pointer_append(td.json_path, "properties", field.key)
             function_name = reserve(
                 f"{prefix}{parent_prefix}{ACCESS_SEPARATOR}{field.name}",
                 used_names,
+                path,
             )
             chunks.append(
                 _emit_accessor(
@@ -605,7 +610,7 @@ def emit_document(
         if not runtime_at_end:
             parts.extend([runtime, ""])
 
-    used_names = {f"{runtime_prefix}{suffix}" for suffix in RUNTIME_SUFFIXES}
+    used_names = {f"{runtime_prefix}{suffix}": "runtime" for suffix in RUNTIME_SUFFIXES}
     chunks = []
     runtime_get = f"{runtime_prefix}get"
     for td in types:

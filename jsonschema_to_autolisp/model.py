@@ -43,6 +43,7 @@ class TypeDef:
         display: Nom lisible pour la documentation.
         schema: Nœud de schéma d'origine.
         description: Description destinée à la documentation.
+        json_path: Pointeur JSON du schéma d'origine.
         path: Clés JSON à traverser depuis l'objet parent.
         parent_display: Nom lisible de l'objet attendu par les accesseurs parent.
         fields: Propriétés du type lorsqu'il décrit un objet.
@@ -53,6 +54,7 @@ class TypeDef:
     display: str
     schema: Schema
     description: str | None = None
+    json_path: str = "#"
     path: list[str] = field(default_factory=list)
     parent_display: str = ""
     fields: list[Field] = field(default_factory=list)

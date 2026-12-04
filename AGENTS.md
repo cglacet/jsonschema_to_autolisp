@@ -140,7 +140,7 @@ Règles :
 - retirer les accents ;
 - préfixer un nom qui commence par un chiffre ;
 - réserver les noms runtime ;
-- échouer en cas de collision au lieu de suffixer silencieusement.
+- échouer en cas de collision en indiquant les pointeurs JSON concernés.
 
 ## CLI
 
