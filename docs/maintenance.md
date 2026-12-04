@@ -30,8 +30,10 @@ n'en trouve pas.
 VELISP=/chemin/vers/velisp ./test.sh
 ```
 
-Le workflow `.github/workflows/tests.yml` lance Ruff, `pytest` et vérifie la
-construction Zensical sur chaque push et pull request.
+Le workflow `.github/workflows/tests.yml` installe VeLisp avec
+`scripts/install-velisp.sh`, puis lance Ruff, `pytest` et vérifie la construction
+Zensical sur chaque push et pull request. Les tests d'exécution ne sont donc pas
+ignorés en CI.
 
 ## Qualité
 
@@ -94,6 +96,7 @@ scripts/
   add_preview_attrs.py
   build_sandbox_wheel.sh
   build_velisp_browser.sh
+  install-velisp.sh
 ```
 
 Flux de génération :
