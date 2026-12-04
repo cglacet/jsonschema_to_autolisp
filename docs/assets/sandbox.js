@@ -55,6 +55,8 @@ const SCRIPT_URL = document.currentScript?.src;
       "sandbox-interpreter-refresh",
     );
     const consoleOutput = document.getElementById("sandbox-console");
+    // Optionnel : une ancienne page HTML peut rester en cache avec un
+    // sandbox.js plus récent.
     const stdoutPanel = document.getElementById("sandbox-stdout-panel");
     const stdoutOutput = document.getElementById("sandbox-stdout");
     const stdoutClear = document.getElementById("sandbox-stdout-clear");
@@ -87,11 +89,7 @@ const SCRIPT_URL = document.currentScript?.src;
       !expressionInput ||
       !evalButton ||
       !interpreterStatus ||
-      !interpreterRefreshButton ||
       !consoleOutput ||
-      !stdoutPanel ||
-      !stdoutOutput ||
-      !stdoutClear ||
       !htmlPanel ||
       !htmlFrame ||
       !htmlClose ||
@@ -141,8 +139,10 @@ const SCRIPT_URL = document.currentScript?.src;
     }
 
     function setInterpreterOutdated(outdated, message = "") {
-      interpreterRefreshButton.hidden = !outdated;
-      interpreterRefreshButton.disabled = !outdated || !interpreterCode;
+      if (interpreterRefreshButton) {
+        interpreterRefreshButton.hidden = !outdated;
+        interpreterRefreshButton.disabled = !outdated || !interpreterCode;
+      }
       if (outdated && message) {
         setInterpreterStatus(message, "stale");
       }
@@ -221,15 +221,21 @@ const SCRIPT_URL = document.currentScript?.src;
     }
 
     function outputValue() {
-      return outputEditor ? outputEditor.getValue() : output.value;
+      if (outputEditor) {
+        return outputEditor.getValue();
+      }
+      // La sortie était un <pre> avant l'éditeur CodeMirror.
+      return output.tagName === "TEXTAREA" ? output.value : output.textContent;
     }
 
     function setOutput(value) {
       const text = String(value ?? "");
       if (outputEditor) {
         outputEditor.setValue(text);
-      } else {
+      } else if (output.tagName === "TEXTAREA") {
         output.value = text;
+      } else {
+        output.textContent = text;
       }
     }
 
@@ -437,11 +443,17 @@ const SCRIPT_URL = document.currentScript?.src;
     }
 
     function clearStdout() {
+      if (!stdoutOutput || !stdoutPanel) {
+        return;
+      }
       stdoutOutput.textContent = "";
       stdoutPanel.hidden = true;
     }
 
     function showStdout(text) {
+      if (!stdoutOutput || !stdoutPanel) {
+        return;
+      }
       const value = String(text ?? "");
       stdoutOutput.textContent = value;
       stdoutPanel.hidden = value === "";
@@ -896,17 +908,19 @@ const SCRIPT_URL = document.currentScript?.src;
           }
         });
 
-        outputEditor = window.CodeMirror.fromTextArea(output, {
-          ...common,
-          mode: "text/x-common-lisp",
-          readOnly: true,
-          cursorBlinkRate: -1,
-          extraKeys: {
-            "Ctrl-Enter": () => evaluateExpression(),
-            "Cmd-Enter": () => evaluateExpression(),
-          },
-        });
-        outputEditor.getWrapperElement().classList.add("sandbox-cm-output");
+        if (output.tagName === "TEXTAREA") {
+          outputEditor = window.CodeMirror.fromTextArea(output, {
+            ...common,
+            mode: "text/x-common-lisp",
+            readOnly: true,
+            cursorBlinkRate: -1,
+            extraKeys: {
+              "Ctrl-Enter": () => evaluateExpression(),
+              "Cmd-Enter": () => evaluateExpression(),
+            },
+          });
+          outputEditor.getWrapperElement().classList.add("sandbox-cm-output");
+        }
 
         applyEditorTheme();
         const schemeObserver = new MutationObserver(applyEditorTheme);
@@ -1233,9 +1247,9 @@ json.dumps({"output": output, "interpreter": interpreter})
     copyButton.addEventListener("click", copyOutput);
     copyCommandButton.addEventListener("click", copyCommand);
     evalButton.addEventListener("click", evaluateExpression);
-    interpreterRefreshButton.addEventListener("click", evaluateExpression);
+    interpreterRefreshButton?.addEventListener("click", evaluateExpression);
     htmlClose.addEventListener("click", clearHtml);
-    stdoutClear.addEventListener("click", clearStdout);
+    stdoutClear?.addEventListener("click", clearStdout);
     updateCommand();
     updateExample();
     updateRuntimeWarning();
