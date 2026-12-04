@@ -101,6 +101,14 @@ const SCRIPT_URL = document.currentScript?.src;
       return;
     }
 
+    // navigation.instant remplace le contenu sans recharger la page. Le
+    // marqueur évite d'initialiser deux fois le même document.
+    const sandboxRoot = schemaInput.closest(".sandbox");
+    if (!sandboxRoot || sandboxRoot.dataset.sandboxInitialized === "true") {
+      return;
+    }
+    sandboxRoot.dataset.sandboxInitialized = "true";
+
     let pyodidePromise = null;
     let wheelUrlPromise = null;
     let expressionEdited = false;
@@ -1257,9 +1265,21 @@ json.dumps({"output": output, "interpreter": interpreter})
     setupEditors();
   }
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", init, { once: true });
-  } else {
+  function bootstrap() {
+    if (
+      typeof document$ !== "undefined" &&
+      typeof document$.subscribe === "function"
+    ) {
+      document$.subscribe(() => init());
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", init, { once: true });
+      return;
+    }
+
     init();
   }
+
+  bootstrap();
 })();
