@@ -160,8 +160,9 @@ contient la licence et le source reste disponible sur le fork.
 
 Les éditeurs du bac à sable utilisent CodeMirror 5 chargé depuis jsDelivr. Si le
 CDN est indisponible, les textareas restent utilisables. Le thème est choisi via
-la roue crantée et mémorisé dans `localStorage`
-(`jsc-sandbox-editor-theme`).
+la roue crantée et mémorisé dans `localStorage` (`velisp-editor-theme`), la même
+clé que le bac à sable du fork. Raccourcis : `Alt+↑/↓` déplace une ligne,
+`Ctrl+/` commente et `Ctrl+Shift+K` supprime une ligne.
 
 La documentation suit trois niveaux de lecture : **Guide** pour démarrer,
 **Bac à sable** pour expérimenter, **Internals** pour les docstrings et les

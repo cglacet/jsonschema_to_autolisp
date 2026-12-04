@@ -7,7 +7,11 @@ const SCRIPT_URL = document.currentScript?.src;
   const PYODIDE_INDEX = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;
   const CODEMIRROR_VERSION = "5.65.16";
   const CODEMIRROR_BASE = `https://cdn.jsdelivr.net/npm/codemirror@${CODEMIRROR_VERSION}/`;
-  const THEME_STORAGE_KEY = "jsc-sandbox-editor-theme";
+  const THEME_STORAGE_KEY = "velisp-editor-theme";
+  const LEGACY_THEME_KEYS = [
+    "jsc-sandbox-editor-theme",
+    "velisp-sandbox-editor-theme",
+  ];
   const EDITOR_THEMES = new Set([
     "auto",
     "neo",
@@ -25,6 +29,7 @@ const SCRIPT_URL = document.currentScript?.src;
     const separatorInput = document.getElementById("sandbox-separator");
     const prefixInput = document.getElementById("sandbox-prefix");
     const runtimeInput = document.getElementById("sandbox-runtime");
+    const runtimeWarning = document.getElementById("sandbox-runtime-warning");
     const includeSchemaInput = document.getElementById("sandbox-include-schema");
     const generatedAtInput = document.getElementById("sandbox-generated-at");
     const runButton = document.getElementById("sandbox-run");
@@ -62,6 +67,7 @@ const SCRIPT_URL = document.currentScript?.src;
       !separatorInput ||
       !prefixInput ||
       !runtimeInput ||
+      !runtimeWarning ||
       !includeSchemaInput ||
       !generatedAtInput ||
       !runButton ||
@@ -94,6 +100,7 @@ const SCRIPT_URL = document.currentScript?.src;
     let veLispRequestId = 0;
     let pendingPopup = null;
     let htmlObjectUrl = null;
+    let interpreterCode = "";
     let schemaEditor = null;
     let dataEditor = null;
     let expressionEditor = null;
@@ -122,6 +129,10 @@ const SCRIPT_URL = document.currentScript?.src;
       interpreterStatus.dataset.kind = kind;
     }
 
+    function updateRuntimeWarning() {
+      runtimeWarning.hidden = runtimeInput.checked;
+    }
+
     function firstAccessor(code) {
       const match = code.match(/^\s*\(defun\s+([^\s()]+)\s+\(x\)/m);
       return match ? match[1] : null;
@@ -143,8 +154,26 @@ const SCRIPT_URL = document.currentScript?.src;
 
     function readStoredTheme() {
       try {
-        const value = localStorage.getItem(THEME_STORAGE_KEY);
-        return EDITOR_THEMES.has(value) ? value : "auto";
+        let value = localStorage.getItem(THEME_STORAGE_KEY);
+        let migrated = false;
+        if (!EDITOR_THEMES.has(value)) {
+          for (const key of LEGACY_THEME_KEYS) {
+            const legacy = localStorage.getItem(key);
+            if (EDITOR_THEMES.has(legacy)) {
+              value = legacy;
+              migrated = true;
+              break;
+            }
+          }
+        }
+        const theme = EDITOR_THEMES.has(value) ? value : "auto";
+        if (migrated) {
+          localStorage.setItem(THEME_STORAGE_KEY, theme);
+          for (const key of LEGACY_THEME_KEYS) {
+            localStorage.removeItem(key);
+          }
+        }
+        return theme;
       } catch {
         return "auto";
       }
@@ -153,6 +182,9 @@ const SCRIPT_URL = document.currentScript?.src;
     function storeTheme(value) {
       try {
         localStorage.setItem(THEME_STORAGE_KEY, value);
+        for (const key of LEGACY_THEME_KEYS) {
+          localStorage.removeItem(key);
+        }
       } catch {
         // Le stockage local peut être indisponible en navigation privée.
       }
@@ -614,6 +646,55 @@ const SCRIPT_URL = document.currentScript?.src;
       });
     }
 
+    function moveLines(cm, direction) {
+      const selections = cm.listSelections();
+      if (selections.length !== 1) {
+        return;
+      }
+
+      const selection = selections[0];
+      const from = Math.min(selection.anchor.line, selection.head.line);
+      const to = Math.max(selection.anchor.line, selection.head.line);
+      if (direction < 0 && from === 0) {
+        return;
+      }
+      if (direction > 0 && to === cm.lastLine()) {
+        return;
+      }
+
+      const block = cm.getRange(
+        { line: from, ch: 0 },
+        { line: to, ch: cm.getLine(to).length },
+      );
+
+      cm.operation(() => {
+        if (direction < 0) {
+          const above = cm.getLine(from - 1);
+          cm.replaceRange(
+            `${block}\n${above}`,
+            { line: from - 1, ch: 0 },
+            { line: to, ch: cm.getLine(to).length },
+            "+move",
+          );
+        } else {
+          const below = cm.getLine(to + 1);
+          cm.replaceRange(
+            `${below}\n${block}`,
+            { line: from, ch: 0 },
+            { line: to + 1, ch: cm.getLine(to + 1).length },
+            "+move",
+          );
+        }
+
+        const delta = direction < 0 ? -1 : 1;
+        cm.setSelection(
+          { line: selection.anchor.line + delta, ch: selection.anchor.ch },
+          { line: selection.head.line + delta, ch: selection.head.ch },
+          { scroll: false },
+        );
+      });
+    }
+
     async function setupEditors() {
       try {
         const themeFiles = [
@@ -636,6 +717,8 @@ const SCRIPT_URL = document.currentScript?.src;
             "mode/commonlisp/commonlisp.js",
             "addon/edit/matchbrackets.js",
             "addon/edit/closebrackets.js",
+            "addon/edit/trailingspace.js",
+            "addon/comment/comment.js",
             "addon/selection/active-line.js",
           ].map((path) => loadScript(`${CODEMIRROR_BASE}${path}`)),
         );
@@ -653,9 +736,18 @@ const SCRIPT_URL = document.currentScript?.src;
           styleActiveLine: true,
           indentUnit: 2,
           tabSize: 2,
+          lineWiseCopyCut: true,
+          scrollPastEnd: true,
+          showTrailingSpace: true,
           extraKeys: {
             "Ctrl-Enter": () => evaluateExpression(),
             "Cmd-Enter": () => evaluateExpression(),
+            "Alt-Up": (cm) => moveLines(cm, -1),
+            "Alt-Down": (cm) => moveLines(cm, 1),
+            "Ctrl-/": "toggleComment",
+            "Cmd-/": "toggleComment",
+            "Ctrl-Shift-K": "deleteLine",
+            "Cmd-Shift-K": "deleteLine",
           },
         };
 
@@ -753,6 +845,7 @@ const SCRIPT_URL = document.currentScript?.src;
       inlineGenerateLabel.textContent = "Génération…";
       copyButton.disabled = true;
       evalButton.disabled = true;
+      interpreterCode = "";
       output.textContent = "";
       consoleOutput.textContent = "";
       consoleOutput.dataset.kind = "ready";
@@ -777,21 +870,28 @@ const SCRIPT_URL = document.currentScript?.src;
           generatedAtInput.checked ? new Date().toISOString() : null,
         );
 
-        const code = await pyodide.runPythonAsync(`
+        const resultJson = await pyodide.runPythonAsync(`
 import json
 from jsonschema_to_autolisp import generate
 
 schema = json.loads(schema_json)
-generate(
-    schema,
+options = dict(
     separator=separator,
     prefix=prefix,
-    include_runtime=include_runtime,
     include_schema=include_schema,
     generated_at=generated_at,
     runtime_at_end=True,
 )
+output = generate(schema, include_runtime=include_runtime, **options)
+interpreter = output if include_runtime else generate(
+    schema,
+    include_runtime=True,
+    **options,
+)
+json.dumps({"output": output, "interpreter": interpreter})
 `);
+        const { output: code, interpreter } = JSON.parse(resultJson);
+        interpreterCode = interpreter;
         output.textContent = code;
         copyButton.disabled = !code;
         inlineGenerateButton.dataset.state = code ? "generated" : "idle";
@@ -818,6 +918,7 @@ generate(
         setStatus("Génération terminée.", "ok");
       } catch (error) {
         output.textContent = "";
+        interpreterCode = "";
         copyButton.disabled = true;
         evalButton.disabled = true;
         inlineGenerateButton.dataset.state = "idle";
@@ -832,7 +933,7 @@ generate(
     }
 
     async function evaluateExpression() {
-      const code = output.textContent;
+      const code = interpreterCode || output.textContent;
       if (!code) {
         setInterpreterStatus("Générez d'abord du code AutoLISP.", "error");
         return;
@@ -928,6 +1029,8 @@ generate(
       }
     });
 
+    runtimeInput.addEventListener("change", updateRuntimeWarning);
+
     editorSettingsButton.addEventListener("click", (event) => {
       event.stopPropagation();
       const opening = themePanel.hidden;
@@ -971,6 +1074,7 @@ generate(
     htmlClose.addEventListener("click", clearHtml);
     updateCommand();
     updateExample();
+    updateRuntimeWarning();
     setupEditors();
   }
 

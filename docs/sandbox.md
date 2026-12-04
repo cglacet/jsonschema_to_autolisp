@@ -72,10 +72,14 @@ il est traité par Python compilé en WebAssembly via Pyodide.
       <h3>Runtime</h3>
       <label class="sandbox-switch" for="sandbox-runtime">
         <input id="sandbox-runtime" type="checkbox" checked>
-        <span>Inclure les helpers <code>jsc_*</code></span>
+        <span>Inclure les helpers <code>jsc_*</code> dans la sortie</span>
       </label>
       <p class="sandbox-hint">
         Les helpers sont ajoutés après les accesseurs.
+      </p>
+      <p id="sandbox-runtime-warning" class="sandbox-warning" hidden>
+        Le runtime n'est pas affiché dans la sortie, mais il reste inclus dans
+        l'interpréteur pour que les tests fonctionnent.
       </p>
     </section>
 
@@ -258,7 +262,9 @@ il est traité par Python compilé en WebAssembly via Pyodide.
         Le code généré est rechargé à chaque exécution. La variable
         <code>data</code> reçoit la valeur ci-dessous, lue avec
         <code>read</code>. Les helpers <code>jsc_*</code> doivent être inclus
-        pour que les accesseurs fonctionnent.
+        pour que les accesseurs fonctionnent. Astuce : <kbd>Alt</kbd> +
+        <kbd>↑</kbd>/<kbd>↓</kbd> déplace une ligne, <kbd>Ctrl</kbd>/<kbd>⌘</kbd>
+        + <kbd>/</kbd> commente.
       </p>
 
       <div class="sandbox-interpreter-fields">
