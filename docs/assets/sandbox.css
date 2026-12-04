@@ -397,6 +397,10 @@ a.sandbox-badge:hover {
   margin-top: 1rem;
 }
 
+.sandbox-interpreter-box .sandbox-interpreter {
+  margin-top: 0;
+}
+
 .sandbox-interpreter-body {
   display: grid;
   gap: 1rem;

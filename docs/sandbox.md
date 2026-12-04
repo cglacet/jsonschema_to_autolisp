@@ -28,6 +28,7 @@ il est traité par Python compilé en WebAssembly via Pyodide.
       <h2>Essayez le générateur</h2>
       <p class="sandbox-intro">
         Modifiez le schéma, choisissez vos options, puis générez les accesseurs.
+        Testez ensuite le code dans la boîte suivante.
       </p>
     </div>
     <a
@@ -174,6 +175,27 @@ il est traité par Python compilé en WebAssembly via Pyodide.
     </section>
   </div>
 
+  <p id="sandbox-status" class="sandbox-status" data-kind="ready" aria-live="polite">
+    Prêt. Le code s'exécute localement dans votre navigateur.
+  </p>
+</div>
+
+<div class="sandbox sandbox-interpreter-box">
+  <div class="sandbox-header">
+    <div>
+      <h2>Essayez le code généré</h2>
+      <p class="sandbox-intro">
+        Le code généré est rechargé à chaque exécution. La variable
+        <code>data</code> reçoit la valeur ci-dessous, lue avec
+        <code>read</code>. Le runtime reste disponible dans l'interpréteur même
+        s'il n'est pas affiché dans la sortie. Astuce : <kbd>Alt</kbd> +
+        <kbd>↑</kbd>/<kbd>↓</kbd> déplace une ligne, <kbd>Ctrl</kbd>/<kbd>⌘</kbd>
+        + <kbd>/</kbd> commente.
+      </p>
+    </div>
+    <span class="sandbox-badge">VeLisp · Web Worker</span>
+  </div>
+
   <section class="sandbox-panel sandbox-interpreter">
     <div class="sandbox-panel-head">
       <span>Interpréteur VeLisp</span>
@@ -258,15 +280,6 @@ il est traité par Python compilé en WebAssembly via Pyodide.
         </select>
         <span class="sandbox-hint">sauvegardé localement</span>
       </div>
-      <p class="sandbox-interpreter-intro">
-        Le code généré est rechargé à chaque exécution. La variable
-        <code>data</code> reçoit la valeur ci-dessous, lue avec
-        <code>read</code>. Les helpers <code>jsc_*</code> doivent être inclus
-        pour que les accesseurs fonctionnent. Astuce : <kbd>Alt</kbd> +
-        <kbd>↑</kbd>/<kbd>↓</kbd> déplace une ligne, <kbd>Ctrl</kbd>/<kbd>⌘</kbd>
-        + <kbd>/</kbd> commente.
-      </p>
-
       <div class="sandbox-interpreter-fields">
         <label class="sandbox-field" for="sandbox-data">
           <span class="sandbox-field-head">
@@ -346,10 +359,6 @@ phrase</textarea>
       <p id="sandbox-lol-notice" class="sandbox-lol-notice" hidden></p>
     </div>
   </section>
-
-  <p id="sandbox-status" class="sandbox-status" data-kind="ready" aria-live="polite">
-    Prêt. Le code s'exécute localement dans votre navigateur.
-  </p>
 </div>
 
 <a id="fonctions-web-lol"></a>
