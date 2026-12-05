@@ -14,7 +14,7 @@
     avec `uv`, `pytest` et VeLisp.
 
 Génère des accesseurs AutoLISP en lecture seule depuis un JSON Schema, convertit
-des données JSON en variables AutoLISP, et produit des workspaces complets avec
+des données JSON en variables AutoLISP et produit des projets complets avec
 chargeurs, manifestes de documentation et runtime optionnel.
 
 ## Démarrage rapide
@@ -41,6 +41,10 @@ uvx --from "git+https://github.com/cglacet/jsonschema_to_autolisp.git" \
     --docs-output ./out/docs \
     --runtime-output ./out/runtime
 ```
+
+La même configuration peut vivre dans un `codegen.toml` chargé depuis le
+répertoire courant, ou dans un fichier choisi avec `--config`. Les arguments de
+la ligne de commande restent prioritaires.
 
 La commande écrit :
 
@@ -82,7 +86,7 @@ client1.json : #/age : 'old' is not of type 'integer'
     Pour injecter directement l'arborescence documentaire dans la documentation
     existante d'un projet, utilisez `--docs-output ./docs/generated`.
 
-Le détail du workspace, des collisions et des manifestes est dans
+Le détail des workspaces, des collisions et des manifestes est dans
 [Générer un projet complet](https://cglacet.github.io/jsonschema_to_autolisp/guide/codegen/).
 
 !!! note "Installation permanente"
@@ -92,20 +96,15 @@ Le détail du workspace, des collisions et des manifestes est dans
 
 ## Contrat de données
 
-| JSON | AutoLISP |
-|---|---|
-| objet | liste de paires : `((name . "Alice"))` |
-| tableau | liste : `("a" "b")` |
-| chaîne | chaîne |
-| nombre | entier ou réel |
-| `true` / `false` | symboles `true` / `false` |
-| `null` | symbole `null` |
+En bref : les objets deviennent des listes de paires, les tableaux des listes,
+et `true`, `false`, `null` des symboles. Les clés symboles sont comparées sans
+tenir compte de la casse ; les clés incompatibles passent en chaînes. Les
+accesseurs retournent `'missing` quand une clé ou un index manque, ou que la
+valeur ne peut pas être parcourue.
 
-Les clés symboles sont comparées sans tenir compte de la casse. Les clés
-incompatibles passent en chaînes. Les accesseurs retournent `'missing` quand une
-clé ou un index manque, ou que la valeur ne peut pas être parcourue.
-
-Le contrat complet et les cas imbriqués sont expliqués dans
+Le contrat complet est décrit dans
+[Convertir des données JSON](https://cglacet.github.io/jsonschema_to_autolisp/guide/json-to-lisp/#contrat-de-donnees).
+Les accès imbriqués sont expliqués dans
 [Comprendre le code généré](https://cglacet.github.io/jsonschema_to_autolisp/guide/generated-code/).
 
 ## Utiliser le code généré
@@ -137,5 +136,9 @@ Les accesseurs se lisent ensuite comme des chemins :
 lectures de propriété. Le préfixe des variables est configurable avec
 `--data-prefix`, et `--no-global-data` retire les étoiles et `@Global`.
 
-Pour aller plus loin : [Générer un projet complet](https://cglacet.github.io/jsonschema_to_autolisp/guide/codegen/)
-et [Comprendre le code généré](https://cglacet.github.io/jsonschema_to_autolisp/guide/generated-code/).
+Pour aller plus loin :
+
+- [Générer un projet complet](https://cglacet.github.io/jsonschema_to_autolisp/guide/codegen/)
+- [Comprendre le code généré](https://cglacet.github.io/jsonschema_to_autolisp/guide/generated-code/)
+- [Schéma → AutoLISP](https://cglacet.github.io/jsonschema_to_autolisp/sandbox/)
+- [JSON → AutoLISP](https://cglacet.github.io/jsonschema_to_autolisp/data-sandbox/)

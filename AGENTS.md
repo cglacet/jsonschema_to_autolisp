@@ -96,6 +96,8 @@ jsonschema_to_autolisp/
   emitters.py   # graphe -> commentaires + defun
   json_to_lisp.py  # données JSON -> littéraux AutoLISP
   codegen.py    # projet complet : découverte, validation, sorties
+  config.py     # chargement de codegen.toml
+  paths.py      # chemins affichés dans les sorties
   runtime.lsp   # helpers jsc_*
   __main__.py   # CLI Cyclopts + Rich
 ```
@@ -205,6 +207,7 @@ plus `@Global`.
 
 Options du projet `codegen` :
 
+- `--config`, `-c` : fichier `codegen.toml` alternatif ;
 - `--schema-output` : répertoire des accesseurs, obligatoire ;
 - `--data-output` : répertoire des données, obligatoire ;
 - `--docs-output` : répertoire des manifestes Markdown, obligatoire ;
@@ -212,7 +215,8 @@ Options du projet `codegen` :
   `codegen_runtime.lsp` ; optionnel ;
 - `--prefix`, `--runtime-prefix` ;
 - `--data-prefix` : préfixe des variables de données, `donnee:` par défaut ;
-- `--no-global-data` : retirer les étoiles et la ligne `@Global` ;
+- `--global-data`, `--no-global-data` : créer ou non des variables globales ;
+- `--no-runtime-output` : ne pas produire de runtime malgré la configuration ;
 - `--encoding` : encodage des sorties, `windows-1252` par défaut ;
 - `--include-schema` ;
 - `--source-date`, `--generated-at` ;
@@ -230,6 +234,12 @@ relatif au fichier courant. Les manifestes `codegen_manifest.md` sont écrits da
 `--docs-output`, jamais à côté des fichiers `.lsp`. Les sorties sont encodées en
 `windows-1252` par défaut ; `data` et les bacs à sable restent en UTF-8. Le
 résumé CLI rappelle les options et affiche en rouge l'absence de runtime.
+
+`codegen.toml` peut fournir toutes les options du projet. Il est chargé depuis
+le répertoire courant lorsqu'il existe, ou depuis le chemin donné à `--config`.
+Les arguments de la ligne de commande remplacent les valeurs du fichier, qui
+remplacent elles-mêmes les valeurs par défaut. Les chemins du fichier sont
+relatifs au répertoire courant.
 
 Un workspace peut contenir plusieurs sous-projets. Les sorties reproduisent
 l'arborescence, chaque projet garde une fonction de chargement isolée
@@ -262,7 +272,7 @@ Structure :
 - Installer définitivement ;
 - Guide : premiers pas, projet complet, code généré, schémas avancés, CLI,
   conversion JSON ;
-- Bac à sable : JSON Schema → AutoLISP ;
+- Bac à sable : Schéma → AutoLISP ;
 - Bac à sable : JSON → AutoLISP ;
 - Internals : architecture et composants, compilateur, émetteurs, runtime ;
 - Contribuer.

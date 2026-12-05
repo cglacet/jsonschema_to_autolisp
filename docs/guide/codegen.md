@@ -60,11 +60,9 @@ autolisp/
     codegen_runtime.lsp
 ```
 
-!!! note "Options obligatoires et optionnelles"
-
-    `--schema-output`, `--data-output` et `--docs-output` sont obligatoires.
-    `--runtime-output` est optionnel : sans lui, aucun runtime n'est produit et
-    le résumé CLI l'affiche en rouge.
+`--schema-output`, `--data-output` et `--docs-output` sont obligatoires.
+`--runtime-output` est optionnel : sans lui, aucun runtime n'est produit et le
+résumé CLI l'affiche en rouge.
 
 !!! tip "Injecter la documentation dans un projet existant"
 
@@ -89,17 +87,6 @@ client1.json : #/age : 'old' is not of type 'integer'
     Les schémas, les données et les collisions sont tous vérifiés avant que le
     premier fichier soit créé. Une erreur de validation ne laisse donc pas un
     workspace à moitié généré.
-
-## Structure des sorties
-
-| Option | Contenu |
-|---|---|
-| `--schema-output` | accesseurs `.lsp` et chargeurs `codegen_loader.lsp` |
-| `--data-output` | données `.lsp`, une variable par fichier source |
-| `--docs-output` | manifestes Markdown UTF-8 pour Zensical |
-| `--runtime-output` | runtime AutoLISP optionnel, partagé dans un workspace |
-
-Les manifestes ne sont **jamais** écrits à côté des fichiers `.lsp`.
 
 ## Projet unique ou workspace
 
@@ -158,16 +145,15 @@ En workspace, chaque projet a sa fonction :
 (codegen_load_clients "autolisp")
 ```
 
-!!! info "Pas de chemins relatifs"
-
-    Tous les chemins sont construits à partir du paramètre `dossier_codegen`.
-    Le chargeur n'utilise jamais de chemin relatif au fichier courant.
+Tous les chemins sont construits à partir du paramètre `dossier_codegen`. Le
+chargeur n'utilise jamais de chemin relatif au fichier courant.
 
 ## Manifestes et Zensical
 
 Les manifestes sont des pages Markdown UTF-8 avec un front matter Zensical. Ils
 listent les fichiers, les variables de données, la fonction de chargement, la
-commande, l'encodage et le hash du dépôt.
+commande, l'encodage et le hash du dépôt. Ils restent dans `--docs-output`,
+jamais à côté des fichiers `.lsp`.
 
 Le plus simple est d'écrire directement dans la documentation du projet :
 
@@ -191,6 +177,9 @@ Le manifeste racine pointe vers les manifestes des projets. Les liens relatifs
 restent valides tant que l'arborescence `generated/` est conservée.
 
 ## Options
+
+Toutes ces options peuvent venir de la ligne de commande ou de
+[`codegen.toml`](cli.md#configuration-codegentoml).
 
 | Option | Effet |
 |---|---|
