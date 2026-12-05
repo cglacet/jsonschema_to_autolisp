@@ -38,7 +38,7 @@ Repository = "https://github.com/cglacet/jsonschema_to_autolisp"
 packages = ["jsonschema_to_autolisp"]
 
 [tool.setuptools.package-data]
-jsonschema_to_autolisp = ["runtime.lsp"]
+jsonschema_to_autolisp = ["runtime.lsp", "py.typed"]
 
 [dependency-groups]
 dev = [
