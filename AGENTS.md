@@ -225,9 +225,11 @@ Options du projet `codegen` :
 `codegen` découvre un schéma unique (`schema.json`, `json-schema.json`,
 `*.schema.json`, sinon détection par contenu) et au moins un fichier de données.
 Il valide toutes les données avec `jsonschema` avant la première écriture. Les
-noms sont conservés : `data1.json` devient `data1.lsp`. Sans
-`--runtime-output`, aucun runtime n'est produit et les accesseurs ne l'incluent
-pas. Un chargeur `codegen_loader.lsp` reste à la racine des accesseurs ; il définit
+noms sont conservés : `data1.json` devient `data1.lsp`. Chaque projet reçoit
+aussi `data/index.lsp`, qui liste les variables de données de son type racine,
+par exemple `*liste_donnees:person*`. Sans `--runtime-output`, aucun runtime
+n'est produit et les accesseurs ne l'incluent pas. Un chargeur
+`codegen_loader.lsp` reste à la racine des accesseurs ; il définit
 `codegen_load`, dont le paramètre `dossier_codegen` est le répertoire racine des
 sorties, puis charge récursivement runtime, accesseurs et données sans chemin
 relatif au fichier courant. Les manifestes sont écrits dans `--docs-output`,

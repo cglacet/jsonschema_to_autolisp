@@ -190,6 +190,13 @@ Le choix des clés symboles ou chaînes ne change pas l'appel des accesseurs :
 Une clé absente produit `'missing`. `'null` et `'missing` se propagent dans les
 accès imbriqués.
 
+!!! note "Listes par type"
+
+    La commande `data` ne connaît pas le schéma et ne génère donc pas de liste
+    par type. `codegen` écrit en revanche un `data/index.lsp` par projet, par
+    exemple `*liste_donnees:person*`, qui liste les variables de données de son
+    type racine.
+
 ## Vérifier dans le navigateur
 
 Le [bac à sable JSON → AutoLISP](../data-sandbox.md) exécute la même conversion

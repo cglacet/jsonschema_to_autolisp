@@ -49,8 +49,12 @@ autolisp/
     invoices/
       invoice.schema.lsp
   data/
-    clients/client1.lsp
-    invoices/invoice1.lsp
+    clients/
+      client1.lsp
+      index.lsp
+    invoices/
+      invoice1.lsp
+      index.lsp
   docs/
     index.md
     clients.md
@@ -161,6 +165,8 @@ restent dans `--docs-output`, jamais à côté des fichiers `.lsp`.
 - chaque page projet liste aussi ses variables de données, avec
   `show_description: true` pour l'exemple, et lie chaque fichier JSON à sa
   source dans le dépôt Git ;
+- chaque projet reçoit un `data/index.lsp` qui liste les variables de données de
+  son type racine ;
 - l'exemple de chargement de chaque page utilise le chemin réel du loader et de
   la racine des sorties.
 

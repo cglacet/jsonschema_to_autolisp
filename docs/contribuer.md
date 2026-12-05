@@ -137,7 +137,8 @@ Flux d'un projet complet :
 5. `generate_workspace` valide tous les projets et refuse les collisions de
    types, d'accesseurs et de variables avant la première écriture.
 6. Les accesseurs vont dans `--schema-output`, les données dans `--data-output`
-   et le runtime seulement si `--runtime-output` est fourni.
+   avec un `index.lsp` par projet pour lister les variables du type, et le
+   runtime seulement si `--runtime-output` est fourni.
 7. Un seul `codegen_loader.lsp` est écrit à la racine de `--schema-output`. Il
    définit `codegen_load`, dont le paramètre `dossier_codegen` est la racine des
    sorties, puis parcourt récursivement les dossiers et les fichiers `.lsp`.
@@ -323,6 +324,13 @@ fonctions à cibler lorsque le point d'entrée est précis.
     `_output_path` dans `codegen.py` construit le chemin de sortie. Il est
     appelé par `generate_project` et `generate_workspace` ; `_common_root`
     intervient pour les chemins de workspace.
+
+??? question "Je veux retrouver toutes les données générées pour un type."
+
+    `generate_project` écrit un `data/index.lsp` par projet. Le nom de la liste
+    vient de `data_list_variable_name` (`json_to_lisp.py`), et le contenu est
+    produit par `_data_index_text` (`codegen.py`). Utilisez
+    `(mapcar 'eval *liste_donnees:person*)` pour parcourir les données.
 
 ??? question "Je veux lier chaque fichier JSON source depuis les pages projet."
 

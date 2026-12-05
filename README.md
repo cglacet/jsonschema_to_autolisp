@@ -59,8 +59,12 @@ out/
     invoices/
       invoice.schema.lsp
   data/
-    clients/client1.lsp
-    invoices/invoice1.lsp
+    clients/
+      client1.lsp
+      index.lsp
+    invoices/
+      invoice1.lsp
+      index.lsp
   docs/
     index.md
     clients.md
@@ -125,7 +129,8 @@ Le chargeur généré importe le runtime, les accesseurs et toutes les données 
 ```
 
 Le même `codegen_load` fonctionne pour un projet unique et pour un workspace :
-il charge récursivement tous les `.lsp` générés, puis les données.
+il charge récursivement tous les `.lsp` générés, puis les données. Chaque
+`data/index.lsp` liste les variables disponibles pour son type.
 
 Les accesseurs se lisent ensuite comme des chemins :
 

@@ -70,6 +70,27 @@ racine et propage les sentinelles :
 
 La variante `person:address->city` prend directement l'objet adresse.
 
+## Listes de données par type
+
+`codegen` écrit un fichier `data/index.lsp` par projet. Il contient une liste
+des symboles de données du type racine :
+
+```lisp
+(setq *liste_donnees:person* '(*donnee:data1* *donnee:data2*))
+```
+
+Cette liste permet de parcourir les jeux de données sans connaître leurs noms :
+
+```lisp
+(mapcar 'eval *liste_donnees:person*)
+```
+
+Avec `--no-global-data`, la variable perd ses étoiles :
+
+```lisp
+(setq liste_donnees:person '(donnee:data1 donnee:data2))
+```
+
 ## Clés symboles ou chaînes
 
 Les objets peuvent utiliser des clés symboles, recommandées :
