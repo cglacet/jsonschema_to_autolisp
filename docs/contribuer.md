@@ -100,6 +100,8 @@ tests/
   test_config.py
   test_paths.py
   test_version.py
+examples/
+  codegen.toml    # configuration complète commentée
 docs/
   assets/         # JS/CSS du bac à sable et bundle VeLisp
 scripts/

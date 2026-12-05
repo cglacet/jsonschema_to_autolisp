@@ -65,14 +65,13 @@ Pour un schéma :
 produire :
 
 ```lisp
-;|
-  @Description Full name.
-  @Param x Person object (list of pairs), 'null, or 'missing.
-  @Returns String, 'null, or 'missing.
-  @Remark Propriété JSON "name" de Person.
+;| @Global
+   Full name.
+   @Param donnee_person <Person object (list of pairs), 'null, 'missing> : Objet Person à parcourir. Exemple : `*donnee:person*`.
+   @Returns <String, 'null, 'missing> Champ JSON "name" dans Person.
 |;
-(defun person->name (x)
-  (jsc_get x "name")
+(defun person->name (donnee_person)
+  (jsc_get donnee_person "name")
 )
 ```
 

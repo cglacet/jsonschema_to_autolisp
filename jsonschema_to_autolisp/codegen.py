@@ -38,7 +38,8 @@ from .version import __version__, repository_hash
 
 DEFAULT_RUNTIME_NAME = "codegen_runtime.lsp"
 LOADER_NAME = "codegen_loader.lsp"
-MANIFEST_NAME = "index.md"
+LOADER_FUNCTION = "codegen_load"
+ROOT_MANIFEST_NAME = "index.md"
 DEFAULT_CODEGEN_ENCODING = "windows-1252"
 
 _SCHEMA_NAMES = {"schema.json", "json-schema.json"}
@@ -143,36 +144,28 @@ class ProjectPlan:
         label: Chemin relatif affiché dans le workspace.
         schema_output_dir: Répertoire des accesseurs du projet.
         data_output_dir: Répertoire des données du projet.
-        docs_output_dir: Répertoire de la documentation du projet.
         accessor_path: Fichier des accesseurs.
         data_outputs: Fichiers de données.
         data_variables: Variables de données indexées par fichier.
         data_variable_sources: Sources des variables, indexées par variable.
-        loader_path: Chargeur AutoLISP du projet.
-        loader_function: Fonction AutoLISP qui charge le projet.
         codegen_root: Racine commune des sorties codegen.
         manifest_path: Manifeste du projet dans la documentation.
         type_names: Noms de types AutoLISP générés.
         accessor_names: Noms d'accesseurs générés.
-        accessors: Nombre d'accesseurs.
     """
 
     project: Project
     label: str
     schema_output_dir: Path
     data_output_dir: Path
-    docs_output_dir: Path
     accessor_path: Path
     data_outputs: tuple[Path, ...]
     data_variables: dict[Path, str]
     data_variable_sources: dict[str, Path]
-    loader_path: Path
-    loader_function: str
     codegen_root: Path
     manifest_path: Path
     type_names: frozenset[str]
     accessor_names: frozenset[str]
-    accessors: int
 
 
 @dataclass(frozen=True)
@@ -378,7 +371,7 @@ def resolve_runtime_path(value: str | Path) -> Path:
         value: Fichier runtime ou répertoire de sortie.
 
     Returns:
-        Le chemin complet du fichier runtime.
+        Le chemin résolu du fichier runtime.
 
     Example:
         ```python
@@ -551,7 +544,6 @@ def _plan_project(  # noqa: PLR0913 - contexte du projet
     data_output_dir: Path,
     docs_output_dir: Path,
     codegen_root: Path,
-    loader_path: Path | None = None,
     manifest_path: Path | None = None,
     prefix: str,
     runtime_prefix: str,
@@ -609,26 +601,20 @@ def _plan_project(  # noqa: PLR0913 - contexte du projet
         variable_entries.append((variable, source.resolve()))
     _check_data_variable_collisions(variable_entries)
     data_variable_sources = dict(variable_entries)
-    accessors = sum(accessor_count(td) for td in types if td.is_object and td.fields)
-    resolved_loader_path = loader_path or schema_output_dir / LOADER_NAME
     resolved_manifest_path = manifest_path or _manifest_path(docs_output_dir, label)
     return ProjectPlan(
         project=project,
         label=label,
         schema_output_dir=schema_output_dir,
         data_output_dir=data_output_dir,
-        docs_output_dir=docs_output_dir,
         accessor_path=accessor_path,
         data_outputs=data_outputs,
         data_variables=data_variables,
         data_variable_sources=data_variable_sources,
-        loader_path=resolved_loader_path,
-        loader_function="codegen_load",
         codegen_root=codegen_root,
         manifest_path=resolved_manifest_path,
         type_names=frozenset(td.name for td in types),
         accessor_names=accessor_names,
-        accessors=accessors,
     )
 
 
@@ -717,7 +703,7 @@ def _project_manifest_name(label: str) -> str:
 
 def _manifest_path(docs_output_dir: Path, label: str) -> Path:
     """Retourne le manifeste racine ou le manifeste plat d'un projet."""
-    name = MANIFEST_NAME if label in {"", "."} else _project_manifest_name(label)
+    name = ROOT_MANIFEST_NAME if label in {"", "."} else _project_manifest_name(label)
     return docs_output_dir / name
 
 
@@ -738,7 +724,6 @@ def _loader_text(
     source_name: str,
     command_line: str,
     loader_path: Path,
-    function_name: str,
     codegen_root: Path,
     data_dir: Path,
     generated_at: str | None,
@@ -752,7 +737,6 @@ def _loader_text(
         source_name: Nom affiché de la source.
         command_line: Commande complète à rappeler dans l'en-tête.
         loader_path: Fichier du chargeur, utilisé pour s'exclure lui-même.
-        function_name: Nom public de la fonction de chargement.
         codegen_root: Racine commune des sorties.
         data_dir: Répertoire racine des données.
         generated_at: Date de génération, ou ``None``.
@@ -788,7 +772,7 @@ def _loader_text(
             ";;;",
             ";;; Utilisation :",
             f';;;   (load "{loader_abs}")',
-            f';;;   ({function_name} "{root_abs}")',
+            f';;;   ({LOADER_FUNCTION} "{root_abs}")',
             "",
             ";| @Global",
             "   Charge récursivement tous les fichiers AutoLISP générés.",
@@ -820,7 +804,7 @@ def _loader_text(
             "   @Param dossier_codegen <String> : Répertoire racine de codegen.",
             "   @Returns <T, nil> T si au moins un fichier a été chargé, nil sinon.",
             "|;",
-            f"(defun {function_name} "
+            f"(defun {LOADER_FUNCTION} "
             "(dossier_codegen / base charge sous_dossier fichier)",
             '  (setq base (vl-string-right-trim "\\\\/" dossier_codegen))',
             "  (setq charge nil)",
@@ -907,7 +891,7 @@ def _manifest_text(
         "```lisp",
         ";;; Utilisation :",
         f'(load "{loader_name}")',
-        f'(codegen_load "{root_name}")',
+        f'({LOADER_FUNCTION} "{root_name}")',
         "```",
         "",
         "## Fonctions pour lire les données",
@@ -1180,7 +1164,6 @@ def generate_project(  # noqa: PLR0913, PLR0915 - options de génération
     if runtime_path is not None:
         codegen_paths.append(runtime_path.parent)
     codegen_root = _common_root(codegen_paths)
-    loader_function = "codegen_load"
     resolved_loader_path = (
         Path(loader_path).expanduser()
         if loader_path is not None
@@ -1199,7 +1182,6 @@ def generate_project(  # noqa: PLR0913, PLR0915 - options de génération
                     source_name=schema_source,
                     command_line=command,
                     loader_path=resolved_loader_path,
-                    function_name=loader_function,
                     codegen_root=codegen_root,
                     data_dir=data_output_dir,
                     generated_at=generated_at_value,
@@ -1351,7 +1333,6 @@ def generate_workspace(  # noqa: PLR0913 - options du workspace
                 data_output_dir=data_root / relative,
                 docs_output_dir=docs_root,
                 codegen_root=codegen_root,
-                loader_path=root_loader_path,
                 manifest_path=docs_root / _project_manifest_name(label),
                 prefix=prefix,
                 runtime_prefix=runtime_prefix,
@@ -1364,7 +1345,7 @@ def generate_workspace(  # noqa: PLR0913 - options du workspace
 
     _check_project_collisions(plans)
 
-    root_manifest_path = docs_root / MANIFEST_NAME
+    root_manifest_path = docs_root / ROOT_MANIFEST_NAME
     collisions = []
     for plan in plans:
         collisions.extend(
@@ -1384,7 +1365,6 @@ def generate_workspace(  # noqa: PLR0913 - options du workspace
         source_name=project_relative(workspace.root),
         command_line=command,
         loader_path=root_loader_path,
-        function_name="codegen_load",
         codegen_root=codegen_root,
         data_dir=data_root,
         generated_at=generated_at_value,

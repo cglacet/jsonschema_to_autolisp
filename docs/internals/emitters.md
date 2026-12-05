@@ -73,6 +73,8 @@ chaînés à `jsc_get`. Le point de vue utilisateur est détaillé dans
 [Les noms](../guide/generated-code.md#les-noms).
 
 `accessor_count` compte ces deux points de vue pour le résumé de la CLI.
+`accessor_groups` fournit les mêmes noms regroupés par type pour les pages de
+documentation générées.
 
 ::: jsonschema_to_autolisp.emitters._doc_comment
 
@@ -83,3 +85,5 @@ chaînés à `jsc_get`. Le point de vue utilisateur est détaillé dans
 ::: jsonschema_to_autolisp.emitters._emit_type
 
 ::: jsonschema_to_autolisp.emitters.accessor_count
+
+::: jsonschema_to_autolisp.emitters.accessor_groups
