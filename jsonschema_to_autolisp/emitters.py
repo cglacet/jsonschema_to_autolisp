@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 from collections.abc import Iterable
+from dataclasses import dataclass
 from pathlib import Path
 
 from .model import Field, TypeDef
@@ -479,6 +480,64 @@ def _parent_accessor_prefix(td: TypeDef) -> str | None:
     return parent + "".join(f"{ACCESS_SEPARATOR}{part}" for part in parts[keep:])
 
 
+@dataclass(frozen=True)
+class _AccessorSpec:
+    """Description d'un accesseur avant réservation de son nom."""
+
+    field: Field
+    name: str
+    path: tuple[str, ...]
+    param_display: str
+    param_type_name: str
+    remark_display: str
+    parent_alias: bool = False
+
+
+def _accessor_specs(td: TypeDef, *, prefix: str) -> list[_AccessorSpec]:
+    """Construit les accesseurs d'un type dans l'ordre d'émission.
+
+    Impact : centralise les noms et les paramètres utilisés à la fois par
+    l'émetteur et par les pages de documentation.
+
+    Args:
+        td: Type objet à parcourir.
+        prefix: Préfixe commun des accesseurs.
+
+    Returns:
+        Les accesseurs du type, alias de parent compris.
+    """
+    if not td.is_object or not td.fields:
+        return []
+
+    specs = [
+        _AccessorSpec(
+            field=field,
+            name=f"{prefix}{td.name}{ACCESS_SEPARATOR}{field.name}",
+            path=(),
+            param_display=td.display,
+            param_type_name=td.name,
+            remark_display=td.display,
+        )
+        for field in td.fields
+    ]
+    parent_prefix = _parent_accessor_prefix(td)
+    if parent_prefix is not None:
+        parent_type = _parent_type_name(td) or td.name
+        specs.extend(
+            _AccessorSpec(
+                field=field,
+                name=f"{prefix}{parent_prefix}{ACCESS_SEPARATOR}{field.name}",
+                path=tuple(td.path),
+                param_display=td.parent_display or td.display,
+                param_type_name=parent_type,
+                remark_display=td.display,
+                parent_alias=True,
+            )
+            for field in td.fields
+        )
+    return specs
+
+
 def accessor_count(td: TypeDef) -> int:
     """Compte les accesseurs générés pour un type objet.
 
@@ -491,10 +550,7 @@ def accessor_count(td: TypeDef) -> int:
     Returns:
         Le nombre de fonctions ``defun`` produites pour ce type.
     """
-    if not td.fields:
-        return 0
-    has_parent_accessors = _parent_accessor_prefix(td) is not None
-    return len(td.fields) * (2 if has_parent_accessors else 1)
+    return len(_accessor_specs(td, prefix=""))
 
 
 def accessor_groups(
@@ -520,26 +576,17 @@ def accessor_groups(
     for td in types:
         if not td.is_object or not td.fields:
             continue
-        names = [
-            f"{prefix}{td.name}{ACCESS_SEPARATOR}{field.name}" for field in td.fields
-        ]
+        names: list[str] = []
         groups.append((td, names))
         by_name[td.name] = names
 
     for td in types:
-        if not td.is_object or not td.fields:
-            continue
-        parent_prefix = _parent_accessor_prefix(td)
-        if parent_prefix is None:
-            continue
-        parent_name = _parent_type_name(td)
-        target = by_name.get(parent_name) if parent_name is not None else None
-        if target is None:
-            target = by_name[td.name]
-        target.extend(
-            f"{prefix}{parent_prefix}{ACCESS_SEPARATOR}{field.name}"
-            for field in td.fields
-        )
+        for spec in _accessor_specs(td, prefix=prefix):
+            target = by_name.get(td.name)
+            if spec.parent_alias and spec.param_type_name in by_name:
+                target = by_name[spec.param_type_name]
+            if target is not None:
+                target.append(spec.name)
     return groups
 
 
@@ -581,52 +628,23 @@ def _emit_type(
             title += f": {first_line}"
 
     chunks = []
-    for field in td.fields:
-        path = pointer_append(td.json_path, "properties", field.key)
-        function_name = reserve(
-            f"{prefix}{td.name}{ACCESS_SEPARATOR}{field.name}",
-            used_names,
-            path,
-        )
+    for spec in _accessor_specs(td, prefix=prefix):
+        path = pointer_append(td.json_path, "properties", spec.field.key)
+        function_name = reserve(spec.name, used_names, path)
         chunks.append(
             _emit_accessor(
                 td,
-                field,
+                spec.field,
                 function_name,
                 runtime_get,
-                path=[],
-                param_display=td.display,
-                param_type_name=td.name,
-                remark_display=td.display,
+                path=list(spec.path),
+                param_display=spec.param_display,
+                param_type_name=spec.param_type_name,
+                remark_display=spec.remark_display,
                 data_prefix=data_prefix,
                 global_data=global_data,
             )
         )
-
-    parent_prefix = _parent_accessor_prefix(td)
-    parent_type = _parent_type_name(td) or td.name
-    if parent_prefix is not None:
-        for field in td.fields:
-            path = pointer_append(td.json_path, "properties", field.key)
-            function_name = reserve(
-                f"{prefix}{parent_prefix}{ACCESS_SEPARATOR}{field.name}",
-                used_names,
-                path,
-            )
-            chunks.append(
-                _emit_accessor(
-                    td,
-                    field,
-                    function_name,
-                    runtime_get,
-                    path=td.path,
-                    param_display=td.parent_display or td.display,
-                    param_type_name=parent_type,
-                    remark_display=td.display,
-                    data_prefix=data_prefix,
-                    global_data=global_data,
-                )
-            )
 
     if not chunks:
         chunks = [f";;; {display} n'a aucune propriété nommée.\n"]

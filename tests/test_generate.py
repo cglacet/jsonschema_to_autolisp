@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -124,6 +125,15 @@ def test_nested_inline_object_in_array_item_uses_item_relative_alias() -> None:
         in output
     )
     assert "(defun person->previous_addresses->geo->lat (donnee_person)" not in output
+
+
+def test_accessor_groups_match_generated_defuns(schema: dict[str, Any]) -> None:
+    types = SchemaCompiler(schema).build()
+    output = generate(schema, include_runtime=False)
+    defuns = set(re.findall(r"(?m)^\(defun\s+([^\s()]+)", output))
+    grouped = {name for _, names in accessor_groups(types) for name in names}
+
+    assert grouped == defuns
 
 
 def test_accessor_groups_include_parent_aliases(schema: dict[str, Any]) -> None:
