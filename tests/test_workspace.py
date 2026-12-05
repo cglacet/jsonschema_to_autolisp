@@ -202,7 +202,7 @@ def test_workspace_rejects_data_variable_collisions(tmp_path: Path) -> None:
     write_project(root, "two", title="Two", field="age", data_name="data1.json")
     workspace = discover_workspace(root)
 
-    with pytest.raises(ProjectError, match="variable de données '\\*donnee:data1\\*'"):
+    with pytest.raises(ProjectError) as error:
         generate_workspace(
             workspace,
             schema_output_dir=tmp_path / "schema",
@@ -210,4 +210,8 @@ def test_workspace_rejects_data_variable_collisions(tmp_path: Path) -> None:
             docs_output_dir=tmp_path / "docs",
         )
 
+    message = str(error.value)
+    assert "variable de données '*donnee:data1*'" in message
+    assert str((root / "one" / "data1.json").resolve()) in message
+    assert str((root / "two" / "data1.json").resolve()) in message
     assert not (tmp_path / "schema").exists()

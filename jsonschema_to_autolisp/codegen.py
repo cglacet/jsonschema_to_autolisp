@@ -142,6 +142,7 @@ class ProjectPlan:
         accessor_path: Fichier des accesseurs.
         data_outputs: Fichiers de données.
         data_variables: Variables de données indexées par fichier.
+        data_variable_sources: Sources des variables, indexées par variable.
         loader_path: Chargeur AutoLISP du projet.
         loader_function: Fonction AutoLISP qui charge le projet.
         codegen_root: Racine commune des sorties codegen.
@@ -159,6 +160,7 @@ class ProjectPlan:
     accessor_path: Path
     data_outputs: tuple[Path, ...]
     data_variables: dict[Path, str]
+    data_variable_sources: dict[str, Path]
     loader_path: Path
     loader_function: str
     codegen_root: Path
@@ -516,6 +518,26 @@ def _check_collisions(outputs: list[OutputFile]) -> None:
     raise ProjectError("collision de fichiers de sortie : " + ", ".join(duplicates))
 
 
+def _check_data_variable_collisions(
+    entries: list[tuple[str, Path]],
+) -> None:
+    """Refuse deux fichiers qui produisent la même variable de données."""
+    owners: dict[str, Path] = {}
+    errors = []
+    for variable, source in entries:
+        previous = owners.get(variable)
+        if previous is None:
+            owners[variable] = source
+        elif previous != source:
+            errors.append(
+                f"variable de données {variable!r} définie dans "
+                f"{previous.resolve(strict=False)} et "
+                f"{source.resolve(strict=False)}"
+            )
+    if errors:
+        raise ProjectError("collisions de variables de données :\n" + "\n".join(errors))
+
+
 def _plan_project(  # noqa: PLR0913 - contexte du projet
     project: Project,
     *,
@@ -564,15 +586,20 @@ def _plan_project(  # noqa: PLR0913 - contexte du projet
         _output_path(data_output_dir, path) for path in project.data_paths
     )
     data_variables = {}
+    variable_entries = []
     for source, output in zip(project.data_paths, data_outputs, strict=True):
         try:
-            data_variables[output] = data_variable_name(
+            variable = data_variable_name(
                 str(source.resolve()),
                 prefix=data_prefix,
                 global_data=global_data,
             )
         except ValueError as exc:
             raise ProjectError(f"{source.name} : {exc}") from exc
+        data_variables[output] = variable
+        variable_entries.append((variable, source.resolve()))
+    _check_data_variable_collisions(variable_entries)
+    data_variable_sources = dict(variable_entries)
     accessors = sum(accessor_count(td) for td in types if td.is_object and td.fields)
     return ProjectPlan(
         project=project,
@@ -583,6 +610,7 @@ def _plan_project(  # noqa: PLR0913 - contexte du projet
         accessor_path=accessor_path,
         data_outputs=data_outputs,
         data_variables=data_variables,
+        data_variable_sources=data_variable_sources,
         loader_path=schema_output_dir / LOADER_NAME,
         loader_function=_loader_function(label),
         codegen_root=codegen_root,
@@ -598,7 +626,7 @@ def _check_project_collisions(plans: list[ProjectPlan]) -> None:
     errors = []
     type_owners: dict[str, str] = {}
     accessor_owners: dict[str, str] = {}
-    variable_owners: dict[str, str] = {}
+    variable_owners: dict[str, Path] = {}
 
     def register(
         owners: dict[str, str],
@@ -617,8 +645,16 @@ def _check_project_collisions(plans: list[ProjectPlan]) -> None:
             register(type_owners, name, plan.label, "type AutoLISP")
         for name in plan.accessor_names:
             register(accessor_owners, name, plan.label, "accesseur")
-        for name in plan.data_variables.values():
-            register(variable_owners, name, plan.label, "variable de données")
+        for name, source in plan.data_variable_sources.items():
+            previous = variable_owners.get(name)
+            if previous is None:
+                variable_owners[name] = source
+            elif previous != source:
+                errors.append(
+                    f"variable de données {name!r} définie dans "
+                    f"{previous.resolve(strict=False)} et "
+                    f"{source.resolve(strict=False)}"
+                )
 
     if errors:
         raise ProjectError("collisions entre projets :\n" + "\n".join(errors))
@@ -919,7 +955,7 @@ def _workspace_manifest_text(
     return "\n".join(lines).rstrip() + "\n"
 
 
-def generate_project(  # noqa: PLR0913 - options de génération
+def generate_project(  # noqa: PLR0913, PLR0915 - options de génération
     project: Project,
     *,
     schema_output_dir: str | Path,
@@ -1039,6 +1075,7 @@ def generate_project(  # noqa: PLR0913 - options de génération
     outputs: list[OutputFile] = [OutputFile(accessor_path, accessor_text, encoding)]
     data_outputs = []
     data_variables: dict[Path, str] = {}
+    variable_entries = []
     for path in project.data_paths:
         output_path = _output_path(data_output_dir, path)
         data_outputs.append(output_path)
@@ -1052,14 +1089,18 @@ def generate_project(  # noqa: PLR0913 - options de génération
                 data_prefix=data_prefix,
                 global_data=global_data,
             )
-            data_variables[output_path] = data_variable_name(
+            variable = data_variable_name(
                 str(path.resolve()),
                 prefix=data_prefix,
                 global_data=global_data,
             )
+            data_variables[output_path] = variable
+            variable_entries.append((variable, path.resolve()))
         except (TypeError, ValueError) as exc:
             raise ProjectError(f"{path.name} : {exc}") from exc
         outputs.append(OutputFile(output_path, data_text, encoding))
+
+    _check_data_variable_collisions(variable_entries)
 
     if runtime_path is not None:
         outputs.append(

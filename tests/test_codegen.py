@@ -294,26 +294,6 @@ def test_generate_project_reports_invalid_json(tmp_path: Path) -> None:
         )
 
 
-def test_generate_project_rejects_output_collisions(tmp_path: Path) -> None:
-    project = discover_project(
-        write_project(
-            tmp_path / "project",
-            schema_name="schema.json",
-            data_names=("data1.json", "data1.JSON"),
-        )
-    )
-
-    with pytest.raises(ProjectError, match="collision de fichiers de sortie"):
-        generate_project(
-            project,
-            schema_output_dir=tmp_path / "output",
-            data_output_dir=tmp_path / "output",
-            docs_output_dir=tmp_path / "docs",
-        )
-
-    assert not (tmp_path / "output").exists()
-
-
 def test_generate_project_encodes_before_writing(tmp_path: Path) -> None:
     project = discover_project(write_project(tmp_path / "project"))
     output = tmp_path / "output"
@@ -552,3 +532,26 @@ def test_generate_project_rejects_docs_mixed_with_lisp(tmp_path: Path) -> None:
         )
 
     assert not output.exists()
+
+
+def test_generate_project_rejects_duplicate_data_variables(tmp_path: Path) -> None:
+    project = discover_project(
+        write_project(
+            tmp_path / "project",
+            data_names=("a-b.json", "a_b.json"),
+        )
+    )
+
+    with pytest.raises(ProjectError) as error:
+        generate_project(
+            project,
+            schema_output_dir=tmp_path / "schema",
+            data_output_dir=tmp_path / "data",
+            docs_output_dir=tmp_path / "docs",
+        )
+
+    message = str(error.value)
+    assert "variable de données '*donnee:a_b*'" in message
+    assert str((project.directory / "a-b.json").resolve()) in message
+    assert str((project.directory / "a_b.json").resolve()) in message
+    assert not (tmp_path / "schema").exists()
