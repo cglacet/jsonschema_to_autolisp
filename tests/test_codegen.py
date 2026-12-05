@@ -1,0 +1,335 @@
+"""Tests de génération d'un projet complet depuis un répertoire."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+from jsonschema_to_autolisp.codegen import (
+    DEFAULT_RUNTIME_NAME,
+    ProjectError,
+    discover_project,
+    generate_project,
+    resolve_runtime_path,
+)
+
+SCHEMA = {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "Person",
+    "type": "object",
+    "required": ["name", "age", "active"],
+    "properties": {
+        "name": {"type": "string"},
+        "age": {"type": "integer"},
+        "active": {"type": "boolean"},
+        "deletedAt": {"type": ["string", "null"]},
+        "tags": {"type": "array", "items": {"type": "string"}},
+    },
+}
+
+VALID_DATA = {
+    "name": "Alice",
+    "age": 42,
+    "active": True,
+    "deletedAt": None,
+    "tags": ["lisp", "json"],
+}
+
+
+def write_json(path: Path, value: object) -> Path:
+    """Écrit une valeur JSON dans un fichier."""
+    path.write_text(json.dumps(value, ensure_ascii=False), encoding="utf-8")
+    return path
+
+
+def write_project(
+    directory: Path,
+    *,
+    schema_name: str = "person.schema.json",
+    data_names: tuple[str, ...] = ("data1.json", "data2.json"),
+) -> Path:
+    """Crée un petit projet valide dans un répertoire."""
+    directory.mkdir(parents=True, exist_ok=True)
+    write_json(directory / schema_name, SCHEMA)
+    for index, name in enumerate(data_names, start=1):
+        data = dict(VALID_DATA, name=f"Person {index}")
+        write_json(directory / name, data)
+    return directory
+
+
+def test_discover_project_with_named_schema(tmp_path: Path) -> None:
+    directory = write_project(tmp_path / "project")
+
+    project = discover_project(directory)
+
+    assert project.directory == directory
+    assert project.schema_path.name == "person.schema.json"
+    assert [path.name for path in project.data_paths] == ["data1.json", "data2.json"]
+
+
+def test_discover_project_with_schema_json(tmp_path: Path) -> None:
+    directory = write_project(tmp_path / "project", schema_name="schema.json")
+
+    project = discover_project(directory)
+
+    assert project.schema_path.name == "schema.json"
+
+
+def test_discover_project_detects_schema_content(tmp_path: Path) -> None:
+    directory = write_project(tmp_path / "project", schema_name="person.json")
+
+    project = discover_project(directory)
+
+    assert project.schema_path.name == "person.json"
+
+
+def test_discover_project_reports_ambiguous_schema(tmp_path: Path) -> None:
+    directory = tmp_path / "project"
+    directory.mkdir()
+    write_json(directory / "one.json", SCHEMA)
+    write_json(directory / "two.json", SCHEMA)
+    write_json(directory / "data.json", VALID_DATA)
+
+    with pytest.raises(ProjectError, match="plusieurs schémas"):
+        discover_project(directory)
+
+
+def test_discover_project_requires_data(tmp_path: Path) -> None:
+    directory = tmp_path / "project"
+    directory.mkdir()
+    write_json(directory / "schema.json", SCHEMA)
+
+    with pytest.raises(ProjectError, match="aucune donnée"):
+        discover_project(directory)
+
+
+def test_discover_project_requires_json_files(tmp_path: Path) -> None:
+    directory = tmp_path / "project"
+    directory.mkdir()
+
+    with pytest.raises(ProjectError, match="aucun fichier JSON"):
+        discover_project(directory)
+
+
+def test_discover_project_requires_directory(tmp_path: Path) -> None:
+    with pytest.raises(ProjectError, match="répertoire introuvable"):
+        discover_project(tmp_path / "missing")
+
+
+def test_resolve_runtime_path(tmp_path: Path) -> None:
+    directory = tmp_path / "runtime"
+    directory.mkdir()
+    file_without_suffix = tmp_path / "runtime-file"
+    file_without_suffix.write_text("", encoding="utf-8")
+
+    assert resolve_runtime_path(directory) == directory / DEFAULT_RUNTIME_NAME
+    assert resolve_runtime_path(tmp_path / "new") == (
+        tmp_path / "new" / DEFAULT_RUNTIME_NAME
+    )
+    assert resolve_runtime_path(f"{tmp_path / 'other'}/") == (
+        tmp_path / "other" / DEFAULT_RUNTIME_NAME
+    )
+    assert resolve_runtime_path(tmp_path / "custom.lsp") == tmp_path / "custom.lsp"
+    assert resolve_runtime_path(file_without_suffix) == file_without_suffix
+
+
+def test_generate_project_without_separate_runtime(tmp_path: Path) -> None:
+    project = discover_project(write_project(tmp_path / "project"))
+    output = tmp_path / "output"
+
+    result = generate_project(project, output_dir=output)
+
+    assert result.accessor_path == output / "person.schema.lsp"
+    assert result.data_outputs == (output / "data1.lsp", output / "data2.lsp")
+    assert result.runtime_path is None
+    assert result.accessors > 0
+    accessor_text = result.accessor_path.read_text(encoding="utf-8")
+    assert "(defun jsc_get" in accessor_text
+    assert "(defun person->name" in accessor_text
+    data_text = (output / "data1.lsp").read_text(encoding="utf-8")
+    assert '(name . "Person 1")' in data_text
+    assert "(active . true)" in data_text
+    assert "(deletedAt . null)" in data_text
+    assert "(defun jsc_get" not in data_text
+
+
+def test_generate_project_with_separate_runtime(tmp_path: Path) -> None:
+    project = discover_project(write_project(tmp_path / "project"))
+    output = tmp_path / "output"
+    runtime_dir = tmp_path / "runtime"
+
+    result = generate_project(
+        project,
+        output_dir=output,
+        runtime=runtime_dir,
+        runtime_prefix="rt_",
+    )
+
+    assert result.runtime_path == runtime_dir / DEFAULT_RUNTIME_NAME
+    accessor_text = result.accessor_path.read_text(encoding="utf-8")
+    runtime_text = result.runtime_path.read_text(encoding="utf-8")
+    assert "(defun jsc_get" not in accessor_text
+    assert "(rt_get x" in accessor_text
+    assert "(defun rt_get" in runtime_text
+    assert "(defun jsc_get" not in runtime_text
+
+
+def test_generate_project_with_runtime_file(tmp_path: Path) -> None:
+    project = discover_project(write_project(tmp_path / "project"))
+    runtime = tmp_path / "custom-runtime.lsp"
+
+    result = generate_project(
+        project,
+        output_dir=tmp_path / "output",
+        runtime=runtime,
+    )
+
+    assert result.runtime_path == runtime
+    assert runtime.exists()
+
+
+def test_generate_project_adds_optional_dates(tmp_path: Path) -> None:
+    project = discover_project(write_project(tmp_path / "project"))
+
+    result = generate_project(
+        project,
+        output_dir=tmp_path / "output",
+        source_date=True,
+        generated_at=True,
+    )
+
+    accessor_text = result.accessor_path.read_text(encoding="utf-8")
+    data_text = result.data_outputs[0].read_text(encoding="utf-8")
+    assert ";;; Date du schéma : " in accessor_text
+    assert ";;; Date de génération : " in accessor_text
+    assert ";;; Date du JSON : " in data_text
+    assert ";;; Date de génération : " in data_text
+
+
+def test_generate_project_validates_data_before_writing(tmp_path: Path) -> None:
+    project = discover_project(write_project(tmp_path / "project"))
+    write_json(
+        project.directory / "data1.json",
+        {"name": "Alice", "age": "old", "active": True},
+    )
+    output = tmp_path / "output"
+
+    with pytest.raises(ProjectError, match=r"data1\.json : #/age"):
+        generate_project(project, output_dir=output)
+
+    assert not output.exists()
+
+
+def test_generate_project_reports_invalid_json(tmp_path: Path) -> None:
+    project = discover_project(write_project(tmp_path / "project"))
+    (project.directory / "data1.json").write_text("{", encoding="utf-8")
+
+    with pytest.raises(ProjectError, match=r"data1\.json : JSON invalide"):
+        generate_project(project, output_dir=tmp_path / "output")
+
+
+def test_generate_project_rejects_output_collisions(tmp_path: Path) -> None:
+    project = discover_project(
+        write_project(
+            tmp_path / "project",
+            schema_name="schema.json",
+            data_names=("data1.json", "data1.JSON"),
+        )
+    )
+
+    with pytest.raises(ProjectError, match="collision de fichiers de sortie"):
+        generate_project(project, output_dir=tmp_path / "output")
+
+    assert not (tmp_path / "output").exists()
+
+
+def test_generate_project_encodes_before_writing(tmp_path: Path) -> None:
+    project = discover_project(write_project(tmp_path / "project"))
+    output = tmp_path / "output"
+
+    with pytest.raises(UnicodeEncodeError):
+        generate_project(project, output_dir=output, encoding="ascii")
+
+    assert not output.exists()
+
+
+def test_generate_project_validates_local_refs(tmp_path: Path) -> None:
+    directory = tmp_path / "project"
+    directory.mkdir()
+    schema = {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "Person",
+        "type": "object",
+        "required": ["address"],
+        "properties": {"address": {"$ref": "#/$defs/Address"}},
+        "$defs": {
+            "Address": {
+                "type": "object",
+                "required": ["city"],
+                "properties": {"city": {"type": "string"}},
+            }
+        },
+    }
+    write_json(directory / "person.schema.json", schema)
+    write_json(directory / "data1.json", {"address": {"city": "Paris"}})
+
+    project = discover_project(directory)
+    result = generate_project(project, output_dir=tmp_path / "output")
+
+    accessor_text = result.accessor_path.read_text(encoding="utf-8")
+    data_text = result.data_outputs[0].read_text(encoding="utf-8")
+    assert "(defun address->city (x)" in accessor_text
+    assert '(city . "Paris")' in data_text
+
+
+def test_discover_project_detects_schema_by_type(tmp_path: Path) -> None:
+    directory = tmp_path / "project"
+    directory.mkdir()
+    write_json(directory / "person.json", {"type": "object"})
+    write_json(directory / "data1.json", VALID_DATA)
+    write_json(directory / "data2.json", VALID_DATA)
+
+    project = discover_project(directory)
+
+    assert project.schema_path.name == "person.json"
+
+
+def test_generate_project_reports_non_utf8_source(tmp_path: Path) -> None:
+    project = discover_project(write_project(tmp_path / "project"))
+    (project.directory / "data1.json").write_bytes(
+        b'{"name": "Al\xe9", "age": 42, "active": true}'
+    )
+
+    with pytest.raises(
+        ProjectError, match=r"data1\.json : le fichier doit être en UTF-8"
+    ):
+        generate_project(project, output_dir=tmp_path / "output")
+
+
+def test_generate_project_rejects_invalid_root_schema(tmp_path: Path) -> None:
+    project = discover_project(write_project(tmp_path / "project"))
+    write_json(project.schema_path, ["not", "a", "schema"])
+
+    with pytest.raises(ProjectError, match="le schéma doit être un objet"):
+        generate_project(project, output_dir=tmp_path / "output")
+
+
+def test_generate_project_reports_root_validation_error(tmp_path: Path) -> None:
+    project = discover_project(write_project(tmp_path / "project"))
+    write_json(project.directory / "data1.json", "not-an-object")
+
+    with pytest.raises(ProjectError, match=r"data1\.json : # :"):
+        generate_project(project, output_dir=tmp_path / "output")
+
+
+def test_generate_project_reports_unrepresentable_data(tmp_path: Path) -> None:
+    project = discover_project(write_project(tmp_path / "project"))
+    write_json(
+        project.directory / "data1.json",
+        {"name": "a\u0001b", "age": 42, "active": True},
+    )
+
+    with pytest.raises(ProjectError, match=r"data1\.json : une chaîne"):
+        generate_project(project, output_dir=tmp_path / "output")

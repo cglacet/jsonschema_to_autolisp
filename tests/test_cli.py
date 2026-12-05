@@ -313,3 +313,92 @@ def test_data_command_reports_non_utf8_input(tmp_path: Path) -> None:
 
     assert result.returncode == 1
     assert "UTF-8" in result.stderr
+
+
+CODEGEN_SCHEMA = {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "Person",
+    "type": "object",
+    "required": ["name", "age", "active"],
+    "properties": {
+        "name": {"type": "string"},
+        "age": {"type": "integer"},
+        "active": {"type": "boolean"},
+    },
+}
+
+
+def write_codegen_project(directory: Path, data: object | None = None) -> Path:
+    """Crée un mini-projet de test pour la commande codegen."""
+    directory.mkdir(parents=True, exist_ok=True)
+    (directory / "person.schema.json").write_text(
+        json.dumps(CODEGEN_SCHEMA),
+        encoding="utf-8",
+    )
+    (directory / "data1.json").write_text(
+        json.dumps(data or {"name": "Alice", "age": 42, "active": True}),
+        encoding="utf-8",
+    )
+    (directory / "data2.json").write_text(
+        json.dumps({"name": "Bob", "age": 31, "active": False}),
+        encoding="utf-8",
+    )
+    return directory
+
+
+def test_codegen_command_generates_project(tmp_path: Path) -> None:
+    project = write_codegen_project(tmp_path / "project")
+    output = tmp_path / "output"
+    runtime = tmp_path / "runtime"
+
+    result = run_cli(
+        "codegen",
+        str(project),
+        "-o",
+        str(output),
+        "--runtime",
+        str(runtime),
+        "--quiet",
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert (output / "person.schema.lsp").is_file()
+    assert (output / "data1.lsp").is_file()
+    assert (output / "data2.lsp").is_file()
+    accessor_text = (output / "person.schema.lsp").read_text(encoding="utf-8")
+    runtime_text = (runtime / "codegen_runtime.lsp").read_text(encoding="utf-8")
+    assert "(defun jsc_get" not in accessor_text
+    assert "(defun jsc_get" in runtime_text
+    assert '(name . "Alice")' in (output / "data1.lsp").read_text(encoding="utf-8")
+
+
+def test_codegen_command_reports_invalid_data(tmp_path: Path) -> None:
+    project = write_codegen_project(
+        tmp_path / "project",
+        {"name": "Alice", "age": "old", "active": True},
+    )
+    output = tmp_path / "output"
+
+    result = run_cli("codegen", str(project), "-o", str(output), "--quiet")
+
+    assert result.returncode == 1
+    assert "données invalides" in result.stderr
+    assert "data1.json" in result.stderr
+    assert not output.exists()
+
+
+def test_codegen_command_help_lists_options() -> None:
+    result = run_cli("codegen", "--help")
+
+    assert result.returncode == 0, result.stderr
+    for option in (
+        "--runtime",
+        "--prefix",
+        "--runtime-prefix",
+        "--encoding",
+        "--include-schema",
+        "--source-date",
+        "--generated-at",
+        "--quiet",
+    ):
+        assert option in result.stdout

@@ -12,6 +12,7 @@ from typing import Any
 import pytest
 
 from jsonschema_to_autolisp import convert_json_data, generate
+from jsonschema_to_autolisp.codegen import discover_project, generate_project
 
 FIXTURES = Path(__file__).parent / "fixtures"
 SCHEMA_FIXTURE = FIXTURES / "person.schema.json"
@@ -159,6 +160,48 @@ def test_converted_data_runs_in_velisp(velisp: str, tmp_path: Path) -> None:
                              (nth 0 (cdr (assoc 'previousAddresses data)))))
                 "Lyon"))
   (exit 1))
+(exit 0)
+"""
+    assert_lisp_ok(velisp, script, tmp_path)
+
+
+def test_codegen_outputs_run_in_velisp(velisp: str, tmp_path: Path) -> None:
+    project_dir = tmp_path / "project"
+    project_dir.mkdir()
+    (project_dir / "schema.json").write_text(
+        json.dumps(
+            {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "title": "Person",
+                "type": "object",
+                "required": ["name", "age"],
+                "properties": {
+                    "name": {"type": "string"},
+                    "age": {"type": "integer"},
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    (project_dir / "data1.json").write_text(
+        json.dumps({"name": "Alice", "age": 42}),
+        encoding="utf-8",
+    )
+
+    project = discover_project(project_dir)
+    result = generate_project(
+        project,
+        output_dir=tmp_path / "out",
+        runtime=tmp_path / "runtime",
+    )
+    assert result.runtime_path is not None
+    data_text = result.data_outputs[0].read_text(encoding="utf-8")
+    literal = data_text.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
+    script = f"""(load "{result.runtime_path.as_posix()}")
+(load "{result.accessor_path.as_posix()}")
+(setq data (read "{literal}"))
+(if (not (equal (person->name data) "Alice")) (exit 1))
+(if (not (= (person->age data) 42)) (exit 1))
 (exit 0)
 """
     assert_lisp_ok(velisp, script, tmp_path)

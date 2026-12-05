@@ -505,6 +505,66 @@ def _emit_type(
     return f"{title}\n{underline}\n" + "\n".join(chunks)
 
 
+def _runtime_text(runtime_prefix: str) -> str:
+    """Charge le runtime et applique le préfixe configuré.
+
+    Impact : fournit le même bloc runtime aux accesseurs et au fichier séparé.
+
+    Args:
+        runtime_prefix: Préfixe des helpers, déjà validé.
+
+    Returns:
+        Le contenu du runtime, sans ligne vide finale.
+    """
+    runtime = RUNTIME_PATH.read_text(encoding="utf-8").rstrip()
+    if runtime_prefix != DEFAULT_RUNTIME_PREFIX:
+        runtime = runtime.replace(DEFAULT_RUNTIME_PREFIX, runtime_prefix)
+    return runtime
+
+
+def emit_runtime(
+    *,
+    source_name: str = "runtime.lsp",
+    runtime_prefix: str = DEFAULT_RUNTIME_PREFIX,
+    generated_at: str | None = None,
+) -> str:
+    """Produit un fichier runtime AutoLISP autonome.
+
+    Impact : permet à ``jsc2lsp codegen`` de séparer le runtime des accesseurs
+    tout en conservant l'en-tête reproductible du projet.
+
+    Args:
+        source_name: Nom affiché dans l'en-tête.
+        runtime_prefix: Préfixe des helpers du runtime.
+        generated_at: Date de génération à afficher, ou ``None``.
+
+    Returns:
+        Le contenu complet du fichier runtime.
+
+    Raises:
+        ValueError: Si le préfixe n'est pas un symbole AutoLISP valide.
+
+    Example:
+        ```python
+        >>> emit_runtime().splitlines()[0]
+        ';;; Généré par jsonschema-to-autolisp. Ne pas modifier.'
+        ```
+    """
+    runtime_prefix = validate_prefix(runtime_prefix)
+    parts = [
+        ";;; Généré par jsonschema-to-autolisp. Ne pas modifier.",
+        f";;; Version : {__version__}",
+        f";;; Source : {_inline_text(source_name)}",
+        f";;; Préfixe runtime : {_inline_text(runtime_prefix) or '(aucun)'}",
+        ";;; Runtime AutoLISP.",
+        ";;; Sentinelles : 'true 'false 'null 'missing",
+    ]
+    if generated_at:
+        parts.append(f";;; Date de génération : {_inline_text(generated_at)}")
+    parts.extend(["", _runtime_text(runtime_prefix)])
+    return "\n".join(parts).rstrip() + "\n"
+
+
 def _schema_json(schema: Schema) -> str:
     """Sérialise un schéma de manière stable.
 
@@ -604,9 +664,7 @@ def emit_document(
 
     runtime = None
     if include_runtime:
-        runtime = RUNTIME_PATH.read_text(encoding="utf-8").rstrip()
-        if runtime_prefix != DEFAULT_RUNTIME_PREFIX:
-            runtime = runtime.replace(DEFAULT_RUNTIME_PREFIX, runtime_prefix)
+        runtime = _runtime_text(runtime_prefix)
         if not runtime_at_end:
             parts.extend([runtime, ""])
 

@@ -25,6 +25,7 @@ from rich.progress import (
 )
 from rich.table import Table
 
+from .codegen import CodegenResult, discover_project, generate_project
 from .compiler import SchemaCompiler
 from .emitters import DEFAULT_RUNTIME_PREFIX, accessor_count, emit_document
 from .json_to_lisp import DEFAULT_ENCODING as DEFAULT_DATA_ENCODING
@@ -40,7 +41,7 @@ console = Console(stderr=True)
 app = App(
     name="jsc2lsp",
     version=f"jsc2lsp {VERSION}",
-    help="Génère des accesseurs AutoLISP ou convertit des données JSON.",
+    help="Génère des accesseurs, convertit des données ou traite un projet.",
     help_format="rich",
 )
 
@@ -191,6 +192,51 @@ def _data_summary(
     console.print(
         f"[green]✓[/] Données converties ({size} octets) "
         f"→ [bold]{escape(destination)}[/]"
+    )
+
+
+def _codegen_summary(
+    result: CodegenResult,
+    output: str,
+    quiet: bool,
+) -> None:
+    """Affiche le résumé d'un projet complet généré.
+
+    Args:
+        result: Fichiers produits.
+        output: Répertoire de sortie demandé.
+        quiet: Désactiver l'affichage.
+    """
+    if quiet or not console.is_terminal:
+        return
+
+    table = Table(
+        title="[bold]Résumé[/]",
+        box=box.ROUNDED,
+        header_style="bold cyan",
+    )
+    table.add_column("Fichier")
+    table.add_column("Contenu", style="dim")
+    table.add_row(
+        escape(result.accessor_path.name),
+        f"{result.accessors} accesseurs",
+    )
+    for path in result.data_outputs:
+        table.add_row(escape(path.name), "données JSON")
+    if result.runtime_path is not None:
+        table.add_row(escape(result.runtime_path.name), "runtime AutoLISP")
+
+    console.print(table)
+    console.print(f"[dim]Schéma :[/] {escape(result.schema_path.name)}")
+    runtime = (
+        "inclus dans les accesseurs"
+        if result.runtime_path is None
+        else f"→ {escape(str(result.runtime_path))}"
+    )
+    console.print(
+        f"[green]✓[/] {result.accessors} accesseurs, "
+        f"{len(result.data_outputs)} données, runtime {runtime} "
+        f"→ [bold]{escape(output)}[/]"
     )
 
 
@@ -400,6 +446,131 @@ def run(
         return 1
 
     _summary(generation, output, quiet)
+    return 0
+
+
+@app.command(name="codegen")
+def codegen_project(
+    source: Annotated[
+        str,
+        Parameter(
+            help="Répertoire contenant un schéma et des données JSON.",
+            allow_leading_hyphen=True,
+        ),
+    ],
+    *,
+    output: Annotated[
+        str,
+        Parameter(
+            name=["-o", "--output"],
+            help="Répertoire où écrire les fichiers AutoLISP.",
+        ),
+    ],
+    runtime: Annotated[
+        str | None,
+        Parameter(
+            help="Fichier runtime, ou répertoire pour codegen_runtime.lsp.",
+            allow_leading_hyphen=True,
+        ),
+    ] = None,
+    prefix: Annotated[
+        str,
+        Parameter(help="Préfixe commun des accesseurs (ex. schme_)."),
+    ] = "",
+    runtime_prefix: Annotated[
+        str,
+        Parameter(help="Préfixe des helpers runtime (défaut : jsc_)."),
+    ] = DEFAULT_RUNTIME_PREFIX,
+    encoding: Annotated[
+        str,
+        Parameter(help="Encodage des fichiers de sortie (utf-8 par défaut)."),
+    ] = DEFAULT_DATA_ENCODING,
+    include_schema: Annotated[
+        bool,
+        Parameter(
+            help="Inclure le schéma JSON dans le fichier d'accesseurs.",
+            negative="",
+        ),
+    ] = False,
+    source_date: Annotated[
+        bool,
+        Parameter(
+            help="Inclure les dates de modification des fichiers source.",
+            negative="",
+        ),
+    ] = False,
+    generated_at: Annotated[
+        bool,
+        Parameter(
+            help="Inclure la date de génération (sortie non reproductible).",
+            negative="",
+        ),
+    ] = False,
+    quiet: Annotated[
+        bool,
+        Parameter(help="Désactiver couleurs, progression et résumé.", negative=""),
+    ] = False,
+) -> int:
+    """Génère les accesseurs, les données et le runtime d'un projet.
+
+    Args:
+        source: Répertoire contenant un schéma et des données JSON.
+        output: Répertoire où écrire les fichiers AutoLISP.
+        runtime: Fichier runtime, ou répertoire qui recevra
+            ``codegen_runtime.lsp``.
+        prefix: Préfixe commun des accesseurs.
+        runtime_prefix: Préfixe des helpers runtime.
+        encoding: Encodage des fichiers de sortie.
+        include_schema: Inclure le schéma dans le fichier d'accesseurs.
+        source_date: Inclure les dates de modification des sources.
+        generated_at: Inclure la date de génération.
+        quiet: Désactiver la progression et le résumé.
+
+    Returns:
+        ``0`` en cas de succès, ``1`` en cas d'erreur.
+    """
+    _banner(
+        quiet,
+        subtitle="Projet complet → accesseurs, données et runtime AutoLISP",
+    )
+
+    try:
+        with _progress(quiet) as progress:
+            task = progress.add_task("Lecture du projet", total=3)
+            project = discover_project(source)
+            progress.update(
+                task,
+                advance=1,
+                description="Validation et génération",
+            )
+            result = generate_project(
+                project,
+                output_dir=output,
+                runtime=runtime,
+                prefix=prefix,
+                runtime_prefix=runtime_prefix,
+                encoding=encoding,
+                include_schema=include_schema,
+                source_date=source_date,
+                generated_at=generated_at,
+            )
+            progress.update(task, advance=2)
+    except SchemaError as exc:
+        _error(f"JSON Schema invalide : {exc.message}")
+        return 1
+    except UnicodeEncodeError as exc:
+        _error(
+            f"encodage impossible avec {encoding!r} : {exc}. Utilisez --encoding utf-8."
+        )
+        return 1
+    except LookupError:
+        _error(f"encodage inconnu : {encoding!r}")
+        return 1
+    except (OSError, ValueError) as exc:
+        _error(str(exc))
+        return 1
+
+    _codegen_summary(result, output, quiet)
     return 0
 
 

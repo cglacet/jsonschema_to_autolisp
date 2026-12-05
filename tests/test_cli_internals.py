@@ -10,6 +10,7 @@ import pytest
 from rich.console import Console
 
 from jsonschema_to_autolisp import __main__ as cli
+from jsonschema_to_autolisp.codegen import CodegenResult
 
 SCHEMA = {
     "title": "Person",
@@ -253,3 +254,58 @@ def test_convert_data_reads_stdin_and_writes_stdout(
     assert cli.convert_data("-", quiet=True) == 0
     assert ";;; Source : <stdin>" in stdout.getvalue()
     assert '(name . "Alice")' in stdout.getvalue()
+
+
+def test_codegen_summary_reports_files(output_stream: io.StringIO) -> None:
+    result = CodegenResult(
+        schema_path=Path("person.schema.json"),
+        accessor_path=Path("out/person.schema.lsp"),
+        data_outputs=(Path("out/data1.lsp"), Path("out/data2.lsp")),
+        runtime_path=Path("runtime/codegen_runtime.lsp"),
+        accessors=8,
+    )
+
+    cli._codegen_summary(result, "out", False)
+
+    rendered = output_stream.getvalue()
+    assert "person.schema.lsp" in rendered
+    assert "data1.lsp" in rendered
+    assert "codegen_runtime.lsp" in rendered
+    assert "8 accesseurs" in rendered
+
+
+def test_codegen_project_direct(
+    output_stream: io.StringIO,
+    tmp_path: Path,
+) -> None:
+    project = tmp_path / "project"
+    project.mkdir()
+    (project / "schema.json").write_text(
+        json.dumps(SCHEMA),
+        encoding="utf-8",
+    )
+    (project / "data1.json").write_text(
+        json.dumps({"name": "Alice", "age": 42}),
+        encoding="utf-8",
+    )
+    output = tmp_path / "output"
+    runtime = tmp_path / "runtime"
+
+    assert (
+        cli.codegen_project(
+            str(project),
+            output=str(output),
+            runtime=str(runtime),
+            prefix="",
+            runtime_prefix=cli.DEFAULT_RUNTIME_PREFIX,
+            encoding="utf-8",
+            include_schema=False,
+            source_date=False,
+            generated_at=False,
+            quiet=True,
+        )
+        == 0
+    )
+    assert (output / "schema.lsp").is_file()
+    assert (output / "data1.lsp").is_file()
+    assert (runtime / "codegen_runtime.lsp").is_file()
