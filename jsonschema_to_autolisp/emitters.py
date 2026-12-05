@@ -802,7 +802,7 @@ def emit_document(  # noqa: PLR0913 - options d'en-tete
     Example:
         ```python
         >>> emit_document([], schema={}, source_name="empty.json")
-        ';;; Généré par jsonschema-to-autolisp. Ne pas modifier.\n...'
+        ';;; Généré par jsonschema-to-autolisp. Ne pas modifier.\\n...'
         ```
     """
     prefix = validate_prefix(prefix)
