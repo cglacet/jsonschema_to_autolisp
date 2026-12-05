@@ -28,9 +28,12 @@ from rich.table import Table
 from .codegen import (
     DEFAULT_CODEGEN_ENCODING,
     CodegenResult,
+    WorkspaceResult,
     build_command_line,
-    discover_project,
+    discover_workspace,
     generate_project,
+    generate_workspace,
+    resolve_runtime_path,
 )
 from .compiler import SchemaCompiler
 from .emitters import DEFAULT_RUNTIME_PREFIX, accessor_count, emit_document
@@ -256,6 +259,59 @@ def _codegen_summary(
     console.print(f"[dim]Commande :[/] {escape(result.command_line)}")
     console.print(
         f"[green]✓[/] {result.accessors} accesseurs, {len(result.data_outputs)} données"
+    )
+
+
+def _workspace_summary(
+    result: WorkspaceResult,
+    quiet: bool,
+) -> None:
+    """Affiche le résumé d'un workspace généré.
+
+    Args:
+        result: Projets et options du workspace.
+        quiet: Désactiver l'affichage.
+    """
+    if quiet or not console.is_terminal:
+        return
+
+    table = Table(
+        title="[bold]Workspace[/]",
+        box=box.ROUNDED,
+        header_style="bold cyan",
+    )
+    table.add_column("Projet")
+    table.add_column("Accesseurs", justify="right")
+    table.add_column("Données", justify="right")
+    for project in result.projects:
+        table.add_row(
+            escape(project.project_label),
+            str(project.accessors),
+            str(len(project.data_outputs)),
+        )
+
+    console.print(table)
+    console.print(f"[dim]Workspace :[/] {escape(str(result.workspace.root))}")
+    console.print(f"[dim]Sortie schéma :[/] {escape(str(result.schema_output_dir))}")
+    console.print(f"[dim]Sortie données :[/] {escape(str(result.data_output_dir))}")
+    if result.runtime_path is None:
+        console.print("[bold red]Runtime non généré[/]")
+    else:
+        console.print(f"[dim]Sortie runtime :[/] {escape(str(result.runtime_path))}")
+    if result.root_manifest_path is not None:
+        console.print(
+            f"[dim]Manifeste racine :[/] {escape(str(result.root_manifest_path))}"
+        )
+    console.print(
+        f"[dim]Préfixe :[/] {escape(result.prefix or '(aucun)')} · "
+        f"[dim]Préfixe runtime :[/] "
+        f"{escape(result.runtime_prefix or '(aucun)')} · "
+        f"[dim]Encodage :[/] {escape(result.encoding)}"
+    )
+    console.print(f"[dim]Commande :[/] {escape(result.command_line)}")
+    console.print(
+        f"[green]✓[/] {len(result.projects)} projets, "
+        f"{result.accessors} accesseurs, {result.data_files} données"
     )
 
 
@@ -577,8 +633,11 @@ def codegen_project(  # noqa: PLR0913 - options de codegen
 
     try:
         with _progress(quiet) as progress:
-            task = progress.add_task("Lecture du projet", total=3)
-            project = discover_project(source)
+            task = progress.add_task("Lecture du workspace", total=3)
+            excluded = [schema_output, data_output]
+            if runtime_output is not None:
+                excluded.append(str(resolve_runtime_path(runtime_output).parent))
+            workspace = discover_workspace(source, exclude_dirs=tuple(excluded))
             progress.update(
                 task,
                 advance=1,
@@ -599,21 +658,40 @@ def codegen_project(  # noqa: PLR0913 - options de codegen
                 global_data=not no_global_data,
                 quiet=quiet,
             )
-            result = generate_project(
-                project,
-                schema_output_dir=schema_output,
-                data_output_dir=data_output,
-                runtime_output=runtime_output,
-                prefix=prefix,
-                runtime_prefix=runtime_prefix,
-                encoding=encoding,
-                include_schema=include_schema,
-                source_date=source_date,
-                generated_at=generated_at,
-                data_prefix=data_prefix,
-                global_data=not no_global_data,
-                command_line=command_line,
-            )
+            if workspace.single:
+                result = generate_project(
+                    workspace.projects[0],
+                    schema_output_dir=schema_output,
+                    data_output_dir=data_output,
+                    runtime_output=runtime_output,
+                    prefix=prefix,
+                    runtime_prefix=runtime_prefix,
+                    encoding=encoding,
+                    include_schema=include_schema,
+                    source_date=source_date,
+                    generated_at=generated_at,
+                    data_prefix=data_prefix,
+                    global_data=not no_global_data,
+                    command_line=command_line,
+                )
+                workspace_result = None
+            else:
+                workspace_result = generate_workspace(
+                    workspace,
+                    schema_output_dir=schema_output,
+                    data_output_dir=data_output,
+                    runtime_output=runtime_output,
+                    prefix=prefix,
+                    runtime_prefix=runtime_prefix,
+                    encoding=encoding,
+                    include_schema=include_schema,
+                    source_date=source_date,
+                    generated_at=generated_at,
+                    data_prefix=data_prefix,
+                    global_data=not no_global_data,
+                    command_line=command_line,
+                )
+                result = None
             progress.update(task, advance=2)
     except SchemaError as exc:
         _error(f"JSON Schema invalide : {exc.message}")
@@ -630,7 +708,10 @@ def codegen_project(  # noqa: PLR0913 - options de codegen
         _error(str(exc))
         return 1
 
-    _codegen_summary(result, quiet)
+    if workspace_result is not None:
+        _workspace_summary(workspace_result, quiet)
+    elif result is not None:
+        _codegen_summary(result, quiet)
     return 0
 
 

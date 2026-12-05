@@ -93,7 +93,9 @@ tests/
   test_cli.py
   test_json_to_lisp.py
   test_codegen.py
+  test_workspace.py
   test_runtime.py
+  test_version.py
 docs/
   assets/         # JS/CSS du bac à sable et bundle VeLisp
 scripts/
@@ -125,13 +127,17 @@ Flux d'un projet complet :
 1. `discover_project` trouve le schéma et les données dans le répertoire.
 2. `SchemaCompiler` valide le schéma et construit le graphe.
 3. `jsonschema` valide toutes les données avant la première écriture.
-4. `generate_project` écrit les accesseurs dans `--schema-output`, les données
-   dans `--data-output` et le runtime seulement si `--runtime-output` est fourni.
-5. Il ajoute `codegen_loader.lsp` et `codegen_manifest.md` au répertoire des
-   accesseurs.
-6. Les sorties sont encodées en `windows-1252` par défaut, puis écrites dans les
-   répertoires de destination. `data` et les bacs à sable restent en UTF-8.
-7. Chaque en-tête référence le chemin complet de sa source, la commande
+4. `discover_workspace` identifie un projet unique ou plusieurs sous-projets.
+5. `generate_workspace` valide tous les projets et refuse les collisions de
+   types, d'accesseurs et de variables avant la première écriture.
+6. Les accesseurs vont dans `--schema-output`, les données dans `--data-output`
+   et le runtime seulement si `--runtime-output` est fourni.
+7. Chaque projet reçoit `codegen_loader.lsp` et `codegen_manifest.md`. Un
+   manifeste racine indexe les projets d'un workspace.
+8. Les fichiers AutoLISP sont encodés en `windows-1252` par défaut ; les
+   manifestes sont toujours en UTF-8 pour Zensical. `data` et les bacs à sable
+   restent en UTF-8.
+9. Chaque en-tête référence le chemin complet de sa source, la commande
    complète et le hash du dépôt lorsqu'il est accessible.
 
 ## Ajouter une fonctionnalité

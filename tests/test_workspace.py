@@ -1,0 +1,200 @@
+"""Tests de découverte et de génération d'un workspace."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+from jsonschema_to_autolisp.codegen import (
+    ProjectError,
+    discover_workspace,
+    generate_workspace,
+)
+
+
+def write_project(
+    root: Path,
+    directory: str,
+    *,
+    title: str,
+    field: str,
+    data_name: str,
+) -> Path:
+    """Crée un projet avec un titre et un fichier de données uniques."""
+    project = root / directory
+    project.mkdir(parents=True)
+    schema = {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": title,
+        "type": "object",
+        "properties": {field: {"type": "string"}},
+    }
+    (project / f"{directory}.schema.json").write_text(
+        json.dumps(schema),
+        encoding="utf-8",
+    )
+    (project / data_name).write_text(
+        json.dumps({field: f"value-{field}"}),
+        encoding="utf-8",
+    )
+    return project
+
+
+def write_workspace(root: Path) -> Path:
+    """Crée un workspace avec deux projets indépendants."""
+    write_project(
+        root,
+        "clients",
+        title="Client",
+        field="name",
+        data_name="client1.json",
+    )
+    write_project(
+        root,
+        "invoices",
+        title="Invoice",
+        field="amount",
+        data_name="invoice1.json",
+    )
+    return root
+
+
+def test_discover_workspace_single_project(tmp_path: Path) -> None:
+    project = write_project(
+        tmp_path,
+        "project",
+        title="Person",
+        field="name",
+        data_name="data1.json",
+    )
+
+    workspace = discover_workspace(project)
+
+    assert workspace.single is True
+    assert [item.directory for item in workspace.projects] == [project.resolve()]
+
+
+def test_discover_workspace_multiple_projects(tmp_path: Path) -> None:
+    workspace = discover_workspace(write_workspace(tmp_path / "workspace"))
+
+    assert workspace.single is False
+    assert [project.directory.name for project in workspace.projects] == [
+        "clients",
+        "invoices",
+    ]
+
+
+def test_discover_workspace_ignores_excluded_directories(tmp_path: Path) -> None:
+    root = write_workspace(tmp_path / "workspace")
+    ignored = root / "generated"
+    write_project(
+        ignored,
+        "ignored",
+        title="Ignored",
+        field="value",
+        data_name="ignored1.json",
+    )
+
+    workspace = discover_workspace(root, exclude_dirs=(ignored,))
+
+    assert [project.directory.name for project in workspace.projects] == [
+        "clients",
+        "invoices",
+    ]
+
+
+def test_generate_workspace_mirrors_outputs(tmp_path: Path) -> None:
+    root = write_workspace(tmp_path / "workspace")
+    workspace = discover_workspace(root)
+    schema_output = tmp_path / "out" / "schema"
+    data_output = tmp_path / "out" / "data"
+    runtime = tmp_path / "out" / "runtime"
+
+    result = generate_workspace(
+        workspace,
+        schema_output_dir=schema_output,
+        data_output_dir=data_output,
+        runtime_output=runtime,
+    )
+
+    assert len(result.projects) == len(workspace.projects)
+    assert result.runtime_path == runtime / "codegen_runtime.lsp"
+    assert (schema_output / "clients" / "clients.schema.lsp").is_file()
+    assert (schema_output / "invoices" / "invoices.schema.lsp").is_file()
+    assert (data_output / "clients" / "client1.lsp").is_file()
+    assert (data_output / "invoices" / "invoice1.lsp").is_file()
+    assert (schema_output / "clients" / "codegen_loader.lsp").is_file()
+    assert (schema_output / "clients" / "codegen_manifest.md").is_file()
+    assert (schema_output / "invoices" / "codegen_loader.lsp").is_file()
+    assert (schema_output / "invoices" / "codegen_manifest.md").is_file()
+    assert not (schema_output / "codegen_loader.lsp").exists()
+
+    root_manifest = schema_output / "codegen_manifest.md"
+    assert result.root_manifest_path == root_manifest
+    manifest = root_manifest.read_text(encoding="utf-8")
+    assert manifest.startswith("---\nicon: lucide/folder-tree\n---")
+    assert "[manifeste](clients/codegen_manifest.md)" in manifest
+    assert "[manifeste](invoices/codegen_manifest.md)" in manifest
+    assert "*donnee:client1*" in manifest
+    assert "*donnee:invoice1*" in manifest
+    assert "Runtime : `../runtime/codegen_runtime.lsp`" in manifest
+
+    loader = (schema_output / "clients" / "codegen_loader.lsp").read_text(
+        encoding="windows-1252"
+    )
+    assert '"../../runtime/codegen_runtime.lsp"' in loader
+    assert '"clients.schema.lsp"' in loader
+    assert 'load "../../data/clients/client1.lsp"' in loader
+
+
+def test_generate_workspace_without_runtime(tmp_path: Path) -> None:
+    workspace = discover_workspace(write_workspace(tmp_path / "workspace"))
+    schema_output = tmp_path / "out" / "schema"
+
+    result = generate_workspace(
+        workspace,
+        schema_output_dir=schema_output,
+        data_output_dir=tmp_path / "out" / "data",
+    )
+
+    assert result.runtime_path is None
+    loader = (schema_output / "clients" / "codegen_loader.lsp").read_text(
+        encoding="windows-1252"
+    )
+    assert "Runtime non généré" in loader
+    manifest = (schema_output / "codegen_manifest.md").read_text(encoding="utf-8")
+    assert "Runtime : non généré" in manifest
+
+
+def test_workspace_rejects_type_collisions(tmp_path: Path) -> None:
+    root = tmp_path / "workspace"
+    write_project(root, "one", title="Person", field="name", data_name="one.json")
+    write_project(root, "two", title="Person", field="age", data_name="two.json")
+    workspace = discover_workspace(root)
+
+    with pytest.raises(ProjectError, match="type AutoLISP 'person'"):
+        generate_workspace(
+            workspace,
+            schema_output_dir=tmp_path / "schema",
+            data_output_dir=tmp_path / "data",
+        )
+
+    assert not (tmp_path / "schema").exists()
+
+
+def test_workspace_rejects_data_variable_collisions(tmp_path: Path) -> None:
+    root = tmp_path / "workspace"
+    write_project(root, "one", title="One", field="name", data_name="data1.json")
+    write_project(root, "two", title="Two", field="age", data_name="data1.json")
+    workspace = discover_workspace(root)
+
+    with pytest.raises(ProjectError, match="variable de données '\\*donnee:data1\\*'"):
+        generate_workspace(
+            workspace,
+            schema_output_dir=tmp_path / "schema",
+            data_output_dir=tmp_path / "data",
+        )
+
+    assert not (tmp_path / "schema").exists()

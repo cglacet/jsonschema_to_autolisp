@@ -120,6 +120,85 @@ d'ambiguïté, renommez le schéma en `schema.json` ou `*.schema.json`.
 Le répertoire doit contenir au moins un fichier de données. Les fichiers sont
 cherchés à la racine, sans récursion, et lus en UTF-8, avec ou sans BOM.
 
+## Workspace de plusieurs projets
+
+La même commande accepte un workspace composé de plusieurs sous-projets :
+
+```text
+workspace/
+  clients/
+    client.schema.json
+    client1.json
+  factures/
+    facture.schema.json
+    facture1.json
+```
+
+```bash
+uv run jsc2lsp codegen ./workspace \
+  --schema-output ./autolisp/schema \
+  --data-output ./autolisp/data \
+  --runtime-output ./autolisp/runtime
+```
+
+Les sorties reprennent l'arborescence :
+
+```text
+autolisp/
+  schema/
+    clients/
+      client.schema.lsp
+      codegen_loader.lsp
+      codegen_manifest.md
+    factures/
+      facture.schema.lsp
+      codegen_loader.lsp
+      codegen_manifest.md
+    codegen_manifest.md
+  data/
+    clients/
+      client1.lsp
+    factures/
+      facture1.lsp
+  runtime/
+    codegen_runtime.lsp
+```
+
+Chaque projet garde un loader isolé. Il n'y a pas de loader racine global : le
+manifeste racine sert d'index et pointe vers les manifestes de chaque projet.
+
+Le runtime est partagé au niveau du workspace.
+
+Les collisions sont strictes et bloquent toute écriture :
+
+- les titres de schéma doivent produire des noms de types différents ;
+- les accesseurs générés doivent être uniques ;
+- les variables de données doivent être uniques, donc deux fichiers `data1.json`
+  dans deux projets nécessitent des noms différents ou un préfixe adapté.
+
+Si le répertoire d'entrée est lui-même un projet, la structure de sortie reste
+celle d'un projet unique, sans sous-arborescence.
+
+## Intégrer les manifestes à Zensical
+
+Les manifestes sont des pages Markdown UTF-8 avec un front matter Zensical. Ils
+peuvent être copiés ou liés dans `docs/` :
+
+```bash
+cp -r autolisp/schema docs/generated
+```
+
+Puis ajoutez une entrée de navigation dans `zensical.toml` :
+
+```toml
+nav = [
+  { "Code généré" = "generated/codegen_manifest.md" },
+]
+```
+
+Le manifeste racine pointe vers les manifestes des projets. Les liens relatifs
+restent valides tant que l'arborescence `generated/` est conservée.
+
 ## Chargeur et manifeste
 
 Le fichier `codegen_loader.lsp` charge les sorties dans l'ordre :
@@ -135,8 +214,9 @@ Sans runtime, le chargeur contient un commentaire `Runtime non généré` et ne
 charge que les accesseurs et les données.
 
 Le manifeste `codegen_manifest.md` sert d'index : chemins des fichiers, variables
-de données, commande, encodage et hash du dépôt. Il est encodé avec la même page
-de code que les fichiers AutoLISP.
+de données, commande, encodage et hash du dépôt. Il est toujours encodé en UTF-8,
+indépendamment de l'encodage des fichiers AutoLISP, pour rester directement
+compatible avec Zensical.
 
 ## Runtime séparé
 

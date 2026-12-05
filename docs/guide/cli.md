@@ -54,6 +54,10 @@ uvx --from "git+https://github.com/cglacet/jsonschema_to_autolisp.git" \
     --runtime-output ./autolisp/runtime
 ```
 
+Un répertoire contenant plusieurs sous-projets est traité comme un workspace :
+les sorties reprennent l'arborescence et un manifeste racine indexe les projets.
+Les collisions de types, d'accesseurs et de variables de données sont refusées.
+
 Le détail est dans [Générer un projet complet](codegen.md).
 
 ## Options utiles

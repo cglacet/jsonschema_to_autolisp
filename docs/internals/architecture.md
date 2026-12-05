@@ -41,10 +41,10 @@ codegen.py ──► accesseurs + données + runtime
    AutoLispExt.
 6. **Conversion JSON** : `json_to_lisp.py` transforme les données JSON en
    littéraux AutoLISP, avec des clés symboles ou chaînes selon le contrat.
-7. **Projet complet** : `codegen.py` découvre les sources d'un répertoire,
-   valide les données contre le schéma et répartit les accesseurs, les données
-   et le runtime optionnel dans trois sorties distinctes. Il ajoute aussi un
-   chargeur et un manifeste Markdown.
+7. **Projet complet** : `codegen.py` découvre un projet ou un workspace,
+   valide les données contre le schéma, vérifie les collisions entre projets et
+   répartit les accesseurs, les données et le runtime optionnel. Il ajoute un
+   chargeur par projet et des manifestes Markdown UTF-8 pour Zensical.
 8. **Runtime** : fournit les helpers `jsc_*` utilisés par le code généré. Leur
    préfixe est configurable avec `--runtime-prefix`.
 9. **CLI** : lit le schéma ou les données, pilote la génération et affiche le

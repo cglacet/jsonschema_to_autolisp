@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shlex
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -63,6 +64,39 @@ class ProjectError(ValueError):
 
 
 @dataclass(frozen=True)
+class WorkspaceResult:
+    """Résultat complet d'un workspace.
+
+    Attributes:
+        workspace: Workspace traité.
+        projects: Résultats de chaque projet.
+        root_manifest_path: Manifeste racine, ou ``None`` pour un projet seul.
+        runtime_path: Runtime partagé, ou ``None``.
+        schema_output_dir: Racine des accesseurs.
+        data_output_dir: Racine des données.
+        prefix: Préfixe des accesseurs.
+        runtime_prefix: Préfixe des helpers runtime.
+        encoding: Encodage des fichiers AutoLISP.
+        command_line: Commande complète.
+        accessors: Nombre total d'accesseurs.
+        data_files: Nombre total de fichiers de données.
+    """
+
+    workspace: Workspace
+    projects: tuple[CodegenResult, ...]
+    root_manifest_path: Path | None
+    runtime_path: Path | None
+    schema_output_dir: Path
+    data_output_dir: Path
+    prefix: str
+    runtime_prefix: str
+    encoding: str
+    command_line: str
+    accessors: int
+    data_files: int
+
+
+@dataclass(frozen=True)
 class Project:
     """Sources découvertes dans un répertoire de projet.
 
@@ -75,6 +109,63 @@ class Project:
     directory: Path
     schema_path: Path
     data_paths: tuple[Path, ...]
+
+
+@dataclass(frozen=True)
+class Workspace:
+    """Projets découverts dans un workspace.
+
+    Attributes:
+        root: Répertoire racine.
+        projects: Projets à générer.
+        single: ``True`` quand la racine est elle-même un projet unique.
+    """
+
+    root: Path
+    projects: tuple[Project, ...]
+    single: bool
+
+
+@dataclass(frozen=True)
+class ProjectPlan:
+    """Métadonnées validées d'un projet avant écriture.
+
+    Attributes:
+        project: Sources du projet.
+        label: Chemin relatif affiché dans le workspace.
+        schema_output_dir: Répertoire des accesseurs du projet.
+        data_output_dir: Répertoire des données du projet.
+        accessor_path: Fichier des accesseurs.
+        data_outputs: Fichiers de données.
+        data_variables: Variables de données indexées par fichier.
+        loader_path: Chargeur du projet.
+        manifest_path: Manifeste du projet.
+        type_names: Noms de types AutoLISP générés.
+        accessor_names: Noms d'accesseurs générés.
+        accessors: Nombre d'accesseurs.
+    """
+
+    project: Project
+    label: str
+    schema_output_dir: Path
+    data_output_dir: Path
+    accessor_path: Path
+    data_outputs: tuple[Path, ...]
+    data_variables: dict[Path, str]
+    loader_path: Path
+    manifest_path: Path
+    type_names: frozenset[str]
+    accessor_names: frozenset[str]
+    accessors: int
+
+
+@dataclass(frozen=True)
+class OutputFile:
+    """Fichier à écrire avec son texte et son encodage."""
+
+    path: Path
+    text: str
+    encoding: str
 
 
 @dataclass(frozen=True)
@@ -110,6 +201,7 @@ class CodegenResult:
     runtime_prefix: str
     encoding: str
     command_line: str
+    project_label: str = "."
 
 
 def _read_json(path: Path) -> object:
@@ -211,6 +303,50 @@ def discover_project(directory: str | Path) -> Project:
         raise ProjectError(f"aucune donnée JSON à côté de {schema_path.name}")
 
     return Project(root, schema_path, data_paths)
+
+
+def discover_workspace(
+    directory: str | Path,
+    *,
+    exclude_dirs: tuple[str | Path, ...] = (),
+) -> Workspace:
+    """Découvre un projet unique ou plusieurs projets imbriqués.
+
+    Un répertoire est un projet dès qu'il contient un schéma unique et au moins
+    une donnée JSON directe. La recherche ne descend pas dans un projet trouvé.
+
+    Args:
+        directory: Racine du workspace.
+        exclude_dirs: Répertoires à ignorer, par exemple les sorties.
+
+    Returns:
+        Le workspace découvert.
+
+    Raises:
+        ProjectError: Si aucun projet ou si un répertoire JSON est ambigu.
+    """
+    root = Path(directory).expanduser().resolve()
+    excludes = {Path(path).expanduser().resolve(strict=False) for path in exclude_dirs}
+    projects = []
+    for current, dirnames, filenames in os.walk(root, topdown=True, followlinks=False):
+        current_path = Path(current)
+        dirnames[:] = sorted(
+            name
+            for name in dirnames
+            if not name.startswith(".")
+            and name not in {"__pycache__", "node_modules"}
+            and (current_path / name).resolve(strict=False) not in excludes
+        )
+        if not any(name.casefold().endswith(".json") for name in filenames):
+            continue
+        project = discover_project(current_path)
+        projects.append(project)
+        dirnames[:] = []
+
+    if not projects:
+        raise ProjectError(f"aucun projet JSON trouvé dans {root}")
+    single = len(projects) == 1 and projects[0].directory == root
+    return Workspace(root, tuple(projects), single)
 
 
 def resolve_runtime_path(value: str | Path) -> Path:
@@ -357,13 +493,116 @@ def _output_path(output_dir: Path, source: Path) -> Path:
     return output_dir / source.with_suffix(".lsp").name
 
 
-def _check_collisions(outputs: list[tuple[Path, str]]) -> None:
+def _check_collisions(outputs: list[OutputFile]) -> None:
     """Refuse deux sorties qui écriraient le même fichier."""
-    targets = [path.resolve(strict=False) for path, _ in outputs]
+    targets = [item.path.resolve(strict=False) for item in outputs]
     if len(set(targets)) == len(targets):
         return
     duplicates = sorted({str(path) for path in targets if targets.count(path) > 1})
     raise ProjectError("collision de fichiers de sortie : " + ", ".join(duplicates))
+
+
+def _plan_project(
+    project: Project,
+    *,
+    label: str,
+    schema_output_dir: Path,
+    data_output_dir: Path,
+    prefix: str,
+    runtime_prefix: str,
+    include_schema: bool,
+    data_prefix: str,
+    global_data: bool,
+    command_line: str,
+) -> ProjectPlan:
+    """Valide un projet et prépare ses chemins et symboles."""
+    schema = _read_json(project.schema_path)
+    if not isinstance(schema, (dict, bool)):
+        raise ProjectError(
+            f"{project.schema_path.name} : le schéma doit être un objet ou "
+            "un booléen JSON"
+        )
+    values = {path: _read_json(path) for path in project.data_paths}
+    compiler = SchemaCompiler(
+        schema,
+        base_uri=project.schema_path.resolve().as_uri(),
+    )
+    types = compiler.build()
+    _validate_data(schema, project.data_paths, values)
+
+    accessor_path = _output_path(schema_output_dir, project.schema_path)
+    accessor_text = emit_document(
+        types,
+        schema=schema,
+        source_name=str(project.schema_path.resolve()),
+        include_runtime=False,
+        include_schema=include_schema,
+        generated_at=None,
+        source_modified_at=None,
+        prefix=prefix,
+        runtime_prefix=runtime_prefix,
+        command_line=command_line,
+    )
+    accessor_names = frozenset(re.findall(r"(?m)^\(defun\s+([^\s()]+)", accessor_text))
+    data_outputs = tuple(
+        _output_path(data_output_dir, path) for path in project.data_paths
+    )
+    data_variables = {}
+    for source, output in zip(project.data_paths, data_outputs, strict=True):
+        try:
+            data_variables[output] = data_variable_name(
+                str(source.resolve()),
+                prefix=data_prefix,
+                global_data=global_data,
+            )
+        except ValueError as exc:
+            raise ProjectError(f"{source.name} : {exc}") from exc
+    accessors = sum(accessor_count(td) for td in types if td.is_object and td.fields)
+    return ProjectPlan(
+        project=project,
+        label=label,
+        schema_output_dir=schema_output_dir,
+        data_output_dir=data_output_dir,
+        accessor_path=accessor_path,
+        data_outputs=data_outputs,
+        data_variables=data_variables,
+        loader_path=schema_output_dir / LOADER_NAME,
+        manifest_path=schema_output_dir / MANIFEST_NAME,
+        type_names=frozenset(td.name for td in types),
+        accessor_names=accessor_names,
+        accessors=accessors,
+    )
+
+
+def _check_project_collisions(plans: list[ProjectPlan]) -> None:
+    """Échoue si deux projets produisent les mêmes symboles AutoLISP."""
+    errors = []
+    type_owners: dict[str, str] = {}
+    accessor_owners: dict[str, str] = {}
+    variable_owners: dict[str, str] = {}
+
+    def register(
+        owners: dict[str, str],
+        name: str,
+        label: str,
+        kind: str,
+    ) -> None:
+        previous = owners.get(name)
+        if previous is None:
+            owners[name] = label
+        elif previous != label:
+            errors.append(f"{kind} {name!r} défini dans {previous} et {label}")
+
+    for plan in plans:
+        for name in plan.type_names:
+            register(type_owners, name, plan.label, "type AutoLISP")
+        for name in plan.accessor_names:
+            register(accessor_owners, name, plan.label, "accesseur")
+        for name in plan.data_variables.values():
+            register(variable_owners, name, plan.label, "variable de données")
+
+    if errors:
+        raise ProjectError("collisions entre projets :\n" + "\n".join(errors))
 
 
 def _relative_path(target: Path, base: Path) -> str:
@@ -432,10 +671,18 @@ def _manifest_text(  # noqa: PLR0913 - contexte du manifeste
     schema_output_dir: Path,
     encoding: str,
     accessors: int,
+    project_label: str | None = None,
 ) -> str:
     """Produit l'index Markdown des fichiers et variables générés."""
+    title = "# Projet AutoLISP généré"
+    if project_label and project_label != ".":
+        title += f" : {project_label}"
     lines = [
-        "# Projet AutoLISP généré",
+        "---",
+        "icon: lucide/file-code-2",
+        "---",
+        "",
+        title,
         "",
         f"- Schéma source : `{source_name}`",
         f"- Commande : `{command_line}`",
@@ -445,7 +692,8 @@ def _manifest_text(  # noqa: PLR0913 - contexte du manifeste
         lines.append(f"- Commit jsc2lsp : `{commit}`")
     lines.extend(
         [
-            f"- Encodage : `{encoding}`",
+            f"- Encodage des fichiers AutoLISP : `{encoding}`",
+            "- Encodage du manifeste : `utf-8`",
             f"- Accesseurs : {accessors}",
             f"- Runtime : `{_relative_path(runtime_path, schema_output_dir)}`"
             if runtime_path is not None
@@ -489,6 +737,73 @@ def _manifest_text(  # noqa: PLR0913 - contexte du manifeste
     return "\n".join(lines).rstrip() + "\n"
 
 
+def _workspace_manifest_text(
+    workspace: Workspace,
+    plans: list[ProjectPlan],
+    *,
+    runtime_path: Path | None,
+    schema_output_dir: Path,
+    command_line: str,
+    encoding: str,
+) -> str:
+    """Produit l'index Markdown racine d'un workspace Zensical."""
+    accessors = sum(plan.accessors for plan in plans)
+    data_files = sum(len(plan.data_outputs) for plan in plans)
+    lines = [
+        "---",
+        "icon: lucide/folder-tree",
+        "---",
+        "",
+        "# Workspace AutoLISP généré",
+        "",
+        f"- Workspace source : `{workspace.root}`",
+        f"- Commande : `{command_line}`",
+    ]
+    commit = repository_hash()
+    if commit:
+        lines.append(f"- Commit jsc2lsp : `{commit}`")
+    lines.extend(
+        [
+            f"- Encodage des fichiers AutoLISP : `{encoding}`",
+            "- Encodage des manifestes : `utf-8`",
+            f"- Projets : {len(plans)}",
+            f"- Accesseurs : {accessors}",
+            f"- Fichiers de données : {data_files}",
+            f"- Runtime : `{_relative_path(runtime_path, schema_output_dir)}`"
+            if runtime_path is not None
+            else "- Runtime : non généré",
+            "",
+            "## Projets",
+            "",
+            "| Projet | Schéma | Loader | Manifeste |",
+            "|---|---|---|---|",
+        ]
+    )
+    for plan in plans:
+        manifest = _relative_path(plan.manifest_path, schema_output_dir)
+        accessor = _relative_path(plan.accessor_path, schema_output_dir)
+        loader = _relative_path(plan.loader_path, schema_output_dir)
+        lines.append(
+            f"| `{plan.label}` | `{accessor}` | `{loader}` | [manifeste]({manifest}) |"
+        )
+    lines.extend(
+        [
+            "",
+            "## Variables de données",
+            "",
+            "| Projet | Fichier | Variable |",
+            "|---|---|---|",
+        ]
+    )
+    for plan in plans:
+        for path, variable in plan.data_variables.items():
+            lines.append(
+                f"| `{plan.label}` | `{_relative_path(path, schema_output_dir)}` "
+                f"| `{variable}` |"
+            )
+    return "\n".join(lines).rstrip() + "\n"
+
+
 def generate_project(  # noqa: PLR0913 - options de génération
     project: Project,
     *,
@@ -504,6 +819,7 @@ def generate_project(  # noqa: PLR0913 - options de génération
     data_prefix: str = DEFAULT_DATA_PREFIX,
     global_data: bool = True,
     command_line: str | None = None,
+    project_label: str = ".",
 ) -> CodegenResult:
     """Génère les accesseurs, les données et le runtime d'un projet.
 
@@ -528,6 +844,7 @@ def generate_project(  # noqa: PLR0913 - options de génération
         global_data: Utiliser des variables globales étoilées et ``@Global``.
         command_line: Commande à rappeler dans les en-têtes. Une commande
             équivalente est reconstruite si elle est omise.
+        project_label: Libellé du projet dans le manifeste.
 
     Returns:
         Les chemins produits et le nombre d'accesseurs.
@@ -594,7 +911,7 @@ def generate_project(  # noqa: PLR0913 - options de génération
         command_line=command,
     )
 
-    outputs: list[tuple[Path, str]] = [(accessor_path, accessor_text)]
+    outputs: list[OutputFile] = [OutputFile(accessor_path, accessor_text, encoding)]
     data_outputs = []
     data_variables: dict[Path, str] = {}
     for path in project.data_paths:
@@ -617,11 +934,11 @@ def generate_project(  # noqa: PLR0913 - options de génération
             )
         except (TypeError, ValueError) as exc:
             raise ProjectError(f"{path.name} : {exc}") from exc
-        outputs.append((output_path, data_text))
+        outputs.append(OutputFile(output_path, data_text, encoding))
 
     if runtime_path is not None:
         outputs.append(
-            (
+            OutputFile(
                 runtime_path,
                 emit_runtime(
                     source_name=schema_source,
@@ -629,6 +946,7 @@ def generate_project(  # noqa: PLR0913 - options de génération
                     generated_at=generated_at_value,
                     command_line=command,
                 ),
+                encoding,
             )
         )
 
@@ -637,7 +955,7 @@ def generate_project(  # noqa: PLR0913 - options de génération
     manifest_path = schema_output_dir / MANIFEST_NAME
     outputs.extend(
         [
-            (
+            OutputFile(
                 loader_path,
                 _loader_text(
                     source_name=schema_source,
@@ -648,8 +966,9 @@ def generate_project(  # noqa: PLR0913 - options de génération
                     output_dir=schema_output_dir,
                     generated_at=generated_at_value,
                 ),
+                encoding,
             ),
-            (
+            OutputFile(
                 manifest_path,
                 _manifest_text(
                     source_name=schema_source,
@@ -663,13 +982,15 @@ def generate_project(  # noqa: PLR0913 - options de génération
                     schema_output_dir=schema_output_dir,
                     encoding=encoding,
                     accessors=accessors,
+                    project_label=project_label,
                 ),
+                "utf-8",
             ),
         ]
     )
 
     _check_collisions(outputs)
-    encoded = [(path, text.encode(encoding)) for path, text in outputs]
+    encoded = [(item.path, item.text.encode(item.encoding)) for item in outputs]
 
     schema_output_dir.mkdir(parents=True, exist_ok=True)
     data_output_dir.mkdir(parents=True, exist_ok=True)
@@ -691,4 +1012,164 @@ def generate_project(  # noqa: PLR0913 - options de génération
         runtime_prefix=runtime_prefix,
         encoding=encoding,
         command_line=command,
+        project_label=project_label,
+    )
+
+
+def generate_workspace(  # noqa: PLR0913 - options du workspace
+    workspace: Workspace,
+    *,
+    schema_output_dir: str | Path,
+    data_output_dir: str | Path,
+    runtime_output: str | Path | None = None,
+    prefix: str = "",
+    runtime_prefix: str = DEFAULT_RUNTIME_PREFIX,
+    encoding: str = DEFAULT_CODEGEN_ENCODING,
+    include_schema: bool = False,
+    source_date: bool = False,
+    generated_at: bool = False,
+    data_prefix: str = DEFAULT_DATA_PREFIX,
+    global_data: bool = True,
+    command_line: str | None = None,
+) -> WorkspaceResult:
+    """Génère un projet unique ou un workspace de projets isolés.
+
+    En mode workspace, les sorties reproduisent l'arborescence des projets,
+    le runtime est partagé, et chaque projet garde son loader et son manifeste.
+    """
+    schema_root = Path(schema_output_dir).expanduser()
+    data_root = Path(data_output_dir).expanduser()
+    runtime_path = (
+        resolve_runtime_path(runtime_output) if runtime_output is not None else None
+    )
+    command = command_line or build_command_line(
+        project_dir=workspace.root,
+        schema_output_dir=schema_root,
+        data_output_dir=data_root,
+        runtime_output=runtime_output,
+        prefix=prefix,
+        runtime_prefix=runtime_prefix,
+        encoding=encoding,
+        include_schema=include_schema,
+        source_date=source_date,
+        generated_at=generated_at,
+        data_prefix=data_prefix,
+        global_data=global_data,
+        quiet=False,
+    )
+
+    if workspace.single:
+        result = generate_project(
+            workspace.projects[0],
+            schema_output_dir=schema_root,
+            data_output_dir=data_root,
+            runtime_output=runtime_output,
+            prefix=prefix,
+            runtime_prefix=runtime_prefix,
+            encoding=encoding,
+            include_schema=include_schema,
+            source_date=source_date,
+            generated_at=generated_at,
+            data_prefix=data_prefix,
+            global_data=global_data,
+            command_line=command,
+        )
+        return WorkspaceResult(
+            workspace=workspace,
+            projects=(result,),
+            root_manifest_path=None,
+            runtime_path=result.runtime_path,
+            schema_output_dir=schema_root,
+            data_output_dir=data_root,
+            prefix=prefix,
+            runtime_prefix=runtime_prefix,
+            encoding=encoding,
+            command_line=command,
+            accessors=result.accessors,
+            data_files=len(result.data_outputs),
+        )
+
+    plans = []
+    for project in workspace.projects:
+        relative = project.directory.relative_to(workspace.root)
+        plans.append(
+            _plan_project(
+                project,
+                label=relative.as_posix(),
+                schema_output_dir=schema_root / relative,
+                data_output_dir=data_root / relative,
+                prefix=prefix,
+                runtime_prefix=runtime_prefix,
+                include_schema=include_schema,
+                data_prefix=data_prefix,
+                global_data=global_data,
+                command_line=command,
+            )
+        )
+
+    _check_project_collisions(plans)
+
+    root_manifest_path = schema_root / MANIFEST_NAME
+    collisions = []
+    for plan in plans:
+        collisions.extend(
+            [
+                OutputFile(plan.accessor_path, "", ""),
+                *(OutputFile(path, "", "") for path in plan.data_outputs),
+                OutputFile(plan.loader_path, "", ""),
+                OutputFile(plan.manifest_path, "", ""),
+            ]
+        )
+    if runtime_path is not None:
+        collisions.append(OutputFile(runtime_path, "", ""))
+    collisions.append(OutputFile(root_manifest_path, "", ""))
+    _check_collisions(collisions)
+
+    results = []
+    for plan in plans:
+        results.append(
+            generate_project(
+                plan.project,
+                schema_output_dir=plan.schema_output_dir,
+                data_output_dir=plan.data_output_dir,
+                runtime_output=runtime_path,
+                prefix=prefix,
+                runtime_prefix=runtime_prefix,
+                encoding=encoding,
+                include_schema=include_schema,
+                source_date=source_date,
+                generated_at=generated_at,
+                data_prefix=data_prefix,
+                global_data=global_data,
+                command_line=command,
+                project_label=plan.label,
+            )
+        )
+
+    root_manifest_path.parent.mkdir(parents=True, exist_ok=True)
+    root_manifest_path.write_text(
+        _workspace_manifest_text(
+            workspace,
+            plans,
+            runtime_path=runtime_path,
+            schema_output_dir=schema_root,
+            command_line=command,
+            encoding=encoding,
+        ),
+        encoding="utf-8",
+    )
+
+    return WorkspaceResult(
+        workspace=workspace,
+        projects=tuple(results),
+        root_manifest_path=root_manifest_path,
+        runtime_path=runtime_path,
+        schema_output_dir=schema_root,
+        data_output_dir=data_root,
+        prefix=prefix,
+        runtime_prefix=runtime_prefix,
+        encoding=encoding,
+        command_line=command,
+        accessors=sum(result.accessors for result in results),
+        data_files=sum(len(result.data_outputs) for result in results),
     )

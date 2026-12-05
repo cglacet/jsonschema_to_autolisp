@@ -12,7 +12,12 @@ from typing import Any
 import pytest
 
 from jsonschema_to_autolisp import convert_json_data, generate
-from jsonschema_to_autolisp.codegen import discover_project, generate_project
+from jsonschema_to_autolisp.codegen import (
+    discover_project,
+    discover_workspace,
+    generate_project,
+    generate_workspace,
+)
 
 FIXTURES = Path(__file__).parent / "fixtures"
 SCHEMA_FIXTURE = FIXTURES / "person.schema.json"
@@ -208,4 +213,49 @@ def test_codegen_outputs_run_in_velisp(velisp: str, tmp_path: Path) -> None:
 (if (not (= (person->age *donnee:data1*) 42)) (exit 1))
 (exit 0)
 """
+    assert_lisp_ok(velisp, script, tmp_path)
+
+
+def test_workspace_loaders_run_in_velisp(velisp: str, tmp_path: Path) -> None:
+    workspace = tmp_path / "workspace"
+    for directory, title, field, data_name in (
+        ("clients", "Client", "name", "client1.json"),
+        ("invoices", "Invoice", "amount", "invoice1.json"),
+    ):
+        project = workspace / directory
+        project.mkdir(parents=True)
+        (project / "schema.json").write_text(
+            json.dumps(
+                {
+                    "$schema": "https://json-schema.org/draft/2020-12/schema",
+                    "title": title,
+                    "type": "object",
+                    "properties": {field: {"type": "string"}},
+                }
+            ),
+            encoding="utf-8",
+        )
+        (project / data_name).write_text(
+            json.dumps({field: data_name}),
+            encoding="utf-8",
+        )
+
+    discovered = discover_workspace(workspace)
+    result = generate_workspace(
+        discovered,
+        schema_output_dir=tmp_path / "out" / "schema",
+        data_output_dir=tmp_path / "out" / "data",
+        runtime_output=tmp_path / "out" / "runtime",
+        encoding="utf-8",
+    )
+    clients_loader = tmp_path / "out" / "schema" / "clients" / "codegen_loader.lsp"
+    invoices_loader = tmp_path / "out" / "schema" / "invoices" / "codegen_loader.lsp"
+    script = f"""(load "{clients_loader.as_posix()}")
+(if (not (equal (client->name *donnee:client1*) "client1.json")) (exit 1))
+(load "{invoices_loader.as_posix()}")
+(if (not (equal (invoice->amount *donnee:invoice1*) "invoice1.json"))
+  (exit 1))
+(exit 0)
+"""
+    assert result.root_manifest_path is not None
     assert_lisp_ok(velisp, script, tmp_path)

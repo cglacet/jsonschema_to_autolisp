@@ -134,6 +134,11 @@ Les fichiers générés sont encodés en `windows-1252` par défaut ; utilisez
 complet de sa source, la commande complète et le hash du dépôt `jsc2lsp`
 lorsqu'il est disponible.
 
+Un workspace contenant plusieurs sous-projets est traité par la même commande :
+les sorties reproduisent l'arborescence, chaque projet garde un loader isolé et
+un manifeste racine indexe les projets. Les collisions de types, d'accesseurs et
+de variables de données sont refusées.
+
 ## Convertir des données JSON
 
 ```bash

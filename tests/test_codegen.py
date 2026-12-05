@@ -178,7 +178,8 @@ def test_generate_project_without_runtime(tmp_path: Path) -> None:
     assert '"../data-output/data1.lsp"' in loader_text
     assert '"../data-output/data2.lsp"' in loader_text
     assert "Runtime non généré" in loader_text
-    manifest_text = result.manifest_path.read_text(encoding="windows-1252")
+    manifest_text = result.manifest_path.read_text(encoding="utf-8")
+    assert manifest_text.startswith("---\nicon: lucide/file-code-2\n---")
     assert "codegen_loader.lsp" in manifest_text
     assert "*donnee:data1*" in manifest_text
     assert "*donnee:data2*" in manifest_text
@@ -210,7 +211,7 @@ def test_generate_project_with_separate_runtime(tmp_path: Path) -> None:
     assert '"../runtime/codegen_runtime.lsp"' in loader_text
     assert '"person.schema.lsp"' in loader_text
     assert "Runtime non généré" not in loader_text
-    manifest_text = result.manifest_path.read_text(encoding="windows-1252")
+    manifest_text = result.manifest_path.read_text(encoding="utf-8")
     assert "../runtime/codegen_runtime.lsp" in manifest_text
     assert "(defun jsc_get" not in accessor_text
     assert "(rt_get x" in accessor_text

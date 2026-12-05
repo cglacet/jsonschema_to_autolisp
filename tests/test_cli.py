@@ -574,3 +574,58 @@ def test_codegen_command_supports_data_variable_options(tmp_path: Path) -> None:
     assert "@Global" not in text
     assert "(setq app_data1 '(" in text
     assert "--no-global-data" in text
+
+
+def write_cli_workspace(root: Path) -> Path:
+    """Crée un workspace CLI avec deux projets sans collisions."""
+    for directory, title, field, data_name in (
+        ("clients", "Client", "name", "client1.json"),
+        ("invoices", "Invoice", "amount", "invoice1.json"),
+    ):
+        project = root / directory
+        project.mkdir(parents=True)
+        (project / f"{directory}.schema.json").write_text(
+            json.dumps(
+                {
+                    "$schema": "https://json-schema.org/draft/2020-12/schema",
+                    "title": title,
+                    "type": "object",
+                    "properties": {field: {"type": "string"}},
+                }
+            ),
+            encoding="utf-8",
+        )
+        (project / data_name).write_text(
+            json.dumps({field: f"value-{field}"}),
+            encoding="utf-8",
+        )
+    return root
+
+
+def test_codegen_command_generates_a_workspace(tmp_path: Path) -> None:
+    workspace = write_cli_workspace(tmp_path / "workspace")
+    schema_output = tmp_path / "out" / "schema"
+    data_output = tmp_path / "out" / "data"
+    runtime = tmp_path / "out" / "runtime"
+
+    result = run_cli(
+        "codegen",
+        str(workspace),
+        "--schema-output",
+        str(schema_output),
+        "--data-output",
+        str(data_output),
+        "--runtime-output",
+        str(runtime),
+        "--quiet",
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert (schema_output / "clients" / "clients.schema.lsp").is_file()
+    assert (schema_output / "clients" / "codegen_loader.lsp").is_file()
+    assert (schema_output / "invoices" / "invoices.schema.lsp").is_file()
+    assert (data_output / "clients" / "client1.lsp").is_file()
+    assert (data_output / "invoices" / "invoice1.lsp").is_file()
+    assert (runtime / "codegen_runtime.lsp").is_file()
+    assert (schema_output / "codegen_manifest.md").is_file()
+    assert not (schema_output / "codegen_loader.lsp").exists()

@@ -10,7 +10,11 @@ import pytest
 from rich.console import Console
 
 from jsonschema_to_autolisp import __main__ as cli
-from jsonschema_to_autolisp.codegen import CodegenResult
+from jsonschema_to_autolisp.codegen import (
+    CodegenResult,
+    discover_workspace,
+    generate_workspace,
+)
 
 SCHEMA = {
     "title": "Person",
@@ -355,3 +359,46 @@ def test_codegen_project_direct(
     assert (output / "schema.lsp").is_file()
     assert (output / "data1.lsp").is_file()
     assert (runtime / "codegen_runtime.lsp").is_file()
+
+
+def test_workspace_summary_reports_projects(
+    output_stream: io.StringIO,
+    tmp_path: Path,
+) -> None:
+    workspace = tmp_path / "workspace"
+    for directory, title, field, data_name in (
+        ("clients", "Client", "name", "client1.json"),
+        ("invoices", "Invoice", "amount", "invoice1.json"),
+    ):
+        project = workspace / directory
+        project.mkdir(parents=True)
+        (project / "schema.json").write_text(
+            json.dumps(
+                {
+                    "$schema": "https://json-schema.org/draft/2020-12/schema",
+                    "title": title,
+                    "type": "object",
+                    "properties": {field: {"type": "string"}},
+                }
+            ),
+            encoding="utf-8",
+        )
+        (project / data_name).write_text(
+            json.dumps({field: "value"}),
+            encoding="utf-8",
+        )
+    discovered = discover_workspace(workspace)
+    result = generate_workspace(
+        discovered,
+        schema_output_dir=tmp_path / "schema",
+        data_output_dir=tmp_path / "data",
+        runtime_output=tmp_path / "runtime",
+    )
+
+    cli._workspace_summary(result, False)
+
+    rendered = output_stream.getvalue()
+    assert "Workspace" in rendered
+    assert "clients" in rendered
+    assert "invoices" in rendered
+    assert "Manifeste racine" in rendered
