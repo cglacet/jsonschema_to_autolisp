@@ -466,6 +466,7 @@ def test_codegen_command_help_lists_options() -> None:
         "--config",
         "--no-runtime-output",
         "--global-data",
+        "--no-command",
         "--runtime-prefix",
         "--encoding",
         "--data-prefix",
@@ -772,6 +773,77 @@ def test_codegen_command_supports_data_variable_options(tmp_path: Path) -> None:
     assert "@Global" not in text
     assert "(setq app_data1 '(" in text
     assert "--no-global-data" in text
+
+
+def test_codegen_command_can_omit_the_command(tmp_path: Path) -> None:
+    project = write_codegen_project(tmp_path / "project")
+    schema_output = tmp_path / "schema"
+    data_output = tmp_path / "data"
+    docs_output = tmp_path / "docs"
+    runtime = tmp_path / "runtime"
+
+    result = run_cli(
+        "codegen",
+        str(project),
+        "--schema-output",
+        str(schema_output),
+        "--data-output",
+        str(data_output),
+        "--docs-output",
+        str(docs_output),
+        "--runtime-output",
+        str(runtime),
+        "--no-command",
+        "--quiet",
+    )
+
+    assert result.returncode == 0, result.stderr
+    for path in (
+        schema_output / "person.schema.lsp",
+        data_output / "data1.lsp",
+        runtime / "codegen_runtime.lsp",
+        schema_output / "codegen_loader.lsp",
+    ):
+        assert ";;; Commande :" not in path.read_text(encoding="windows-1252")
+
+
+def test_codegen_config_can_omit_the_command(tmp_path: Path) -> None:
+    write_codegen_project(tmp_path / "project")
+    write_codegen_config(
+        tmp_path,
+        source="project",
+        schema_output="out/schema",
+        data_output="out/data",
+        docs_output="out/docs",
+        runtime_output="out/runtime",
+        include_command=False,
+    )
+
+    result = run_cli("codegen", cwd=tmp_path)
+
+    assert result.returncode == 0, result.stderr
+    assert ";;; Commande :" not in (
+        tmp_path / "out" / "schema" / "person.schema.lsp"
+    ).read_text(encoding="windows-1252")
+
+
+def test_codegen_cli_command_overrides_config(tmp_path: Path) -> None:
+    write_codegen_project(tmp_path / "project")
+    write_codegen_config(
+        tmp_path,
+        source="project",
+        schema_output="out/schema",
+        data_output="out/data",
+        docs_output="out/docs",
+        include_command=False,
+    )
+
+    result = run_cli("codegen", "--command", cwd=tmp_path)
+
+    assert result.returncode == 0, result.stderr
+    assert ";;; Commande :" in (
+        tmp_path / "out" / "schema" / "person.schema.lsp"
+    ).read_text(encoding="windows-1252")
 
 
 def write_cli_workspace(root: Path) -> Path:

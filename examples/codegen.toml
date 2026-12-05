@@ -42,6 +42,10 @@ data_prefix = "donnee:"
 # Défaut : true.
 global_data = true
 
+# Inclure la commande de génération dans les en-têtes AutoLISP.
+# Défaut : true.
+include_command = true
+
 # Inclure le schéma JSON dans le fichier des accesseurs.
 # Défaut : false.
 include_schema = false

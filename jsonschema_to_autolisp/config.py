@@ -22,6 +22,7 @@ _STRING_KEYS = {
 }
 _BOOL_KEYS = {
     "global_data",
+    "include_command",
     "include_schema",
     "source_date",
     "generated_at",
@@ -48,6 +49,7 @@ class CodegenConfig:
         encoding: Encodage des fichiers AutoLISP.
         data_prefix: Préfixe des variables de données.
         global_data: Utiliser des variables globales étoilées.
+        include_command: Inclure la commande dans les fichiers générés.
         include_schema: Inclure le schéma dans les accesseurs.
         source_date: Inclure les dates de modification.
         generated_at: Inclure la date de génération.
@@ -64,6 +66,7 @@ class CodegenConfig:
     encoding: str | None = None
     data_prefix: str | None = None
     global_data: bool | None = None
+    include_command: bool | None = None
     include_schema: bool | None = None
     source_date: bool | None = None
     generated_at: bool | None = None

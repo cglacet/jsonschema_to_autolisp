@@ -680,6 +680,14 @@ def codegen_project(  # noqa: PLR0913, PLR0915 - options de codegen
             help="Créer des variables globales étoilées (défaut : oui).",
         ),
     ] = None,
+    include_command: Annotated[
+        bool | None,
+        Parameter(
+            name=["--command"],
+            negative="--no-command",
+            help="Inclure la commande dans les en-têtes AutoLISP (défaut : oui).",
+        ),
+    ] = None,
     include_schema: Annotated[
         bool | None,
         Parameter(help="Inclure le schéma JSON dans le fichier d'accesseurs."),
@@ -717,6 +725,7 @@ def codegen_project(  # noqa: PLR0913, PLR0915 - options de codegen
         encoding: Encodage des fichiers de sortie.
         data_prefix: Préfixe des variables de données.
         global_data: Créer des variables globales étoilées.
+        include_command: Inclure la commande dans les en-têtes.
         include_schema: Inclure le schéma dans le fichier d'accesseurs.
         source_date: Inclure les dates de modification des sources.
         generated_at: Inclure la date de génération.
@@ -776,6 +785,11 @@ def codegen_project(  # noqa: PLR0913, PLR0915 - options de codegen
             config_values.global_data,
             True,
         )
+        include_command = _choose_value(
+            include_command,
+            config_values.include_command,
+            True,
+        )
         include_schema = _choose_value(
             include_schema,
             config_values.include_schema,
@@ -822,6 +836,7 @@ def codegen_project(  # noqa: PLR0913, PLR0915 - options de codegen
                 prefix=prefix,
                 runtime_prefix=runtime_prefix,
                 encoding=encoding,
+                include_command=include_command,
                 include_schema=include_schema,
                 source_date=source_date,
                 generated_at=generated_at,
@@ -839,6 +854,7 @@ def codegen_project(  # noqa: PLR0913, PLR0915 - options de codegen
                     prefix=prefix,
                     runtime_prefix=runtime_prefix,
                     encoding=encoding,
+                    include_command=include_command,
                     include_schema=include_schema,
                     source_date=source_date,
                     generated_at=generated_at,
@@ -857,6 +873,7 @@ def codegen_project(  # noqa: PLR0913, PLR0915 - options de codegen
                     prefix=prefix,
                     runtime_prefix=runtime_prefix,
                     encoding=encoding,
+                    include_command=include_command,
                     include_schema=include_schema,
                     source_date=source_date,
                     generated_at=generated_at,

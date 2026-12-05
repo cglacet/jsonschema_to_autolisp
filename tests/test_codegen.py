@@ -198,6 +198,33 @@ def test_generate_project_without_runtime(tmp_path: Path) -> None:
     assert "show_signature: true" in manifest_text
 
 
+def test_generate_project_can_omit_the_command(tmp_path: Path) -> None:
+    project = discover_project(write_project(tmp_path / "project"))
+    schema_output = tmp_path / "schema"
+    data_output = tmp_path / "data"
+    runtime = tmp_path / "runtime"
+
+    result = generate_project(
+        project,
+        schema_output_dir=schema_output,
+        data_output_dir=data_output,
+        docs_output_dir=tmp_path / "docs",
+        runtime_output=runtime,
+        include_command=False,
+    )
+
+    assert result.runtime_path is not None
+    texts = [
+        result.accessor_path.read_text(encoding="windows-1252"),
+        result.data_outputs[0].read_text(encoding="windows-1252"),
+        result.runtime_path.read_text(encoding="windows-1252"),
+        result.loader_path.read_text(encoding="windows-1252"),
+    ]
+    for text in texts:
+        assert ";;; Commande :" not in text
+    assert result.command_line.startswith("jsc2lsp codegen ")
+
+
 def test_generate_project_manifest_without_accessors(tmp_path: Path) -> None:
     project_dir = tmp_path / "project"
     project_dir.mkdir()

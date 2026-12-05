@@ -398,6 +398,7 @@ def build_command_line(  # noqa: PLR0913 - commande complète
     prefix: str,
     runtime_prefix: str,
     encoding: str,
+    include_command: bool,
     include_schema: bool,
     source_date: bool,
     generated_at: bool,
@@ -416,6 +417,7 @@ def build_command_line(  # noqa: PLR0913 - commande complète
         prefix: Préfixe des accesseurs.
         runtime_prefix: Préfixe des helpers runtime.
         encoding: Encodage des sorties.
+        include_command: Inclure la commande dans les en-têtes.
         include_schema: Inclure le schéma dans les accesseurs.
         source_date: Inclure les dates de modification.
         generated_at: Inclure la date de génération.
@@ -446,6 +448,8 @@ def build_command_line(  # noqa: PLR0913 - commande complète
     parts.extend(["--encoding", encoding, "--data-prefix", data_prefix])
     if not global_data:
         parts.append("--no-global-data")
+    if not include_command:
+        parts.append("--no-command")
     if include_schema:
         parts.append("--include-schema")
     if source_date:
@@ -722,7 +726,7 @@ def _relative_path(target: Path, base: Path) -> str:
 def _loader_text(
     *,
     source_name: str,
-    command_line: str,
+    command_line: str | None,
     loader_path: Path,
     codegen_root: Path,
     data_dir: Path,
@@ -735,7 +739,7 @@ def _loader_text(
 
     Args:
         source_name: Nom affiché de la source.
-        command_line: Commande complète à rappeler dans l'en-tête.
+        command_line: Commande à rappeler dans l'en-tête, ou ``None``.
         loader_path: Fichier du chargeur, utilisé pour s'exclure lui-même.
         codegen_root: Racine commune des sorties.
         data_dir: Répertoire racine des données.
@@ -763,7 +767,8 @@ def _loader_text(
     if commit:
         lines.append(f";;; Commit jsc2lsp : {commit}")
     lines.append(f";;; Source : {_inline_text(source_name)}")
-    lines.append(f";;; Commande : {_inline_text(command_line)}")
+    if command_line:
+        lines.append(f";;; Commande : {_inline_text(command_line)}")
     if generated_at:
         lines.append(f";;; Date de génération : {_inline_text(generated_at)}")
     lines.extend(
@@ -994,6 +999,7 @@ def generate_project(  # noqa: PLR0913, PLR0915 - options de génération
     prefix: str = "",
     runtime_prefix: str = DEFAULT_RUNTIME_PREFIX,
     encoding: str = DEFAULT_CODEGEN_ENCODING,
+    include_command: bool = True,
     include_schema: bool = False,
     source_date: bool = False,
     generated_at: bool = False,
@@ -1022,6 +1028,7 @@ def generate_project(  # noqa: PLR0913, PLR0915 - options de génération
         runtime_prefix: Préfixe des helpers runtime.
         encoding: Encodage de tous les fichiers de sortie (windows-1252 par
             défaut).
+        include_command: Inclure la commande dans les en-têtes.
         include_schema: Inclure le schéma dans le fichier d'accesseurs.
         source_date: Inclure les dates de modification des sources.
         generated_at: Inclure la date de génération.
@@ -1087,6 +1094,7 @@ def generate_project(  # noqa: PLR0913, PLR0915 - options de génération
         prefix=prefix,
         runtime_prefix=runtime_prefix,
         encoding=encoding,
+        include_command=include_command,
         include_schema=include_schema,
         source_date=source_date,
         generated_at=generated_at,
@@ -1094,6 +1102,7 @@ def generate_project(  # noqa: PLR0913, PLR0915 - options de génération
         global_data=global_data,
         quiet=False,
     )
+    header_command = command if include_command else None
 
     accessor_path = _output_path(schema_output_dir, project.schema_path)
     schema_source = project_relative(project.schema_path)
@@ -1107,7 +1116,7 @@ def generate_project(  # noqa: PLR0913, PLR0915 - options de génération
         source_modified_at=_modified_at(project.schema_path, source_date),
         prefix=prefix,
         runtime_prefix=runtime_prefix,
-        command_line=command,
+        command_line=header_command,
         data_prefix=data_prefix,
         global_data=global_data,
     )
@@ -1127,7 +1136,7 @@ def generate_project(  # noqa: PLR0913, PLR0915 - options de génération
                 source_name=project_relative(path),
                 source_modified_at=_modified_at(path, source_date),
                 generated_at=generated_at_value,
-                command_line=command,
+                command_line=header_command,
                 data_prefix=data_prefix,
                 global_data=global_data,
                 link_target=link_target,
@@ -1153,7 +1162,7 @@ def generate_project(  # noqa: PLR0913, PLR0915 - options de génération
                     source_name=schema_source,
                     runtime_prefix=runtime_prefix,
                     generated_at=generated_at_value,
-                    command_line=command,
+                    command_line=header_command,
                 ),
                 encoding,
             )
@@ -1180,7 +1189,7 @@ def generate_project(  # noqa: PLR0913, PLR0915 - options de génération
                 resolved_loader_path,
                 _loader_text(
                     source_name=schema_source,
-                    command_line=command,
+                    command_line=header_command,
                     loader_path=resolved_loader_path,
                     codegen_root=codegen_root,
                     data_dir=data_output_dir,
@@ -1242,6 +1251,7 @@ def generate_workspace(  # noqa: PLR0913 - options du workspace
     prefix: str = "",
     runtime_prefix: str = DEFAULT_RUNTIME_PREFIX,
     encoding: str = DEFAULT_CODEGEN_ENCODING,
+    include_command: bool = True,
     include_schema: bool = False,
     source_date: bool = False,
     generated_at: bool = False,
@@ -1275,6 +1285,7 @@ def generate_workspace(  # noqa: PLR0913 - options du workspace
         prefix=prefix,
         runtime_prefix=runtime_prefix,
         encoding=encoding,
+        include_command=include_command,
         include_schema=include_schema,
         source_date=source_date,
         generated_at=generated_at,
@@ -1282,6 +1293,7 @@ def generate_workspace(  # noqa: PLR0913 - options du workspace
         global_data=global_data,
         quiet=False,
     )
+    header_command = command if include_command else None
     generated_at_value = (
         datetime.now(UTC).isoformat(timespec="seconds") if generated_at else None
     )
@@ -1296,6 +1308,7 @@ def generate_workspace(  # noqa: PLR0913 - options du workspace
             prefix=prefix,
             runtime_prefix=runtime_prefix,
             encoding=encoding,
+            include_command=include_command,
             include_schema=include_schema,
             source_date=source_date,
             generated_at=generated_at,
@@ -1363,7 +1376,7 @@ def generate_workspace(  # noqa: PLR0913 - options du workspace
 
     root_loader_text = _loader_text(
         source_name=project_relative(workspace.root),
-        command_line=command,
+        command_line=header_command,
         loader_path=root_loader_path,
         codegen_root=codegen_root,
         data_dir=data_root,
@@ -1383,6 +1396,7 @@ def generate_workspace(  # noqa: PLR0913 - options du workspace
                 prefix=prefix,
                 runtime_prefix=runtime_prefix,
                 encoding=encoding,
+                include_command=include_command,
                 include_schema=include_schema,
                 source_date=source_date,
                 generated_at=generated_at,

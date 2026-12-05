@@ -179,6 +179,34 @@ def test_generate_workspace_mirrors_outputs(  # noqa: PLR0915
     assert "codegen_load_invoices" not in loader
 
 
+def test_generate_workspace_can_omit_the_command(tmp_path: Path) -> None:
+    workspace = discover_workspace(write_workspace(tmp_path / "workspace"))
+    schema_output = tmp_path / "out" / "schema"
+    data_output = tmp_path / "out" / "data"
+    runtime = tmp_path / "out" / "runtime"
+
+    result = generate_workspace(
+        workspace,
+        schema_output_dir=schema_output,
+        data_output_dir=data_output,
+        docs_output_dir=tmp_path / "out" / "docs",
+        runtime_output=runtime,
+        include_command=False,
+    )
+
+    texts = [
+        (schema_output / "clients" / "clients.schema.lsp").read_text(
+            encoding="windows-1252"
+        ),
+        (data_output / "clients" / "client1.lsp").read_text(encoding="windows-1252"),
+        (runtime / "codegen_runtime.lsp").read_text(encoding="windows-1252"),
+        result.loader_path.read_text(encoding="windows-1252"),
+    ]
+    for text in texts:
+        assert ";;; Commande :" not in text
+    assert result.command_line.startswith("jsc2lsp codegen ")
+
+
 def test_generate_workspace_without_runtime(tmp_path: Path) -> None:
     workspace = discover_workspace(write_workspace(tmp_path / "workspace"))
     schema_output = tmp_path / "out" / "schema"
