@@ -136,9 +136,9 @@ Flux d'un projet complet :
    types, d'accesseurs et de variables avant la première écriture.
 6. Les accesseurs vont dans `--schema-output`, les données dans `--data-output`
    et le runtime seulement si `--runtime-output` est fourni.
-7. Chaque projet reçoit `codegen_loader.lsp` dans `--schema-output`. Le fichier
-   définit `codegen_load` ou `codegen_load_<projet>` ; la fonction reçoit
-   `dossier_codegen` et construit tous les chemins à partir de ce paramètre.
+7. Un seul `codegen_loader.lsp` est écrit à la racine de `--schema-output`. Il
+   définit `codegen_load`, dont le paramètre `dossier_codegen` est la racine des
+   sorties, puis parcourt récursivement les dossiers et les fichiers `.lsp`.
 8. Les manifestes sont écrits dans `--docs-output`, en reproduisant
    l'arborescence des projets ; un manifeste racine indexe les projets d'un
    workspace.
@@ -328,12 +328,12 @@ fonctions à cibler lorsque le point d'entrée est précis.
     sorties AutoLISP. Modifier ce garde-fou est un changement de contrat, pas
     un simple détail de rendu.
 
-??? question "Je veux changer le chargeur généré, par exemple revenir à des chemins explicites."
+??? question "Je veux changer le chargeur généré, par exemple charger uniquement un projet."
 
-    Le chargeur est produit par `_loader_text` dans `codegen.py`. Le nom de la
-    fonction vient de `_loader_function` et la constante `LOADER_NAME` fixe le
-    nom du fichier. `generate_project` et `generate_workspace` l'ajoutent aux
-    sorties.
+    Le chargeur est produit par `_loader_text` dans `codegen.py`. La constante
+    `LOADER_NAME` fixe le nom du fichier, et `generate_project` /
+    `generate_workspace` décident de son emplacement. Le workspace écrit un
+    seul `codegen_load` à la racine des accesseurs.
 
 ??? question "Je veux ajouter une option CLI ou une clé dans `codegen.toml`."
 

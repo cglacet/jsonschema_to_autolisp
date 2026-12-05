@@ -46,11 +46,11 @@ codegen.py ──► accesseurs + données + runtime
 7. **Projet complet** : `codegen.py` découvre un projet ou un workspace,
    valide les données contre le schéma, vérifie les collisions entre projets et
    répartit les accesseurs, les données, les manifestes Markdown et le runtime
-   optionnel. Un chargeur par projet définit une fonction qui reçoit le
-   répertoire racine `dossier_codegen` et utilise `vl-directory-files` pour
-   charger les `.lsp`, sans chemin relatif au fichier courant. Les manifestes
-   sont écrits dans `--docs-output`, séparément des `.lsp`, et restent en UTF-8
-   pour Zensical.
+   optionnel. Un chargeur unique `codegen_load` reçoit le répertoire racine
+   `dossier_codegen` et utilise `vl-directory-files` pour charger récursivement
+   les `.lsp`, sans chemin relatif au fichier courant. Les manifestes sont
+   écrits dans `--docs-output`, séparément des `.lsp`, et restent en UTF-8 pour
+   Zensical.
 8. **Runtime** : fournit les helpers `jsc_*` utilisés par le code généré. Leur
    préfixe est configurable avec `--runtime-prefix`.
 9. **CLI** : lit le schéma ou les données, pilote la génération et affiche le

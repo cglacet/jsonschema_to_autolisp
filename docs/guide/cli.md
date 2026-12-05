@@ -41,8 +41,8 @@ uv run jsc2lsp codegen ./mon-projet \
 - Chaque donnée devient une variable globale `*donnee:data1*` par défaut.
   `--data-prefix` change le préfixe ; `--no-global-data` retire les étoiles et
   `@Global`.
-- Le répertoire des accesseurs reçoit `codegen_loader.lsp`. Les manifestes
-  restent dans `--docs-output`.
+- Le répertoire des accesseurs reçoit `codegen_loader.lsp` à sa racine. Les
+  manifestes restent dans `--docs-output`.
 - Les fichiers `.lsp` sont écrits en `windows-1252` par défaut. Utilisez
   `--encoding utf-8` si nécessaire.
 - Chaque en-tête contient le chemin relatif au répertoire courant, la commande

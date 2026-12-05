@@ -227,9 +227,9 @@ Options du projet `codegen` :
 Il valide toutes les données avec `jsonschema` avant la première écriture. Les
 noms sont conservés : `data1.json` devient `data1.lsp`. Sans
 `--runtime-output`, aucun runtime n'est produit et les accesseurs ne l'incluent
-pas. Un chargeur `codegen_loader.lsp` reste dans le répertoire des accesseurs ;
-il définit une fonction dont le paramètre `dossier_codegen` est le répertoire
-racine des sorties, puis charge runtime, accesseurs et données sans chemin
+pas. Un chargeur `codegen_loader.lsp` reste à la racine des accesseurs ; il définit
+`codegen_load`, dont le paramètre `dossier_codegen` est le répertoire racine des
+sorties, puis charge récursivement runtime, accesseurs et données sans chemin
 relatif au fichier courant. Les manifestes `codegen_manifest.md` sont écrits dans
 `--docs-output`, jamais à côté des fichiers `.lsp`. Les sorties sont encodées en
 `windows-1252` par défaut ; `data` et les bacs à sable restent en UTF-8. Le
@@ -242,9 +242,9 @@ remplacent elles-mêmes les valeurs par défaut. Les chemins du fichier sont
 relatifs au répertoire courant.
 
 Un workspace peut contenir plusieurs sous-projets. Les sorties reproduisent
-l'arborescence, chaque projet garde une fonction de chargement isolée
-(`codegen_load_<projet>`), le runtime est partagé et l'arborescence des
-manifestes est reproduite dans `--docs-output` avec un manifeste racine. Les
+l'arborescence, un chargeur unique `codegen_load` est écrit à la racine des
+accesseurs, le runtime est partagé et l'arborescence des manifestes est
+reproduite dans `--docs-output` avec un manifeste racine. Les
 collisions de types, d'accesseurs et de variables de données sont bloquantes. Si
 la racine est elle-même un projet, la sortie reste celle d'un projet unique, sans
 sous-arborescence. Les manifestes sont des pages Markdown UTF-8 avec front matter

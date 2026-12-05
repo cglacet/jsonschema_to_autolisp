@@ -5,7 +5,7 @@ icon: lucide/folder-tree
 # Générer un projet complet
 
 `jsc2lsp codegen` traite un projet ou un workspace entier : schémas JSON,
-données, accesseurs, runtime, chargeurs et documentation.
+données, accesseurs, runtime, chargeur et documentation.
 
 !!! tip "Quand utiliser `codegen`"
 
@@ -43,12 +43,11 @@ La structure produite reprend celle du workspace :
 ```text
 autolisp/
   schema/
+    codegen_loader.lsp
     clients/
       client.schema.lsp
-      codegen_loader.lsp
     invoices/
       invoice.schema.lsp
-      codegen_loader.lsp
   data/
     clients/client1.lsp
     invoices/invoice1.lsp
@@ -94,8 +93,7 @@ client1.json : #/age : 'old' is not of type 'integer'
   racine des répertoires demandés, sans sous-arborescence.
 - Si l'entrée contient plusieurs sous-projets, chaque projet est traité
   indépendamment et son chemin relatif est conservé dans les sorties.
-- Chaque projet garde un chargeur isolé : `codegen_load` pour un projet unique,
-  `codegen_load_<projet>` dans un workspace.
+- Un chargeur unique `codegen_load` est écrit à la racine des accesseurs.
 - Le runtime est partagé au niveau du workspace.
 
 !!! warning "Collisions strictes"
@@ -133,20 +131,20 @@ reçoit le répertoire racine de codegen.
 (codegen_load "autolisp")
 ```
 
-`dossier_codegen` doit contenir les sous-répertoires `schema`, `data` et
-`runtime`. Pour un projet unique, la fonction parcourt tous les sous-répertoires
-sauf `data`, charge leurs fichiers `.lsp`, puis parcourt tous les `.lsp` du
-dossier `data`.
+Il fonctionne de la même façon pour un projet unique et pour un workspace :
 
-En workspace, chaque projet a sa fonction :
+1. il charge les fichiers `.lsp` à la racine, dont le runtime ;
+2. il parcourt récursivement tous les dossiers sauf `data` ;
+3. il parcourt récursivement `data`.
 
-```lisp
-(load "autolisp/schema/clients/codegen_loader.lsp")
-(codegen_load_clients "autolisp")
-```
+Le chargeur se reconnaît et ne se recharge jamais lui-même. Seuls les fichiers
+`.lsp` sont chargés. Tous les chemins sont construits à partir du paramètre
+`dossier_codegen` : le chargeur n'utilise jamais de chemin relatif au fichier
+courant.
 
-Tous les chemins sont construits à partir du paramètre `dossier_codegen`. Le
-chargeur n'utilise jamais de chemin relatif au fichier courant.
+En workspace, un seul `codegen_load` charge donc tous les projets. Les types,
+accesseurs et variables de données restent uniques : `codegen` refuse les
+collisions avant écriture.
 
 ## Manifestes et Zensical
 
@@ -183,7 +181,7 @@ Toutes ces options peuvent venir de la ligne de commande ou de
 
 | Option | Effet |
 |---|---|
-| `--schema-output` | répertoire des accesseurs et chargeurs, obligatoire |
+| `--schema-output` | répertoire des accesseurs et du chargeur, obligatoire |
 | `--data-output` | répertoire des données, obligatoire |
 | `--docs-output` | répertoire des manifestes, obligatoire |
 | `--runtime-output` | fichier runtime, ou répertoire pour `codegen_runtime.lsp` ; optionnel |
@@ -202,14 +200,35 @@ pour des données contenant des caractères hors de cette page de code. Les
 manifestes restent toujours en UTF-8, et `data` comme les bacs à sable restent
 en UTF-8.
 
-## Utiliser le résultat
+## Charger dans un projet
 
-Chargez le runtime, les accesseurs et les données avec la fonction générée :
+`codegen_loader.lsp` est le point d'entrée. Chargez-le une fois, puis appelez
+`codegen_load` avec le répertoire racine des sorties :
 
 ```lisp
-(load "autolisp/schema/clients/codegen_loader.lsp")
-(codegen_load_clients "autolisp")
+(load "autolisp/schema/codegen_loader.lsp")
+(codegen_load "autolisp")
 ```
+
+Le même appel fonctionne pour un projet unique et pour un workspace. Le
+chargeur :
+
+- charge le runtime et tous les accesseurs ;
+- charge toutes les données ;
+- renvoie `T` si au moins un fichier a été chargé.
+
+Le chemin passé à `codegen_load` peut être relatif au répertoire courant
+d'AutoCAD ou absolu :
+
+```lisp
+(codegen_load "C:/Projets/mon-projet/autolisp")
+```
+
+Aucun chemin de fichier n'est codé en dur dans les accesseurs. Déplacer le
+dossier généré ne demande donc que de changer l'argument de `codegen_load`.
+
+Ne chargez pas les accesseurs ou les données individuellement : le chargeur
+parcourt récursivement les sorties et évite de se recharger lui-même.
 
 Le fichier `client1.lsp` définit la variable globale `*donnee:client1*`. Les
 accesseurs générés lisent ensuite cette valeur :

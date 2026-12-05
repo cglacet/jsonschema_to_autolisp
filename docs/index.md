@@ -26,7 +26,7 @@ commande.
   commandes disponibles.
 - [Premiers pas](guide/first-steps.md) : un schéma, un fichier, des accesseurs.
 - [Générer un projet complet](guide/codegen.md) : workspace, validation,
-  chargeurs et manifestes.
+  chargeur et manifestes.
 - [Schéma → AutoLISP](sandbox.md) et [JSON → AutoLISP](data-sandbox.md) :
   essayer dans le navigateur, sans installation.
 

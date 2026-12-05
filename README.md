@@ -15,7 +15,7 @@
 
 Génère des accesseurs AutoLISP en lecture seule depuis un JSON Schema, convertit
 des données JSON en variables AutoLISP et produit des projets complets avec
-chargeurs, manifestes de documentation et runtime optionnel.
+un chargeur, des manifestes de documentation et un runtime optionnel.
 
 ## Démarrage rapide
 
@@ -53,12 +53,11 @@ La commande écrit :
 ```text
 out/
   schema/
+    codegen_loader.lsp
     clients/
       client.schema.lsp
-      codegen_loader.lsp
     invoices/
       invoice.schema.lsp
-      codegen_loader.lsp
   data/
     clients/client1.lsp
     invoices/invoice1.lsp
@@ -121,11 +120,12 @@ Chaque fichier de données est chargé dans une variable globale :
 Le chargeur généré importe le runtime, les accesseurs et toutes les données :
 
 ```lisp
-(load "out/schema/clients/codegen_loader.lsp")
-(codegen_load_clients "out")
+(load "out/schema/codegen_loader.lsp")
+(codegen_load "out")
 ```
 
-Pour un projet unique, la fonction s'appelle simplement `codegen_load`.
+Le même `codegen_load` fonctionne pour un projet unique et pour un workspace :
+il charge récursivement tous les `.lsp` générés, puis les données.
 
 Les accesseurs se lisent ensuite comme des chemins :
 
