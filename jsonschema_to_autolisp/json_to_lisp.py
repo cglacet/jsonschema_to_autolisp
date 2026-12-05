@@ -15,6 +15,8 @@ from .version import __version__, repository_hash
 
 DEFAULT_ENCODING = "utf-8"
 DEFAULT_DATA_LIST_PREFIX = "liste_donnees:"
+DEFAULT_DATA_DICT_PREFIX = "dico_donnees:"
+DEFAULT_DATA_ID_FIELD = "id"
 
 # Les symboles AutoLISP acceptent beaucoup de ponctuation, mais pas les
 # séparateurs de liste, les espaces ni les caractères de contrôle.
@@ -128,6 +130,40 @@ def data_list_variable_name(
         ```python
         >>> data_list_variable_name("person")
         '*liste_donnees:person*'
+        ```
+    """
+    prefix = validate_data_prefix(prefix)
+    variable = f"{prefix}{identifier(type_name)}"
+    if global_data:
+        return f"*{variable}*"
+    if variable.casefold() in _RESERVED_KEYS:
+        return "n" + variable
+    return variable
+
+
+def data_dict_variable_name(
+    type_name: str,
+    *,
+    prefix: str = DEFAULT_DATA_DICT_PREFIX,
+    global_data: bool = True,
+) -> str:
+    """Construit le nom du dictionnaire des données d'un type.
+
+    Args:
+        type_name: Nom AutoLISP du type racine.
+        prefix: Préfixe du dictionnaire.
+        global_data: Ajouter les étoiles des variables globales AutoLISP.
+
+    Returns:
+        Le nom de variable AutoLISP.
+
+    Raises:
+        ValueError: Si le préfixe est invalide.
+
+    Example:
+        ```python
+        >>> data_dict_variable_name("person")
+        '*dico_donnees:person*'
         ```
     """
     prefix = validate_data_prefix(prefix)

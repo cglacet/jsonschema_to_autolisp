@@ -43,6 +43,9 @@ from .config import (
 )
 from .emitters import DEFAULT_RUNTIME_PREFIX, accessor_count, emit_document
 from .json_to_lisp import (
+    DEFAULT_DATA_DICT_PREFIX,
+    DEFAULT_DATA_ID_FIELD,
+    DEFAULT_DATA_LIST_PREFIX,
     DEFAULT_DATA_PREFIX,
     convert_json_data,
     parse_json_data,
@@ -672,6 +675,18 @@ def codegen_project(  # noqa: PLR0913, PLR0915 - options de codegen
         str | None,
         Parameter(help="Préfixe des variables de données (défaut : donnee:)."),
     ] = None,
+    data_list_prefix: Annotated[
+        str | None,
+        Parameter(help="Préfixe de la liste des données (défaut : liste_donnees:)."),
+    ] = None,
+    data_dict_prefix: Annotated[
+        str | None,
+        Parameter(help="Préfixe du dictionnaire des données (défaut : dico_donnees:)."),
+    ] = None,
+    data_id_field: Annotated[
+        str | None,
+        Parameter(help="Champ JSON utilisé comme identifiant (défaut : id)."),
+    ] = None,
     global_data: Annotated[
         bool | None,
         Parameter(
@@ -724,6 +739,9 @@ def codegen_project(  # noqa: PLR0913, PLR0915 - options de codegen
         runtime_prefix: Préfixe des helpers runtime.
         encoding: Encodage des fichiers de sortie.
         data_prefix: Préfixe des variables de données.
+        data_list_prefix: Préfixe de la liste des données.
+        data_dict_prefix: Préfixe du dictionnaire des données.
+        data_id_field: Champ JSON utilisé comme identifiant.
         global_data: Créer des variables globales étoilées.
         include_command: Inclure la commande dans les en-têtes.
         include_schema: Inclure le schéma dans le fichier d'accesseurs.
@@ -779,6 +797,21 @@ def codegen_project(  # noqa: PLR0913, PLR0915 - options de codegen
             data_prefix,
             config_values.data_prefix,
             DEFAULT_DATA_PREFIX,
+        )
+        data_list_prefix = _choose_value(
+            data_list_prefix,
+            config_values.data_list_prefix,
+            DEFAULT_DATA_LIST_PREFIX,
+        )
+        data_dict_prefix = _choose_value(
+            data_dict_prefix,
+            config_values.data_dict_prefix,
+            DEFAULT_DATA_DICT_PREFIX,
+        )
+        data_id_field = _choose_value(
+            data_id_field,
+            config_values.data_id_field,
+            DEFAULT_DATA_ID_FIELD,
         )
         global_data = _choose_value(
             global_data,
@@ -841,6 +874,9 @@ def codegen_project(  # noqa: PLR0913, PLR0915 - options de codegen
                 source_date=source_date,
                 generated_at=generated_at,
                 data_prefix=data_prefix,
+                data_list_prefix=data_list_prefix,
+                data_dict_prefix=data_dict_prefix,
+                data_id_field=data_id_field,
                 global_data=global_data,
                 quiet=quiet,
             )
@@ -859,6 +895,9 @@ def codegen_project(  # noqa: PLR0913, PLR0915 - options de codegen
                     source_date=source_date,
                     generated_at=generated_at,
                     data_prefix=data_prefix,
+                    data_list_prefix=data_list_prefix,
+                    data_dict_prefix=data_dict_prefix,
+                    data_id_field=data_id_field,
                     global_data=global_data,
                     command_line=command_line,
                 )
@@ -878,6 +917,9 @@ def codegen_project(  # noqa: PLR0913, PLR0915 - options de codegen
                     source_date=source_date,
                     generated_at=generated_at,
                     data_prefix=data_prefix,
+                    data_list_prefix=data_list_prefix,
+                    data_dict_prefix=data_dict_prefix,
+                    data_id_field=data_id_field,
                     global_data=global_data,
                     command_line=command_line,
                 )

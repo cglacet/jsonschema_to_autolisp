@@ -38,6 +38,18 @@ encoding = "windows-1252"
 # Défaut : "donnee:".
 data_prefix = "donnee:"
 
+# Préfixe de la liste des variables de données d'un type.
+# Défaut : "liste_donnees:".
+data_list_prefix = "liste_donnees:"
+
+# Préfixe du dictionnaire des variables de données, indexé par identifiant.
+# Défaut : "dico_donnees:".
+data_dict_prefix = "dico_donnees:"
+
+# Champ JSON utilisé comme identifiant pour le dictionnaire.
+# Défaut : "id".
+data_id_field = "id"
+
 # Créer des variables globales étoilées, par exemple *donnee:data1*.
 # Défaut : true.
 global_data = true

@@ -6,7 +6,10 @@ import pytest
 
 from jsonschema_to_autolisp import convert_json_data, parse_json_data, to_lisp
 from jsonschema_to_autolisp import json_to_lisp as json_to_lisp_module
-from jsonschema_to_autolisp.json_to_lisp import data_list_variable_name
+from jsonschema_to_autolisp.json_to_lisp import (
+    data_dict_variable_name,
+    data_list_variable_name,
+)
 
 
 def test_atoms() -> None:
@@ -224,3 +227,13 @@ def test_data_list_variable_name_follows_non_global_mode() -> None:
 def test_data_list_variable_name_rejects_invalid_prefix() -> None:
     with pytest.raises(ValueError, match="préfixe de données invalide"):
         data_list_variable_name("person", prefix="bad prefix")
+
+
+def test_data_dict_variable_name_is_global_by_default() -> None:
+    assert data_dict_variable_name("person") == "*dico_donnees:person*"
+
+
+def test_data_dict_variable_name_follows_non_global_mode() -> None:
+    assert data_dict_variable_name("person", global_data=False) == (
+        "dico_donnees:person"
+    )

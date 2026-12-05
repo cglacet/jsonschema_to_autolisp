@@ -26,11 +26,16 @@ from .emitters import (
     emit_runtime,
 )
 from .json_to_lisp import (
+    DEFAULT_DATA_DICT_PREFIX,
+    DEFAULT_DATA_ID_FIELD,
+    DEFAULT_DATA_LIST_PREFIX,
     DEFAULT_DATA_PREFIX,
     convert_json_data,
+    data_dict_variable_name,
     data_list_variable_name,
     data_variable_name,
     parse_json_data,
+    to_lisp,
 )
 from .model import TypeDef
 from .names import identifier
@@ -152,6 +157,7 @@ class ProjectPlan:
         data_variables: Variables de données indexées par fichier.
         data_variable_sources: Sources des variables, indexées par variable.
         list_variable: Variable qui liste les données du type racine.
+        dict_variable: Variable du dictionnaire par ID, si le schéma en définit un.
         codegen_root: Racine commune des sorties codegen.
         manifest_path: Manifeste du projet dans la documentation.
         type_names: Noms de types AutoLISP générés.
@@ -167,6 +173,7 @@ class ProjectPlan:
     data_variables: dict[Path, str]
     data_variable_sources: dict[str, Path]
     list_variable: str
+    dict_variable: str | None
     codegen_root: Path
     manifest_path: Path
     type_names: frozenset[str]
@@ -408,6 +415,9 @@ def build_command_line(  # noqa: PLR0913 - commande complète
     source_date: bool,
     generated_at: bool,
     data_prefix: str,
+    data_list_prefix: str,
+    data_dict_prefix: str,
+    data_id_field: str,
     global_data: bool,
     quiet: bool,
 ) -> str:
@@ -427,6 +437,9 @@ def build_command_line(  # noqa: PLR0913 - commande complète
         source_date: Inclure les dates de modification.
         generated_at: Inclure la date de génération.
         data_prefix: Préfixe des variables de données.
+        data_list_prefix: Préfixe de la liste des données.
+        data_dict_prefix: Préfixe du dictionnaire des données.
+        data_id_field: Champ JSON utilisé comme identifiant.
         global_data: Utiliser des variables globales étoilées.
         quiet: Désactiver les messages.
 
@@ -451,6 +464,12 @@ def build_command_line(  # noqa: PLR0913 - commande complète
     if runtime_prefix != DEFAULT_RUNTIME_PREFIX:
         parts.extend(["--runtime-prefix", runtime_prefix])
     parts.extend(["--encoding", encoding, "--data-prefix", data_prefix])
+    if data_list_prefix != DEFAULT_DATA_LIST_PREFIX:
+        parts.extend(["--data-list-prefix", data_list_prefix])
+    if data_dict_prefix != DEFAULT_DATA_DICT_PREFIX:
+        parts.extend(["--data-dict-prefix", data_dict_prefix])
+    if data_id_field != DEFAULT_DATA_ID_FIELD:
+        parts.extend(["--data-id-field", data_id_field])
     if not global_data:
         parts.append("--no-global-data")
     if not include_command:
@@ -559,6 +578,9 @@ def _plan_project(  # noqa: PLR0913 - contexte du projet
     runtime_prefix: str,
     include_schema: bool,
     data_prefix: str,
+    data_list_prefix: str,
+    data_dict_prefix: str,
+    data_id_field: str,
     global_data: bool,
     command_line: str,
 ) -> ProjectPlan:
@@ -617,12 +639,26 @@ def _plan_project(  # noqa: PLR0913 - contexte du projet
     data_variable_sources = dict(variable_entries)
     fallback = label if label not in {"", "."} else "root"
     root_type = types[0].name if types else identifier(fallback)
-    list_variable = data_list_variable_name(root_type, global_data=global_data)
-    if list_variable in data_variable_sources:
-        raise ProjectError(
-            f"{list_variable} : collision entre la liste de données et une "
-            "variable de données"
+    list_variable = data_list_variable_name(
+        root_type,
+        prefix=data_list_prefix,
+        global_data=global_data,
+    )
+    dict_variable = (
+        data_dict_variable_name(
+            root_type,
+            prefix=data_dict_prefix,
+            global_data=global_data,
         )
+        if _root_has_field(schema, data_id_field)
+        else None
+    )
+    for reserved in (list_variable, dict_variable):
+        if reserved is not None and reserved in data_variable_sources:
+            raise ProjectError(
+                f"{reserved} : collision entre une structure de données et une "
+                "variable de données"
+            )
     resolved_manifest_path = manifest_path or _manifest_path(docs_output_dir, label)
     return ProjectPlan(
         project=project,
@@ -634,11 +670,20 @@ def _plan_project(  # noqa: PLR0913 - contexte du projet
         data_variables=data_variables,
         data_variable_sources=data_variable_sources,
         list_variable=list_variable,
+        dict_variable=dict_variable,
         codegen_root=codegen_root,
         manifest_path=resolved_manifest_path,
         type_names=frozenset(td.name for td in types),
         accessor_names=accessor_names,
     )
+
+
+def _root_has_field(schema: Schema, field: str) -> bool:
+    """Indique si un schéma objet définit un champ à la racine."""
+    if not isinstance(schema, dict):
+        return False
+    properties = schema.get("properties")
+    return isinstance(properties, dict) and field in properties
 
 
 def _check_project_collisions(plans: list[ProjectPlan]) -> None:
@@ -676,15 +721,21 @@ def _check_project_collisions(plans: list[ProjectPlan]) -> None:
                     f"{source.resolve(strict=False)}"
                 )
         source = plan.project.schema_path.resolve(strict=False)
-        previous = variable_owners.get(plan.list_variable)
-        if previous is None:
-            variable_owners[plan.list_variable] = source
-        elif previous != source:
-            errors.append(
-                f"liste de données {plan.list_variable!r} définie dans "
-                f"{previous.resolve(strict=False)} et "
-                f"{source.resolve(strict=False)}"
-            )
+        for name, kind in (
+            (plan.list_variable, "liste de données"),
+            (plan.dict_variable, "dictionnaire de données"),
+        ):
+            if name is None:
+                continue
+            previous = variable_owners.get(name)
+            if previous is None:
+                variable_owners[name] = source
+            elif previous != source:
+                errors.append(
+                    f"{kind} {name!r} défini dans "
+                    f"{previous.resolve(strict=False)} et "
+                    f"{source.resolve(strict=False)}"
+                )
 
     if errors:
         raise ProjectError("collisions entre projets :\n" + "\n".join(errors))
@@ -933,6 +984,9 @@ def _data_index_text(
     type_name: str,
     variable: str,
     variables: list[str],
+    dictionary: str | None,
+    dictionary_entries: list[tuple[object, str]],
+    id_field: str,
     global_data: bool,
     generated_at: str | None,
 ) -> str:
@@ -944,7 +998,10 @@ def _data_index_text(
         type_name: Nom AutoLISP du type racine.
         variable: Nom de la variable qui contient la liste.
         variables: Variables de données à référencer.
-        global_data: Utiliser une variable globale étoilée.
+        dictionary: Nom du dictionnaire, ou ``None`` si le schéma n'a pas d'ID.
+        dictionary_entries: Couples identifiant et variable de données.
+        id_field: Nom du champ JSON utilisé comme identifiant.
+        global_data: Utiliser des variables globales étoilées.
         generated_at: Date de génération, ou ``None``.
 
     Returns:
@@ -967,9 +1024,11 @@ def _data_index_text(
             ";;; Liste des variables de données.",
             f";;; Type : {_inline_text(type_name)}",
             f";;; Variable : {variable}",
-            "",
         ]
     )
+    if dictionary is not None:
+        lines.append(f";;; Dictionnaire : {dictionary}")
+    lines.append("")
     description = (
         "Liste des variables de données générées pour le type "
         f"`{_inline_text(type_name)}`."
@@ -989,6 +1048,31 @@ def _data_index_text(
         lines.extend([";|", f"   {description}", "|;"])
     symbols = " ".join(variables)
     lines.append(f"(setq {variable} '({symbols}))")
+    if dictionary is not None:
+        lines.extend(["", ""])
+        dictionary_description = (
+            "Dictionnaire des variables de données du type "
+            f"`{_inline_text(type_name)}`, indexé par "
+            f"`{_inline_text(id_field)}`."
+        )
+        if global_data:
+            lines.extend(
+                [
+                    ";| @Global",
+                    f"   {dictionary_description}",
+                    "|;",
+                    f"(defun {dictionary} () nil)",
+                    "",
+                    "",
+                ]
+            )
+        else:
+            lines.extend([";|", f"   {dictionary_description}", "|;"])
+        entries = " ".join(
+            f"({to_lisp(key)} . {entry_variable})"
+            for key, entry_variable in dictionary_entries
+        )
+        lines.append(f"(setq {dictionary} '({entries}))")
     return "\n".join(lines).rstrip() + "\n"
 
 
@@ -1171,6 +1255,9 @@ def generate_project(  # noqa: PLR0913, PLR0915 - options de génération
     source_date: bool = False,
     generated_at: bool = False,
     data_prefix: str = DEFAULT_DATA_PREFIX,
+    data_list_prefix: str = DEFAULT_DATA_LIST_PREFIX,
+    data_dict_prefix: str = DEFAULT_DATA_DICT_PREFIX,
+    data_id_field: str = DEFAULT_DATA_ID_FIELD,
     global_data: bool = True,
     command_line: str | None = None,
     project_label: str = ".",
@@ -1201,6 +1288,9 @@ def generate_project(  # noqa: PLR0913, PLR0915 - options de génération
         source_date: Inclure les dates de modification des sources.
         generated_at: Inclure la date de génération.
         data_prefix: Préfixe des variables de données.
+        data_list_prefix: Préfixe de la liste des données du type.
+        data_dict_prefix: Préfixe du dictionnaire des données du type.
+        data_id_field: Champ JSON utilisé comme identifiant.
         global_data: Utiliser des variables globales étoilées et ``@Global``.
         command_line: Commande à rappeler dans les en-têtes. Une commande
             équivalente est reconstruite si elle est omise.
@@ -1269,6 +1359,9 @@ def generate_project(  # noqa: PLR0913, PLR0915 - options de génération
         source_date=source_date,
         generated_at=generated_at,
         data_prefix=data_prefix,
+        data_list_prefix=data_list_prefix,
+        data_dict_prefix=data_dict_prefix,
+        data_id_field=data_id_field,
         global_data=global_data,
         quiet=False,
     )
@@ -1332,12 +1425,36 @@ def generate_project(  # noqa: PLR0913, PLR0915 - options de génération
 
     fallback = project_label if project_label not in {"", "."} else "root"
     root_type = types[0].name if types else identifier(fallback)
-    list_variable = data_list_variable_name(root_type, global_data=global_data)
-    if list_variable in data_variables.values():
-        raise ProjectError(
-            f"{list_variable} : collision entre la liste de données et une "
-            "variable de données"
+    list_variable = data_list_variable_name(
+        root_type,
+        prefix=data_list_prefix,
+        global_data=global_data,
+    )
+    has_id = _root_has_field(schema, data_id_field)
+    dict_variable = (
+        data_dict_variable_name(
+            root_type,
+            prefix=data_dict_prefix,
+            global_data=global_data,
         )
+        if has_id
+        else None
+    )
+    for reserved in (list_variable, dict_variable):
+        if reserved is not None and reserved in data_variables.values():
+            raise ProjectError(
+                f"{reserved} : collision entre une structure de données et une "
+                "variable de données"
+            )
+    dictionary_entries: list[tuple[object, str]] = []
+    if has_id:
+        for path in project.data_paths:
+            value = values[path]
+            if isinstance(value, dict) and data_id_field in value:
+                output_path = _output_path(data_output_dir, path)
+                dictionary_entries.append(
+                    (value[data_id_field], data_variables[output_path])
+                )
     data_index_path = data_output_dir / DATA_INDEX_NAME
     outputs.append(
         OutputFile(
@@ -1348,6 +1465,9 @@ def generate_project(  # noqa: PLR0913, PLR0915 - options de génération
                 type_name=root_type,
                 variable=list_variable,
                 variables=[variable for variable, _ in data_variable_manifest],
+                dictionary=dict_variable,
+                dictionary_entries=dictionary_entries,
+                id_field=data_id_field,
                 global_data=global_data,
                 generated_at=generated_at_value,
             ),
@@ -1458,6 +1578,9 @@ def generate_workspace(  # noqa: PLR0913 - options du workspace
     source_date: bool = False,
     generated_at: bool = False,
     data_prefix: str = DEFAULT_DATA_PREFIX,
+    data_list_prefix: str = DEFAULT_DATA_LIST_PREFIX,
+    data_dict_prefix: str = DEFAULT_DATA_DICT_PREFIX,
+    data_id_field: str = DEFAULT_DATA_ID_FIELD,
     global_data: bool = True,
     command_line: str | None = None,
 ) -> WorkspaceResult:
@@ -1493,6 +1616,9 @@ def generate_workspace(  # noqa: PLR0913 - options du workspace
         source_date=source_date,
         generated_at=generated_at,
         data_prefix=data_prefix,
+        data_list_prefix=data_list_prefix,
+        data_dict_prefix=data_dict_prefix,
+        data_id_field=data_id_field,
         global_data=global_data,
         quiet=False,
     )
@@ -1516,6 +1642,9 @@ def generate_workspace(  # noqa: PLR0913 - options du workspace
             source_date=source_date,
             generated_at=generated_at,
             data_prefix=data_prefix,
+            data_list_prefix=data_list_prefix,
+            data_dict_prefix=data_dict_prefix,
+            data_id_field=data_id_field,
             global_data=global_data,
             command_line=command,
         )
@@ -1556,6 +1685,9 @@ def generate_workspace(  # noqa: PLR0913 - options du workspace
                 runtime_prefix=runtime_prefix,
                 include_schema=include_schema,
                 data_prefix=data_prefix,
+                data_list_prefix=data_list_prefix,
+                data_dict_prefix=data_dict_prefix,
+                data_id_field=data_id_field,
                 global_data=global_data,
                 command_line=command,
             )
@@ -1607,6 +1739,9 @@ def generate_workspace(  # noqa: PLR0913 - options du workspace
                 source_date=source_date,
                 generated_at=generated_at,
                 data_prefix=data_prefix,
+                data_list_prefix=data_list_prefix,
+                data_dict_prefix=data_dict_prefix,
+                data_id_field=data_id_field,
                 global_data=global_data,
                 command_line=command,
                 project_label=plan.label,

@@ -470,6 +470,9 @@ def test_codegen_command_help_lists_options() -> None:
         "--runtime-prefix",
         "--encoding",
         "--data-prefix",
+        "--data-list-prefix",
+        "--data-dict-prefix",
+        "--data-id-field",
         "--no-global-data",
         "--include-schema",
         "--source-date",
@@ -773,6 +776,53 @@ def test_codegen_command_supports_data_variable_options(tmp_path: Path) -> None:
     assert "@Global" not in text
     assert "(setq app_data1 '(" in text
     assert "--no-global-data" in text
+
+
+def test_codegen_command_customizes_data_structures(tmp_path: Path) -> None:
+    project = tmp_path / "project"
+    project.mkdir()
+    (project / "schema.json").write_text(
+        json.dumps(
+            {
+                "title": "Person",
+                "type": "object",
+                "properties": {
+                    "uuid": {"type": "string"},
+                    "name": {"type": "string"},
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    (project / "data1.json").write_text(
+        json.dumps({"uuid": "a", "name": "Alice"}),
+        encoding="utf-8",
+    )
+    output = tmp_path / "output"
+    docs_output = tmp_path / "docs"
+
+    result = run_cli(
+        "codegen",
+        str(project),
+        "--schema-output",
+        str(output),
+        "--data-output",
+        str(output),
+        "--docs-output",
+        str(docs_output),
+        "--data-list-prefix",
+        "liste:",
+        "--data-dict-prefix",
+        "dico:",
+        "--data-id-field",
+        "uuid",
+        "--quiet",
+    )
+
+    assert result.returncode == 0, result.stderr
+    text = (output / "index.lsp").read_text(encoding="windows-1252")
+    assert "(setq *liste:person* '(*donnee:data1*))" in text
+    assert '(setq *dico:person* \'(("a" . *donnee:data1*)))' in text
 
 
 def test_codegen_command_can_omit_the_command(tmp_path: Path) -> None:

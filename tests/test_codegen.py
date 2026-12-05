@@ -189,6 +189,7 @@ def test_generate_project_without_runtime(  # noqa: PLR0915
         "(setq *liste_donnees:person* '(*donnee:data1* *donnee:data2*))"
         in data_index_text
     )
+    assert "dico_donnees" not in data_index_text
     loader_text = result.loader_path.read_text(encoding="windows-1252")
     assert "(defun codegen_load_dir (dossier" in loader_text
     assert "(defun codegen_load (dossier_codegen" in loader_text
@@ -217,6 +218,91 @@ def test_generate_project_without_runtime(  # noqa: PLR0915
         "[`data1.json`](https://github.com/owner/repo/blob/HEAD/project/data1.json)"
         in manifest_text
     )
+
+
+def write_id_project(directory: Path) -> Path:
+    """Crée un projet avec un champ id à la racine."""
+    directory.mkdir()
+    (directory / "schema.json").write_text(
+        json.dumps(
+            {
+                "title": "Person",
+                "type": "object",
+                "properties": {
+                    "id": {"type": ["integer", "string"]},
+                    "name": {"type": "string"},
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    (directory / "data1.json").write_text(
+        json.dumps({"id": 1, "name": "Alice"}),
+        encoding="utf-8",
+    )
+    (directory / "data2.json").write_text(
+        json.dumps({"id": "b", "name": "Bob"}),
+        encoding="utf-8",
+    )
+    return directory
+
+
+def test_generate_project_data_dictionary_with_id(tmp_path: Path) -> None:
+    project = discover_project(write_id_project(tmp_path / "project"))
+
+    generate_project(
+        project,
+        schema_output_dir=tmp_path / "schema",
+        data_output_dir=tmp_path / "data",
+        docs_output_dir=tmp_path / "docs",
+    )
+
+    text = (tmp_path / "data" / "index.lsp").read_text(encoding="windows-1252")
+    assert (
+        '(setq *dico_donnees:person* \'((1 . *donnee:data1*) ("b" . *donnee:data2*)))'
+    ) in text
+
+
+def test_generate_project_custom_data_structures(tmp_path: Path) -> None:
+    project_dir = tmp_path / "project"
+    project_dir.mkdir()
+    (project_dir / "schema.json").write_text(
+        json.dumps(
+            {
+                "title": "Person",
+                "type": "object",
+                "properties": {
+                    "uuid": {"type": "string"},
+                    "name": {"type": "string"},
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    (project_dir / "data1.json").write_text(
+        json.dumps({"uuid": "a", "name": "Alice"}),
+        encoding="utf-8",
+    )
+    (project_dir / "data2.json").write_text(
+        json.dumps({"name": "Bob"}), encoding="utf-8"
+    )
+    project = discover_project(project_dir)
+
+    generate_project(
+        project,
+        schema_output_dir=tmp_path / "schema",
+        data_output_dir=tmp_path / "data",
+        docs_output_dir=tmp_path / "docs",
+        data_prefix="app:",
+        data_list_prefix="liste:",
+        data_dict_prefix="dico:",
+        data_id_field="uuid",
+        global_data=False,
+    )
+
+    text = (tmp_path / "data" / "index.lsp").read_text(encoding="windows-1252")
+    assert "(setq liste:person '(app:data1 app:data2))" in text
+    assert '(setq dico:person \'(("a" . app:data1)))' in text
 
 
 def test_generate_project_can_omit_the_command(tmp_path: Path) -> None:

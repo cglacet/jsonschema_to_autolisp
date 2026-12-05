@@ -19,6 +19,9 @@ _STRING_KEYS = {
     "runtime_prefix",
     "encoding",
     "data_prefix",
+    "data_list_prefix",
+    "data_dict_prefix",
+    "data_id_field",
 }
 _BOOL_KEYS = {
     "global_data",
@@ -48,6 +51,9 @@ class CodegenConfig:
         runtime_prefix: Préfixe des helpers runtime.
         encoding: Encodage des fichiers AutoLISP.
         data_prefix: Préfixe des variables de données.
+        data_list_prefix: Préfixe de la liste des données.
+        data_dict_prefix: Préfixe du dictionnaire des données.
+        data_id_field: Champ JSON utilisé comme identifiant.
         global_data: Utiliser des variables globales étoilées.
         include_command: Inclure la commande dans les fichiers générés.
         include_schema: Inclure le schéma dans les accesseurs.
@@ -65,6 +71,9 @@ class CodegenConfig:
     runtime_prefix: str | None = None
     encoding: str | None = None
     data_prefix: str | None = None
+    data_list_prefix: str | None = None
+    data_dict_prefix: str | None = None
+    data_id_field: str | None = None
     global_data: bool | None = None
     include_command: bool | None = None
     include_schema: bool | None = None
