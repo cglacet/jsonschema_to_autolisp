@@ -39,8 +39,9 @@ uvx --from "git+https://github.com/cglacet/jsonschema_to_autolisp.git" \
 Les accesseurs vont dans `autolisp/schema/person.schema.lsp`, les données dans
 `autolisp/data/data1.lsp` et `autolisp/data/data2.lsp`, et le runtime dans
 `autolisp/runtime/codegen_runtime.lsp`. Le répertoire `schema/` contient aussi
-`codegen_loader.lsp`, qui charge le runtime, les accesseurs et les données dans
-le bon ordre. Les manifestes Markdown sont écrits séparément dans
+`codegen_loader.lsp`, qui définit une fonction `codegen-load` recevant le
+répertoire racine de codegen comme paramètre. Les manifestes Markdown sont écrits
+séparément dans
 `autolisp/docs/`. Toutes les données sont validées contre le schéma avant la
 première écriture. `--runtime-output` est optionnel : sans lui, aucun runtime
 n'est produit. Le détail est dans
@@ -125,8 +126,8 @@ La commande lit un schéma et toutes les données du répertoire, valide les
 données, puis écrit les accesseurs dans `--schema-output`, les données dans
 `--data-output`, les manifestes Markdown dans `--docs-output` et, si demandé, le
 runtime dans `--runtime-output`. Elle ajoute aussi `codegen_loader.lsp` dans
-`--schema-output`. Les noms de fichiers sont conservés : `data1.json` devient
-`data1.lsp`.
+`--schema-output` ; ce fichier définit `codegen-load(dossier_codegen)`.
+Les noms de fichiers sont conservés : `data1.json` devient `data1.lsp`.
 `--runtime-output` accepte un fichier `.lsp` ou un répertoire ; dans ce dernier
 cas, le runtime s'appelle `codegen_runtime.lsp`. Sans cette option, aucun
 runtime n'est produit. Chaque donnée est écrite dans une variable globale

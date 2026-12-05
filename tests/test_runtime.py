@@ -202,14 +202,15 @@ def test_codegen_outputs_run_in_velisp(velisp: str, tmp_path: Path) -> None:
     project = discover_project(project_dir)
     result = generate_project(
         project,
-        schema_output_dir=tmp_path / "out",
-        data_output_dir=tmp_path / "out",
-        docs_output_dir=tmp_path / "docs",
-        runtime_output=tmp_path / "runtime",
+        schema_output_dir=tmp_path / "out" / "schema",
+        data_output_dir=tmp_path / "out" / "data",
+        docs_output_dir=tmp_path / "out" / "docs",
+        runtime_output=tmp_path / "out" / "runtime",
         encoding="utf-8",
     )
     assert result.runtime_path is not None
     script = f"""(load "{result.loader_path.as_posix()}")
+(codegen-load "{(tmp_path / "out").as_posix()}")
 (if (not (equal (person->name *donnee:data1*) "Alice")) (exit 1))
 (if (not (= (person->age *donnee:data1*) 42)) (exit 1))
 (exit 0)
@@ -253,8 +254,10 @@ def test_workspace_loaders_run_in_velisp(velisp: str, tmp_path: Path) -> None:
     clients_loader = tmp_path / "out" / "schema" / "clients" / "codegen_loader.lsp"
     invoices_loader = tmp_path / "out" / "schema" / "invoices" / "codegen_loader.lsp"
     script = f"""(load "{clients_loader.as_posix()}")
+(codegen-load-clients "{(tmp_path / "out").as_posix()}")
 (if (not (equal (client->name *donnee:client1*) "client1.json")) (exit 1))
 (load "{invoices_loader.as_posix()}")
+(codegen-load-invoices "{(tmp_path / "out").as_posix()}")
 (if (not (equal (invoice->amount *donnee:invoice1*) "invoice1.json"))
   (exit 1))
 (exit 0)

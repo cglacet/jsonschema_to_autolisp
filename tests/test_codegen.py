@@ -177,13 +177,16 @@ def test_generate_project_without_runtime(tmp_path: Path) -> None:
     assert "(deletedAt . null)" in data_text
     assert "(defun jsc_get" not in data_text
     loader_text = result.loader_path.read_text(encoding="windows-1252")
-    assert '(load "person.schema.lsp")' in loader_text
-    assert '"../data-output/data1.lsp"' in loader_text
-    assert '"../data-output/data2.lsp"' in loader_text
-    assert "Runtime non généré" in loader_text
+    assert "(defun codegen-load (dossier_codegen" in loader_text
+    assert "@Param dossier_codegen" in loader_text
+    assert '(strcat base "/schema-output")' in loader_text
+    assert '(strcat base "/data-output")' in loader_text
+    assert "CODEGEN_LOADER.LSP" in loader_text
+    assert '(strcat base "/runtime' not in loader_text
     manifest_text = result.manifest_path.read_text(encoding="utf-8")
     assert manifest_text.startswith("---\nicon: lucide/file-code-2\n---")
     assert "codegen_loader.lsp" in manifest_text
+    assert '(codegen-load "' in manifest_text
     assert "*donnee:data1*" in manifest_text
     assert "*donnee:data2*" in manifest_text
     assert "Runtime : non généré" in manifest_text
@@ -212,9 +215,9 @@ def test_generate_project_with_separate_runtime(tmp_path: Path) -> None:
     assert "--runtime-output" in accessor_text
     assert "--runtime-output" in runtime_text
     loader_text = result.loader_path.read_text(encoding="windows-1252")
-    assert '"../runtime/codegen_runtime.lsp"' in loader_text
-    assert '"person.schema.lsp"' in loader_text
-    assert "Runtime non généré" not in loader_text
+    assert "(defun codegen-load (dossier_codegen" in loader_text
+    assert '(strcat base "/runtime/codegen_runtime.lsp")' in loader_text
+    assert '(strcat base "/output")' in loader_text
     manifest_text = result.manifest_path.read_text(encoding="utf-8")
     assert "../runtime/codegen_runtime.lsp" in manifest_text
     assert "(defun jsc_get" not in accessor_text

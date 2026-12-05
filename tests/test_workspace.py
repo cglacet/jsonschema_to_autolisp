@@ -142,13 +142,19 @@ def test_generate_workspace_mirrors_outputs(tmp_path: Path) -> None:
     assert "*donnee:client1*" in manifest
     assert "*donnee:invoice1*" in manifest
     assert "Runtime : `../runtime/codegen_runtime.lsp`" in manifest
+    assert "`codegen-load-clients`" in manifest
+    assert "`codegen-load-invoices`" in manifest
 
     loader = (schema_output / "clients" / "codegen_loader.lsp").read_text(
         encoding="windows-1252"
     )
-    assert '"../../runtime/codegen_runtime.lsp"' in loader
-    assert '"clients.schema.lsp"' in loader
-    assert 'load "../../data/clients/client1.lsp"' in loader
+    assert "(defun codegen-load-clients (dossier_codegen" in loader
+    assert "@Param dossier_codegen" in loader
+    assert '(strcat base "/runtime/codegen_runtime.lsp")' in loader
+    assert '(strcat base "/schema/clients")' in loader
+    assert '(strcat base "/data/clients")' in loader
+    assert "CODEGEN_LOADER.LSP" in loader
+    assert '"../' not in loader
 
 
 def test_generate_workspace_without_runtime(tmp_path: Path) -> None:
@@ -167,7 +173,8 @@ def test_generate_workspace_without_runtime(tmp_path: Path) -> None:
     loader = (schema_output / "clients" / "codegen_loader.lsp").read_text(
         encoding="windows-1252"
     )
-    assert "Runtime non généré" in loader
+    assert "(defun codegen-load-clients (dossier_codegen" in loader
+    assert '(strcat base "/runtime' not in loader
     manifest = (docs_output / "codegen_manifest.md").read_text(encoding="utf-8")
     assert "Runtime : non généré" in manifest
 

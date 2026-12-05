@@ -173,7 +173,8 @@ autolisp/
 ```
 
 Chaque projet garde un loader isolé dans `--schema-output`. Il n'y a pas de
-loader racine global. L'arborescence des manifestes est reproduite dans
+loader racine global. Les fonctions se nomment `codegen-load-clients`,
+`codegen-load-factures`, etc. L'arborescence des manifestes est reproduite dans
 `--docs-output` : un manifeste par projet et un manifeste racine qui pointe vers
 les autres.
 
@@ -222,22 +223,32 @@ restent valides tant que l'arborescence `generated/` est conservée.
 
 ## Chargeur et manifeste
 
-Le fichier `codegen_loader.lsp` charge les sorties dans l'ordre :
+Le fichier `schema/codegen_loader.lsp` définit une fonction, il ne charge rien
+automatiquement. La fonction reçoit le répertoire racine de codegen :
 
 ```lisp
-(load "autolisp/runtime/codegen_runtime.lsp")
-(load "autolisp/schema/person.schema.lsp")
-(load "autolisp/data/data1.lsp")
-(load "autolisp/data/data2.lsp")
+(load "C:/chemin/absolu/vers/autolisp/schema/codegen_loader.lsp")
+(codegen-load "C:/chemin/absolu/vers/autolisp")
 ```
 
-Sans runtime, le chargeur contient un commentaire `Runtime non généré` et ne
-charge que les accesseurs et les données.
+`dossier_codegen` doit contenir les sous-répertoires `schema`, `data` et
+`runtime`. La fonction charge le runtime, puis les accesseurs et les données avec
+`vl-directory-files`. Aucun chemin relatif au fichier loader n'est utilisé.
+
+En workspace, chaque projet a sa fonction :
+
+```lisp
+(load "C:/chemin/absolu/vers/autolisp/schema/clients/codegen_loader.lsp")
+(codegen-load-clients "C:/chemin/absolu/vers/autolisp")
+
+(load "C:/chemin/absolu/vers/autolisp/schema/factures/codegen_loader.lsp")
+(codegen-load-factures "C:/chemin/absolu/vers/autolisp")
+```
 
 Le manifeste `docs/codegen_manifest.md` sert d'index : chemins des fichiers,
-variables de données, commande, encodage et hash du dépôt. Il est toujours encodé
-en UTF-8, indépendamment de l'encodage des fichiers AutoLISP, pour rester
-directement compatible avec Zensical.
+variables de données, fonction de chargement, commande, encodage et hash du
+dépôt. Il est toujours encodé en UTF-8, indépendamment de l'encodage des fichiers
+AutoLISP, pour rester directement compatible avec Zensical.
 
 ## Runtime séparé
 
@@ -292,7 +303,8 @@ Chargez le chargeur généré, qui importe le runtime, les accesseurs et les
 données :
 
 ```lisp
-(load "autolisp/schema/codegen_loader.lsp")
+(load "C:/chemin/absolu/vers/autolisp/schema/codegen_loader.lsp")
+(codegen-load "C:/chemin/absolu/vers/autolisp")
 ```
 
 Le fichier `data1.lsp` définit la variable globale `*donnee:data1*`. Les

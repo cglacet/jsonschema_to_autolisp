@@ -132,14 +132,17 @@ Flux d'un projet complet :
    types, d'accesseurs et de variables avant la première écriture.
 6. Les accesseurs vont dans `--schema-output`, les données dans `--data-output`
    et le runtime seulement si `--runtime-output` est fourni.
-7. Chaque projet reçoit `codegen_loader.lsp` dans `--schema-output`. Les
-   manifestes sont écrits dans `--docs-output`, en reproduisant l'arborescence
-   des projets ; un manifeste racine indexe les projets d'un workspace.
-8. Les fichiers AutoLISP sont encodés en `windows-1252` par défaut ; les
+7. Chaque projet reçoit `codegen_loader.lsp` dans `--schema-output`. Le fichier
+   définit `codegen-load` ou `codegen-load-<projet>` ; la fonction reçoit
+   `dossier_codegen` et construit tous les chemins à partir de ce paramètre.
+8. Les manifestes sont écrits dans `--docs-output`, en reproduisant
+   l'arborescence des projets ; un manifeste racine indexe les projets d'un
+   workspace.
+9. Les fichiers AutoLISP sont encodés en `windows-1252` par défaut ; les
    manifestes sont toujours en UTF-8 pour Zensical. `data` et les bacs à sable
    restent en UTF-8.
-9. Chaque en-tête référence le chemin complet de sa source, la commande
-   complète et le hash du dépôt lorsqu'il est accessible.
+10. Chaque en-tête référence le chemin complet de sa source, la commande
+    complète et le hash du dépôt lorsqu'il est accessible.
 
 ## Ajouter une fonctionnalité
 
