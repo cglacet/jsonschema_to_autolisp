@@ -16,6 +16,8 @@ from jsonschema.exceptions import best_match
 from .compiler import SchemaCompiler
 from .emitters import (
     DEFAULT_RUNTIME_PREFIX,
+    _inline_text,
+    _lisp_string,
     accessor_count,
     emit_document,
     emit_runtime,
@@ -23,11 +25,15 @@ from .emitters import (
 from .json_to_lisp import (
     DEFAULT_DATA_PREFIX,
     convert_json_data,
+    data_variable_name,
     parse_json_data,
 )
 from .schema import Schema
+from .version import __version__, repository_hash
 
 DEFAULT_RUNTIME_NAME = "codegen_runtime.lsp"
+LOADER_NAME = "codegen_loader.lsp"
+MANIFEST_NAME = "codegen_manifest.md"
 DEFAULT_CODEGEN_ENCODING = "windows-1252"
 
 _SCHEMA_NAMES = {"schema.json", "json-schema.json"}
@@ -80,6 +86,8 @@ class CodegenResult:
         accessor_path: Fichier AutoLISP des accesseurs.
         data_outputs: Fichiers AutoLISP des données.
         runtime_path: Fichier runtime séparé, ou ``None``.
+        loader_path: Chargeur AutoLISP du projet.
+        manifest_path: Manifeste Markdown du projet.
         accessors: Nombre d'accesseurs générés.
         schema_output_dir: Répertoire des accesseurs.
         data_output_dir: Répertoire des données.
@@ -93,6 +101,8 @@ class CodegenResult:
     accessor_path: Path
     data_outputs: tuple[Path, ...]
     runtime_path: Path | None
+    loader_path: Path
+    manifest_path: Path
     accessors: int
     schema_output_dir: Path
     data_output_dir: Path
@@ -356,6 +366,129 @@ def _check_collisions(outputs: list[tuple[Path, str]]) -> None:
     raise ProjectError("collision de fichiers de sortie : " + ", ".join(duplicates))
 
 
+def _relative_path(target: Path, base: Path) -> str:
+    """Retourne un chemin relatif portable pour AutoLISP."""
+    try:
+        relative = os.path.relpath(
+            target.resolve(strict=False),
+            base.resolve(strict=False),
+        )
+    except ValueError:
+        return target.resolve(strict=False).as_posix()
+    return Path(relative).as_posix()
+
+
+def _loader_text(
+    *,
+    source_name: str,
+    command_line: str,
+    accessor_path: Path,
+    data_paths: tuple[Path, ...],
+    runtime_path: Path | None,
+    output_dir: Path,
+    generated_at: str | None,
+) -> str:
+    """Produit le chargeur qui importe runtime, accesseurs et données."""
+    lines = [
+        ";;; Généré par jsonschema-to-autolisp. Ne pas modifier.",
+        f";;; Version : {__version__}",
+    ]
+    commit = repository_hash()
+    if commit:
+        lines.append(f";;; Commit jsc2lsp : {commit}")
+    lines.append(f";;; Source : {_inline_text(source_name)}")
+    lines.append(f";;; Commande : {_inline_text(command_line)}")
+    if generated_at:
+        lines.append(f";;; Date de génération : {_inline_text(generated_at)}")
+    lines.extend(
+        [
+            ";;; Chargeur du projet AutoLISP.",
+            "",
+            ";|",
+            "  @Description Charge le runtime, les accesseurs et les données.",
+            "|;",
+        ]
+    )
+    if runtime_path is None:
+        lines.append(";;; Runtime non généré.")
+    else:
+        lines.append(f"(load {_lisp_string(_relative_path(runtime_path, output_dir))})")
+    lines.append(f"(load {_lisp_string(_relative_path(accessor_path, output_dir))})")
+    for path in data_paths:
+        lines.append(f"(load {_lisp_string(_relative_path(path, output_dir))})")
+    return "\n".join(lines).rstrip() + "\n"
+
+
+def _manifest_text(  # noqa: PLR0913 - contexte du manifeste
+    *,
+    source_name: str,
+    command_line: str,
+    accessor_path: Path,
+    data_paths: tuple[Path, ...],
+    data_variables: dict[Path, str],
+    runtime_path: Path | None,
+    loader_path: Path,
+    manifest_path: Path,
+    schema_output_dir: Path,
+    encoding: str,
+    accessors: int,
+) -> str:
+    """Produit l'index Markdown des fichiers et variables générés."""
+    lines = [
+        "# Projet AutoLISP généré",
+        "",
+        f"- Schéma source : `{source_name}`",
+        f"- Commande : `{command_line}`",
+    ]
+    commit = repository_hash()
+    if commit:
+        lines.append(f"- Commit jsc2lsp : `{commit}`")
+    lines.extend(
+        [
+            f"- Encodage : `{encoding}`",
+            f"- Accesseurs : {accessors}",
+            f"- Runtime : `{_relative_path(runtime_path, schema_output_dir)}`"
+            if runtime_path is not None
+            else "- Runtime : non généré",
+            "",
+            "## Chargement",
+            "",
+            "Depuis le répertoire des accesseurs :",
+            "",
+            "```lisp",
+            f'(load "{_relative_path(loader_path, schema_output_dir)}")',
+            "```",
+            "",
+            "## Fichiers",
+            "",
+            "| Fichier | Rôle |",
+            "|---|---|",
+            f"| `{accessor_path.name}` | accesseurs |",
+        ]
+    )
+    for path in data_paths:
+        lines.append(f"| `{_relative_path(path, schema_output_dir)}` | données |")
+    if runtime_path is not None:
+        lines.append(
+            f"| `{_relative_path(runtime_path, schema_output_dir)}` | runtime |"
+        )
+    lines.append(f"| `{_relative_path(loader_path, schema_output_dir)}` | chargeur |")
+    lines.append(f"| `{manifest_path.name}` | manifeste |")
+    lines.extend(
+        [
+            "",
+            "## Variables de données",
+            "",
+            "| Fichier | Variable |",
+            "|---|---|",
+        ]
+    )
+    for path in data_paths:
+        variable = data_variables[path]
+        lines.append(f"| `{_relative_path(path, schema_output_dir)}` | `{variable}` |")
+    return "\n".join(lines).rstrip() + "\n"
+
+
 def generate_project(  # noqa: PLR0913 - options de génération
     project: Project,
     *,
@@ -463,6 +596,7 @@ def generate_project(  # noqa: PLR0913 - options de génération
 
     outputs: list[tuple[Path, str]] = [(accessor_path, accessor_text)]
     data_outputs = []
+    data_variables: dict[Path, str] = {}
     for path in project.data_paths:
         output_path = _output_path(data_output_dir, path)
         data_outputs.append(output_path)
@@ -474,6 +608,11 @@ def generate_project(  # noqa: PLR0913 - options de génération
                 generated_at=generated_at_value,
                 command_line=command,
                 data_prefix=data_prefix,
+                global_data=global_data,
+            )
+            data_variables[output_path] = data_variable_name(
+                str(path.resolve()),
+                prefix=data_prefix,
                 global_data=global_data,
             )
         except (TypeError, ValueError) as exc:
@@ -493,6 +632,42 @@ def generate_project(  # noqa: PLR0913 - options de génération
             )
         )
 
+    accessors = sum(accessor_count(td) for td in types if td.is_object and td.fields)
+    loader_path = schema_output_dir / LOADER_NAME
+    manifest_path = schema_output_dir / MANIFEST_NAME
+    outputs.extend(
+        [
+            (
+                loader_path,
+                _loader_text(
+                    source_name=schema_source,
+                    command_line=command,
+                    accessor_path=accessor_path,
+                    data_paths=tuple(data_outputs),
+                    runtime_path=runtime_path,
+                    output_dir=schema_output_dir,
+                    generated_at=generated_at_value,
+                ),
+            ),
+            (
+                manifest_path,
+                _manifest_text(
+                    source_name=schema_source,
+                    command_line=command,
+                    accessor_path=accessor_path,
+                    data_paths=tuple(data_outputs),
+                    data_variables=data_variables,
+                    runtime_path=runtime_path,
+                    loader_path=loader_path,
+                    manifest_path=manifest_path,
+                    schema_output_dir=schema_output_dir,
+                    encoding=encoding,
+                    accessors=accessors,
+                ),
+            ),
+        ]
+    )
+
     _check_collisions(outputs)
     encoded = [(path, text.encode(encoding)) for path, text in outputs]
 
@@ -502,12 +677,13 @@ def generate_project(  # noqa: PLR0913 - options de génération
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(data)
 
-    accessors = sum(accessor_count(td) for td in types if td.is_object and td.fields)
     return CodegenResult(
         schema_path=project.schema_path,
         accessor_path=accessor_path,
         data_outputs=tuple(data_outputs),
         runtime_path=runtime_path,
+        loader_path=loader_path,
+        manifest_path=manifest_path,
         accessors=accessors,
         schema_output_dir=schema_output_dir,
         data_output_dir=data_output_dir,

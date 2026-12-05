@@ -35,6 +35,8 @@ Les sorties sont séparées par nature :
 autolisp/
   schema/
     person.schema.lsp
+    codegen_loader.lsp
+    codegen_manifest.md
   data/
     data1.lsp
     data2.lsp
@@ -50,6 +52,12 @@ Chaque fichier de données définit une variable globale : `data1.json` produit
 `*donnee:data1*`, `data2.json` produit `*donnee:data2*`. Utilisez
 `--data-prefix` pour changer le préfixe et `--no-global-data` pour retirer les
 étoiles et la ligne `@Global`.
+
+Le répertoire des accesseurs reçoit aussi deux fichiers d'index :
+
+- `codegen_loader.lsp` charge le runtime, les accesseurs et toutes les données
+  dans le bon ordre ;
+- `codegen_manifest.md` liste les fichiers générés et les variables de données.
 
 `--runtime-output` accepte un répertoire ou un fichier :
 
@@ -72,6 +80,8 @@ uv run jsc2lsp codegen ./mon-projet \
    à une variable, par exemple `*donnee:data1*`.
 5. Chaque en-tête contient le chemin complet de sa source, la commande complète
    et, lorsque le dépôt est disponible, le hash du commit `jsc2lsp`.
+6. Un chargeur et un manifeste Markdown sont ajoutés au répertoire des
+   accesseurs.
 
 Chaque en-tête ressemble à ceci :
 
@@ -109,6 +119,24 @@ d'ambiguïté, renommez le schéma en `schema.json` ou `*.schema.json`.
 
 Le répertoire doit contenir au moins un fichier de données. Les fichiers sont
 cherchés à la racine, sans récursion, et lus en UTF-8, avec ou sans BOM.
+
+## Chargeur et manifeste
+
+Le fichier `codegen_loader.lsp` charge les sorties dans l'ordre :
+
+```lisp
+(load "autolisp/runtime/codegen_runtime.lsp")
+(load "autolisp/schema/person.schema.lsp")
+(load "autolisp/data/data1.lsp")
+(load "autolisp/data/data2.lsp")
+```
+
+Sans runtime, le chargeur contient un commentaire `Runtime non généré` et ne
+charge que les accesseurs et les données.
+
+Le manifeste `codegen_manifest.md` sert d'index : chemins des fichiers, variables
+de données, commande, encodage et hash du dépôt. Il est encodé avec la même page
+de code que les fichiers AutoLISP.
 
 ## Runtime séparé
 
@@ -158,12 +186,11 @@ ne laisse donc pas de sortie partielle.
 
 ## Utiliser le résultat
 
-Chargez le runtime, les accesseurs, puis les données :
+Chargez le chargeur généré, qui importe le runtime, les accesseurs et les
+données :
 
 ```lisp
-(load "autolisp/runtime/codegen_runtime.lsp")
-(load "autolisp/schema/person.schema.lsp")
-(load "autolisp/data/data1.lsp")
+(load "autolisp/schema/codegen_loader.lsp")
 ```
 
 Le fichier `data1.lsp` définit la variable globale `*donnee:data1*`. Les

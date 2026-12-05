@@ -203,9 +203,7 @@ def test_codegen_outputs_run_in_velisp(velisp: str, tmp_path: Path) -> None:
         encoding="utf-8",
     )
     assert result.runtime_path is not None
-    script = f"""(load "{result.runtime_path.as_posix()}")
-(load "{result.accessor_path.as_posix()}")
-(load "{result.data_outputs[0].as_posix()}")
+    script = f"""(load "{result.loader_path.as_posix()}")
 (if (not (equal (person->name *donnee:data1*) "Alice")) (exit 1))
 (if (not (= (person->age *donnee:data1*) 42)) (exit 1))
 (exit 0)

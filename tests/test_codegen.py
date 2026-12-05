@@ -152,6 +152,8 @@ def test_generate_project_without_runtime(tmp_path: Path) -> None:
         data_output / "data2.lsp",
     )
     assert result.runtime_path is None
+    assert result.loader_path == schema_output / "codegen_loader.lsp"
+    assert result.manifest_path == schema_output / "codegen_manifest.md"
     assert result.schema_output_dir == schema_output
     assert result.data_output_dir == data_output
     assert result.command_line.startswith("jsc2lsp codegen ")
@@ -171,6 +173,16 @@ def test_generate_project_without_runtime(tmp_path: Path) -> None:
     assert "(active . true)" in data_text
     assert "(deletedAt . null)" in data_text
     assert "(defun jsc_get" not in data_text
+    loader_text = result.loader_path.read_text(encoding="windows-1252")
+    assert '(load "person.schema.lsp")' in loader_text
+    assert '"../data-output/data1.lsp"' in loader_text
+    assert '"../data-output/data2.lsp"' in loader_text
+    assert "Runtime non généré" in loader_text
+    manifest_text = result.manifest_path.read_text(encoding="windows-1252")
+    assert "codegen_loader.lsp" in manifest_text
+    assert "*donnee:data1*" in manifest_text
+    assert "*donnee:data2*" in manifest_text
+    assert "Runtime : non généré" in manifest_text
 
 
 def test_generate_project_with_separate_runtime(tmp_path: Path) -> None:
@@ -194,6 +206,12 @@ def test_generate_project_with_separate_runtime(tmp_path: Path) -> None:
     assert schema_source in runtime_text
     assert "--runtime-output" in accessor_text
     assert "--runtime-output" in runtime_text
+    loader_text = result.loader_path.read_text(encoding="windows-1252")
+    assert '"../runtime/codegen_runtime.lsp"' in loader_text
+    assert '"person.schema.lsp"' in loader_text
+    assert "Runtime non généré" not in loader_text
+    manifest_text = result.manifest_path.read_text(encoding="windows-1252")
+    assert "../runtime/codegen_runtime.lsp" in manifest_text
     assert "(defun jsc_get" not in accessor_text
     assert "(rt_get x" in accessor_text
     assert "(defun rt_get" in runtime_text

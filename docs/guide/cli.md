@@ -38,9 +38,10 @@ Les noms sont conservés : `data1.json` devient `data1.lsp`.
 S'il reçoit un répertoire, le runtime s'appelle `codegen_runtime.lsp`. Chaque
 donnée est affectée à une variable globale `*donnee:data1*` par défaut,
 configurable avec `--data-prefix` ; `--no-global-data` retire les étoiles et
-`@Global`. Les fichiers sont écrits en `windows-1252` par défaut ; utilisez
-`--encoding utf-8` pour changer d'encodage. Chaque en-tête contient le chemin
-complet de la source, la commande complète et le hash du dépôt `jsc2lsp`
+`@Global`. Le répertoire des accesseurs reçoit aussi `codegen_loader.lsp` et
+`codegen_manifest.md`. Les fichiers sont écrits en `windows-1252` par défaut ;
+utilisez `--encoding utf-8` pour changer d'encodage. Chaque en-tête contient le
+chemin complet de la source, la commande complète et le hash du dépôt `jsc2lsp`
 lorsqu'il est disponible.
 
 Sans installer le paquet :

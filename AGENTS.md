@@ -218,9 +218,11 @@ Options du projet `codegen` :
 Il valide toutes les données avec `jsonschema` avant la première écriture. Les
 noms sont conservés : `data1.json` devient `data1.lsp`. Sans
 `--runtime-output`, aucun runtime n'est produit et les accesseurs ne l'incluent
-pas. Les sorties sont encodées en `windows-1252` par défaut ; `data` et les bacs
-à sable restent en UTF-8. Le résumé CLI rappelle les options et affiche en rouge
-l'absence de runtime.
+pas. Un chargeur `codegen_loader.lsp` et un manifeste
+`codegen_manifest.md` sont ajoutés au répertoire des accesseurs. Les sorties sont
+encodées en `windows-1252` par défaut ; `data` et les bacs à sable restent en
+UTF-8. Le résumé CLI rappelle les options et affiche en rouge l'absence de
+runtime.
 
 La sortie par défaut ne contient aucun timestamp : version du paquet, chemin
 complet de la source et empreinte SHA-256 du schéma. Les dates et le schéma

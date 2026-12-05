@@ -127,9 +127,11 @@ Flux d'un projet complet :
 3. `jsonschema` valide toutes les données avant la première écriture.
 4. `generate_project` écrit les accesseurs dans `--schema-output`, les données
    dans `--data-output` et le runtime seulement si `--runtime-output` est fourni.
-5. Les sorties sont encodées en `windows-1252` par défaut, puis écrites dans les
+5. Il ajoute `codegen_loader.lsp` et `codegen_manifest.md` au répertoire des
+   accesseurs.
+6. Les sorties sont encodées en `windows-1252` par défaut, puis écrites dans les
    répertoires de destination. `data` et les bacs à sable restent en UTF-8.
-6. Chaque en-tête référence le chemin complet de sa source, la commande
+7. Chaque en-tête référence le chemin complet de sa source, la commande
    complète et le hash du dépôt lorsqu'il est accessible.
 
 ## Ajouter une fonctionnalité

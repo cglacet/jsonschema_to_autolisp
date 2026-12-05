@@ -235,6 +235,8 @@ def _codegen_summary(
         table.add_row(escape(path.name), "données JSON")
     if result.runtime_path is not None:
         table.add_row(escape(result.runtime_path.name), "runtime AutoLISP")
+    table.add_row(escape(result.loader_path.name), "chargeur")
+    table.add_row(escape(result.manifest_path.name), "manifeste")
 
     console.print(table)
     console.print(

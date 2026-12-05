@@ -368,6 +368,8 @@ def test_codegen_command_generates_project(tmp_path: Path) -> None:
 
     assert result.returncode == 0, result.stderr
     assert (schema_output / "person.schema.lsp").is_file()
+    assert (schema_output / "codegen_loader.lsp").is_file()
+    assert (schema_output / "codegen_manifest.md").is_file()
     assert (data_output / "data1.lsp").is_file()
     assert (data_output / "data2.lsp").is_file()
     accessor_text = (schema_output / "person.schema.lsp").read_text(

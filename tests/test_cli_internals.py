@@ -266,6 +266,8 @@ def test_codegen_summary_reports_files(output_stream: io.StringIO) -> None:
             Path("data-out/data2.lsp"),
         ),
         runtime_path=Path("runtime/codegen_runtime.lsp"),
+        loader_path=Path("schema-out/codegen_loader.lsp"),
+        manifest_path=Path("schema-out/codegen_manifest.md"),
         accessors=8,
         schema_output_dir=Path("schema-out"),
         data_output_dir=Path("data-out"),
@@ -282,6 +284,8 @@ def test_codegen_summary_reports_files(output_stream: io.StringIO) -> None:
     assert "person.schema.lsp" in rendered
     assert "data1.lsp" in rendered
     assert "codegen_runtime.lsp" in rendered
+    assert "codegen_loader.lsp" in rendered
+    assert "codegen_manifest.md" in rendered
     assert "8 accesseurs" in rendered
     assert "Sortie schéma" in rendered
     assert "Sortie données" in rendered
@@ -297,6 +301,8 @@ def test_codegen_summary_reports_missing_runtime(
         accessor_path=Path("schema-out/person.schema.lsp"),
         data_outputs=(Path("data-out/data1.lsp"),),
         runtime_path=None,
+        loader_path=Path("schema-out/codegen_loader.lsp"),
+        manifest_path=Path("schema-out/codegen_manifest.md"),
         accessors=2,
         schema_output_dir=Path("schema-out"),
         data_output_dir=Path("data-out"),
