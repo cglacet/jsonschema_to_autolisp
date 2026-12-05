@@ -46,11 +46,13 @@ uv run jsc2lsp codegen ./mon-projet \
 - Les fichiers `.lsp` sont écrits en `windows-1252` par défaut. Utilisez
   `--encoding utf-8` si nécessaire.
 - Chaque en-tête contient le chemin relatif au répertoire courant, la commande
-  complète et le hash du dépôt `jsc2lsp` lorsqu'il est disponible.
+  complète (sauf avec `--no-command`) et le hash du dépôt `jsc2lsp` lorsqu'il
+  est disponible.
 
 Un répertoire contenant plusieurs sous-projets est traité comme un workspace :
-les sorties reprennent l'arborescence, et un `index.md` racine accompagne des
-pages projet plates dans `--docs-output`.
+les données et la documentation reprennent l'arborescence, les accesseurs sont
+aplatis dans `--schema-output`, et un `index.md` racine accompagne des pages
+projet plates dans `--docs-output`.
 Les collisions de types, d'accesseurs et de variables de données sont refusées.
 
 Le détail est dans [Générer un projet complet](codegen.md).

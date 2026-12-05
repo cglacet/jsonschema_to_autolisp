@@ -1463,7 +1463,8 @@ def generate_workspace(  # noqa: PLR0913 - options du workspace
 ) -> WorkspaceResult:
     """Génère un projet unique ou un workspace de projets.
 
-    En mode workspace, les sorties reproduisent l'arborescence des projets,
+    En mode workspace, les données et les manifestes reproduisent l'arborescence
+    des projets, les accesseurs sont aplatis à la racine de ``--schema-output``,
     le runtime est partagé et un chargeur unique est écrit à la racine des
     accesseurs.
     """

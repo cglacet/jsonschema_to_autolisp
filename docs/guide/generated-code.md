@@ -108,10 +108,12 @@ Les clés chaînes sont aussi acceptées :
  ("age" . 42))
 ```
 
-Les deux formes peuvent être mélangées. Une clé symbole est comparée sans tenir
-compte de la casse ; les clés chaînes sont sensibles à la casse. Deux
-propriétés dont les noms ne diffèrent que par la casse ne peuvent donc pas être
-distinguées avec des symboles.
+Deux objets différents peuvent utiliser l’une ou l’autre forme. Dans un même
+objet, le choix est homogène : dès qu’une clé ne peut pas être un symbole, tout
+l’objet passe en clés chaînes. Une clé symbole est comparée sans tenir compte de
+la casse ; les clés chaînes sont sensibles à la casse. Deux propriétés dont les
+noms ne diffèrent que par la casse ne peuvent donc pas être distinguées avec des
+symboles.
 
 Si une clé est présente plusieurs fois, la **première occurrence gagne** et les
 suivantes sont ignorées. C'est le comportement d'une recherche linéaire dans une

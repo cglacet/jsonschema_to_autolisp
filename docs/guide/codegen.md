@@ -38,7 +38,7 @@ uvx --from "git+https://github.com/cglacet/jsonschema_to_autolisp.git" \
     --runtime-output ./autolisp/runtime
 ```
 
-La structure produite reprend celle du workspace :
+Les données et la documentation reprennent l’arborescence du workspace. Les accesseurs, eux, sont aplatis à la racine de `schema/` :
 
 ```text
 autolisp/
