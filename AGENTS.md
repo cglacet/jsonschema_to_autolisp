@@ -80,8 +80,10 @@ Les commentaires suivent le format AutoLispExt et sont placés juste avant chaqu
 `defun`.
 
 L'en-tête généré contient toujours la version du paquet, le chemin complet de
-la source, les préfixes d'accesseurs et de runtime, et une empreinte SHA-256
-stable. Il ne contient pas de timestamp par défaut.
+la source, la commande complète pour `codegen`, les préfixes d'accesseurs et de
+runtime, et une empreinte SHA-256 stable. Il inclut aussi le hash du commit du
+dépôt `jsc2lsp` lorsque celui-ci est accessible. Il ne contient pas de timestamp
+par défaut.
 
 ## Architecture
 
@@ -155,7 +157,10 @@ Règles :
 ```bash
 uv run jsc2lsp schema.json -o schema.lsp
 uv run jsc2lsp data data.json -o data.lsp
-uv run jsc2lsp codegen ./projet -o ./autolisp --runtime ./autolisp
+uv run jsc2lsp codegen ./projet \
+  --schema-output ./autolisp/schema \
+  --data-output ./autolisp/data \
+  --runtime-output ./autolisp/runtime
 ```
 
 Options de génération :
@@ -174,16 +179,35 @@ Options de génération :
 Options de conversion `data` :
 
 - `-o`, `--output` : fichier de sortie, `stdout` par défaut ;
+- `--data-prefix` : préfixe de la variable, `donnee:` par défaut ;
+- `--no-global-data` : retirer les étoiles et la ligne `@Global` ;
 - `--encoding` : encodage du fichier de sortie, UTF-8 par défaut ;
 - `--source-date` ;
 - `--generated-at` ;
 - `--quiet`.
 
+La sortie `data` définit une variable, par exemple :
+
+```lisp
+;|
+  @Description Données JSON issues de x.json.
+  @Global *donnee:x*
+|;
+(setq *donnee:x* '((nom . "nom")))
+```
+
+Avec `--no-global-data`, la variable perd ses étoiles et la docstring n'inclut
+plus `@Global`.
+
 Options du projet `codegen` :
 
-- `-o`, `--output` : répertoire de sortie obligatoire ;
-- `--runtime` : fichier runtime, ou répertoire pour `codegen_runtime.lsp` ;
+- `--schema-output` : répertoire des accesseurs, obligatoire ;
+- `--data-output` : répertoire des données, obligatoire ;
+- `--runtime-output` : fichier runtime, ou répertoire pour
+  `codegen_runtime.lsp` ; optionnel ;
 - `--prefix`, `--runtime-prefix` ;
+- `--data-prefix` : préfixe des variables de données, `donnee:` par défaut ;
+- `--no-global-data` : retirer les étoiles et la ligne `@Global` ;
 - `--encoding` : encodage des sorties, `windows-1252` par défaut ;
 - `--include-schema` ;
 - `--source-date`, `--generated-at` ;
@@ -192,9 +216,11 @@ Options du projet `codegen` :
 `codegen` découvre un schéma unique (`schema.json`, `json-schema.json`,
 `*.schema.json`, sinon détection par contenu) et au moins un fichier de données.
 Il valide toutes les données avec `jsonschema` avant la première écriture. Les
-noms sont conservés : `data1.json` devient `data1.lsp`. Sans `--runtime`, le
-runtime reste inclus dans le fichier d'accesseurs. Les sorties sont encodées en
-`windows-1252` par défaut ; `data` et les bacs à sable restent en UTF-8.
+noms sont conservés : `data1.json` devient `data1.lsp`. Sans
+`--runtime-output`, aucun runtime n'est produit et les accesseurs ne l'incluent
+pas. Les sorties sont encodées en `windows-1252` par défaut ; `data` et les bacs
+à sable restent en UTF-8. Le résumé CLI rappelle les options et affiche en rouge
+l'absence de runtime.
 
 La sortie par défaut ne contient aucun timestamp : version du paquet, chemin
 complet de la source et empreinte SHA-256 du schéma. Les dates et le schéma

@@ -115,7 +115,8 @@ Flux de conversion des données :
 
 1. `convert_data` lit le JSON en UTF-8, BOM éventuel compris.
 2. `parse_json_data` conserve la première occurrence des clés dupliquées.
-3. `convert_json_data` ajoute l'en-tête puis `to_lisp` met en forme les valeurs.
+3. `convert_json_data` ajoute l'en-tête, la docstring `@Global` et le `setq`
+   qui définit la variable de données.
 4. La CLI encode le résultat avant de l'écrire, pour ne pas laisser de fichier
    partiel en cas d'erreur d'encodage.
 
@@ -124,10 +125,12 @@ Flux d'un projet complet :
 1. `discover_project` trouve le schéma et les données dans le répertoire.
 2. `SchemaCompiler` valide le schéma et construit le graphe.
 3. `jsonschema` valide toutes les données avant la première écriture.
-4. `generate_project` produit les accesseurs, les données et le runtime séparé.
-5. Les sorties sont encodées en `windows-1252` par défaut, puis écrites dans le
-   répertoire de destination. `data` et les bacs à sable restent en UTF-8.
-6. Chaque en-tête référence le chemin complet de sa source.
+4. `generate_project` écrit les accesseurs dans `--schema-output`, les données
+   dans `--data-output` et le runtime seulement si `--runtime-output` est fourni.
+5. Les sorties sont encodées en `windows-1252` par défaut, puis écrites dans les
+   répertoires de destination. `data` et les bacs à sable restent en UTF-8.
+6. Chaque en-tête référence le chemin complet de sa source, la commande
+   complète et le hash du dépôt lorsqu'il est accessible.
 
 ## Ajouter une fonctionnalité
 

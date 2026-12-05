@@ -6,18 +6,22 @@ import json
 import math
 import re
 import unicodedata
+from pathlib import Path
 from typing import Any
 
 from .emitters import _inline_text, _lisp_string
-from .version import __version__
+from .names import identifier
+from .version import __version__, repository_hash
 
 DEFAULT_ENCODING = "utf-8"
+DEFAULT_DATA_PREFIX = "donnee:"
 
 # Les symboles AutoLISP acceptent beaucoup de ponctuation, mais pas les
 # séparateurs de liste, les espaces ni les caractères de contrôle.
 _SYMBOL_KEY = re.compile(r"^[A-Za-z_][A-Za-z0-9_:<>*+/%=!$-]*$")
 _RESERVED_KEYS = {"nil", "t"}
 _ESCAPABLE_CONTROLS = {"\t", "\n", "\r"}
+_DATA_PREFIX = re.compile(r"^[A-Za-z_][A-Za-z0-9_:<>+/%=!$-]*$")
 
 
 def _is_symbol_key(key: str) -> bool:
@@ -65,6 +69,70 @@ def _string_literal(value: str) -> str:
 def _key_to_lisp(key: str, symbols: bool) -> str:
     """Retourne une clé sous forme de symbole ou de chaîne AutoLISP."""
     return key if symbols else _string_literal(key)
+
+
+def validate_data_prefix(prefix: str) -> str:
+    """Valide le préfixe des variables de données générées.
+
+    Args:
+        prefix: Préfixe brut, par exemple ``donnee:``.
+
+    Returns:
+        Le préfixe inchangé s'il est valide.
+
+    Raises:
+        ValueError: Si le préfixe ne forme pas un symbole AutoLISP valide.
+
+    Example:
+        ```python
+        >>> validate_data_prefix("donnee:")
+        'donnee:'
+        ```
+    """
+    if not prefix:
+        return prefix
+    if not _DATA_PREFIX.fullmatch(prefix):
+        raise ValueError(
+            "préfixe de données invalide : utiliser un nom de symbole "
+            "AutoLISP sans espace, astérisque, point, parenthèse, guillemet, "
+            "apostrophe, point-virgule, slash ni chevrons"
+        )
+    return prefix
+
+
+def data_variable_name(
+    source_name: str,
+    *,
+    prefix: str = DEFAULT_DATA_PREFIX,
+    global_data: bool = True,
+) -> str:
+    """Construit le nom de variable d'un fichier de données.
+
+    Args:
+        source_name: Nom ou chemin du fichier source.
+        prefix: Préfixe de la variable.
+        global_data: Ajouter les étoiles des variables globales AutoLISP.
+
+    Returns:
+        Le nom de variable AutoLISP.
+
+    Raises:
+        ValueError: Si le préfixe est invalide.
+
+    Example:
+        ```python
+        >>> data_variable_name("x.json")
+        '*donnee:x*'
+        ```
+    """
+    prefix = validate_data_prefix(prefix)
+    stem = Path(source_name).stem or "data"
+    variable = f"{prefix}{identifier(stem)}"
+    if global_data:
+        return f"*{variable}*"
+    if variable.casefold() in _RESERVED_KEYS:
+        return "n" + variable
+    return variable
 
 
 def _first_pair_wins(pairs: list[tuple[str, object]]) -> dict[str, object]:
@@ -184,6 +252,9 @@ def convert_json_data(
     source_name: str = "data.json",
     source_modified_at: str | None = None,
     generated_at: str | None = None,
+    command_line: str | None = None,
+    data_prefix: str = DEFAULT_DATA_PREFIX,
+    global_data: bool = True,
 ) -> str:
     """Convertit une valeur JSON en fichier AutoLISP complet.
 
@@ -192,6 +263,9 @@ def convert_json_data(
         source_name: Nom affiché dans l'en-tête.
         source_modified_at: Date de modification de la source, ou ``None``.
         generated_at: Date de génération, ou ``None``.
+        command_line: Commande complète à rappeler dans l'en-tête.
+        data_prefix: Préfixe de la variable générée.
+        global_data: Ajouter les étoiles et la ligne ``@Global``.
 
     Returns:
         Le contenu du fichier AutoLISP, en-tête compris.
@@ -202,15 +276,37 @@ def convert_json_data(
         ';;; Généré par jsonschema-to-autolisp. Ne pas modifier.'
         ```
     """
+    variable = data_variable_name(
+        source_name,
+        prefix=data_prefix,
+        global_data=global_data,
+    )
     lines = [
         ";;; Généré par jsonschema-to-autolisp. Ne pas modifier.",
         f";;; Version : {__version__}",
-        f";;; Source : {_inline_text(source_name)}",
-        ";;; Données JSON converties en AutoLISP.",
-        ";;; Lire l'expression avec read.",
     ]
+    commit = repository_hash()
+    if commit:
+        lines.append(f";;; Commit jsc2lsp : {commit}")
+    lines.append(f";;; Source : {_inline_text(source_name)}")
+    if command_line:
+        lines.append(f";;; Commande : {_inline_text(command_line)}")
+    lines.extend(
+        [
+            ";;; Données JSON converties en AutoLISP.",
+            f";;; Variable : {variable}",
+        ]
+    )
     if source_modified_at:
         lines.append(f";;; Date du JSON : {_inline_text(source_modified_at)}")
     if generated_at:
         lines.append(f";;; Date de génération : {_inline_text(generated_at)}")
-    return "\n".join([*lines, "", to_lisp(value)]) + "\n"
+    docstring = [
+        ";|",
+        f"  @Description Données JSON issues de {_inline_text(source_name)}.",
+    ]
+    if global_data:
+        docstring.append(f"  @Global {variable}")
+    docstring.append("|;")
+    assignment = f"(setq {variable} '{to_lisp(value)})"
+    return "\n".join([*lines, "", *docstring, assignment]) + "\n"

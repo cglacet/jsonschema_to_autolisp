@@ -12,19 +12,21 @@ WebAssembly via Pyodide.
 
     Le premier lancement télécharge Pyodide et les dépendances Python. Aucun
     appel serveur n'est effectué. La conversion utilise la même roue que le
-    [bac à sable du générateur](sandbox.md). Le résultat peut ensuite être lu en
-    AutoLISP avec `read`, puis interrogé avec les accesseurs générés depuis un
-    JSON Schema.
+    [bac à sable du générateur](sandbox.md). Le résultat peut ensuite être
+    chargé avec `load` ; il définit la variable globale `*donnee:data*` par
+    défaut, puis peut être interrogé avec les accesseurs générés depuis un JSON
+    Schema.
 
 <div id="json-sandbox" class="sandbox">
   <div class="sandbox-header">
     <div>
       <h2>Convertir des données JSON</h2>
       <p class="sandbox-intro">
-        Collez un document JSON, convertissez-le, puis copiez le littéral
-        AutoLISP. Les objets deviennent des listes de paires, les tableaux des
-        listes, et les booléens ou <code>null</code> des symboles prévus par le
-        contrat.
+        Collez un document JSON, convertissez-le, puis copiez le fichier
+        AutoLISP généré. Les objets deviennent des listes de paires, les tableaux
+        des listes, et les booléens ou <code>null</code> des symboles prévus par
+        le contrat. Le fichier définit une variable globale avec une docstring
+        <code>@Global</code>.
       </p>
     </div>
     <div class="sandbox-header-actions">
@@ -177,21 +179,24 @@ WebAssembly via Pyodide.
 | `true` / `false` | symboles `true` / `false` (notés `'true` / `'false` en code) |
 | `null` | symbole `null` (noté `'null` en code) |
 
-Le résultat commence par un en-tête en commentaires, puis contient une seule
-expression de données. Les booléens et `null` y sont écrits comme symboles nus
-(`true`, `false`, `null`) pour que `read` produise les symboles attendus. Pour
-affecter la donnée à une variable, copiez la liste dans une forme citée :
+Le résultat commence par un en-tête, puis une docstring et une affectation :
 
 ```lisp
-(setq data
-  '((name . "Alice")
-    (active . true)
-    (deletedAt . null))
-)
+;|
+  @Description Données JSON issues de data.json.
+  @Global *donnee:data*
+|;
+(setq *donnee:data* '(
+  (name . "Alice")
+  (active . true)
+  (deletedAt . null)
+))
 ```
 
-Le fichier produit n'est pas un programme à charger directement. Le détail de la
-commande et des options est dans
+Le fichier produit peut être chargé directement avec `load`. Le préfixe par
+défaut est `donnee:` ; la commande CLI permet de le changer avec
+`--data-prefix`, et `--no-global-data` retire les étoiles et la ligne `@Global`.
+Le détail de la commande et des options est dans
 [Convertir des données JSON](guide/json-to-lisp.md).
 
 Pour tester les accesseurs sur ces données, ouvrez ensuite le

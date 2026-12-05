@@ -23,25 +23,41 @@ Sans installer le paquet, lancez :
 
 ```bash
 uvx --from "git+https://github.com/cglacet/jsonschema_to_autolisp.git" \
-  jsc2lsp codegen ./mon-projet -o ./autolisp --runtime ./autolisp
+  jsc2lsp codegen ./mon-projet \
+    --schema-output ./autolisp/schema \
+    --data-output ./autolisp/data \
+    --runtime-output ./autolisp/runtime
 ```
 
-Le répertoire `autolisp/` est créé si nécessaire et contient :
+Les sorties sont séparées par nature :
 
 ```text
 autolisp/
-  person.schema.lsp
-  data1.lsp
-  data2.lsp
-  codegen_runtime.lsp
+  schema/
+    person.schema.lsp
+  data/
+    data1.lsp
+    data2.lsp
+  runtime/
+    codegen_runtime.lsp
 ```
 
-`--runtime` accepte un répertoire : le fichier produit alors s'appelle
-`codegen_runtime.lsp`. Il accepte aussi un chemin complet :
+Les deux options `--schema-output` et `--data-output` sont obligatoires.
+`--runtime-output` est optionnel : si vous l'omettez, aucun runtime n'est
+produit et le résumé CLI l'affiche en rouge.
+
+Chaque fichier de données définit une variable globale : `data1.json` produit
+`*donnee:data1*`, `data2.json` produit `*donnee:data2*`. Utilisez
+`--data-prefix` pour changer le préfixe et `--no-global-data` pour retirer les
+étoiles et la ligne `@Global`.
+
+`--runtime-output` accepte un répertoire ou un fichier :
 
 ```bash
-uv run jsc2lsp codegen ./mon-projet -o ./autolisp \
-  --runtime ./autolisp/mon-runtime.lsp
+uv run jsc2lsp codegen ./mon-projet \
+  --schema-output ./autolisp/schema \
+  --data-output ./autolisp/data \
+  --runtime-output ./autolisp/mon-runtime.lsp
 ```
 
 ## Ce que fait la commande
@@ -49,11 +65,26 @@ uv run jsc2lsp codegen ./mon-projet -o ./autolisp \
 1. Elle trouve le schéma et les données dans le répertoire d'entrée.
 2. Elle valide le schéma, puis **toutes les données contre ce schéma** avec
    `jsonschema`.
-3. Elle génère les accesseurs, convertit chaque donnée et écrit le runtime,
-   séparé si `--runtime` est fourni.
+3. Elle génère les accesseurs, convertit chaque donnée et écrit le runtime si
+   `--runtime-output` est fourni.
 4. Les noms de fichiers sont conservés : `data1.json` devient `data1.lsp`, et
-   `person.schema.json` devient `person.schema.lsp`.
-5. L'en-tête de chaque fichier contient le chemin complet de sa source.
+   `person.schema.json` devient `person.schema.lsp`. Chaque donnée est affectée
+   à une variable, par exemple `*donnee:data1*`.
+5. Chaque en-tête contient le chemin complet de sa source, la commande complète
+   et, lorsque le dépôt est disponible, le hash du commit `jsc2lsp`.
+
+Chaque en-tête ressemble à ceci :
+
+```lisp
+;;; Version : 0.1.0
+;;; Commit jsc2lsp : a1b2c3d4e5f6...
+;;; Source : /chemin/vers/mon-projet/data1.json
+;;; Commande : jsc2lsp codegen ./mon-projet --schema-output ... --data-output ...
+```
+
+Le résumé CLI rappelle les options utilisées, les répertoires de sortie et
+l'encodage. Si le runtime n'est pas demandé, `Runtime non généré` apparaît en
+rouge.
 
 Rien n'est écrit si une donnée est invalide. Le message d'erreur indique le
 fichier, le chemin JSON et la règle violée :
@@ -81,15 +112,17 @@ cherchés à la racine, sans récursion, et lus en UTF-8, avec ou sans BOM.
 
 ## Runtime séparé
 
-Sans `--runtime`, le runtime est inclus dans le fichier d'accesseurs. C'est
-pratique pour un seul projet, mais le runtime est alors dupliqué si plusieurs
-projets sont chargés dans la même session.
+Sans `--runtime-output`, aucun runtime n'est produit et les accesseurs ne
+l'incluent pas. C'est le comportement par défaut : chaque fichier reste
+spécialisé et le runtime n'est présent que si vous le demandez explicitement.
 
-Avec `--runtime`, le fichier d'accesseurs ne contient plus le runtime. Le
-runtime est écrit à part :
+Avec `--runtime-output`, le runtime est écrit à part :
 
 ```bash
-uv run jsc2lsp codegen ./mon-projet -o ./autolisp --runtime ./runtime
+uv run jsc2lsp codegen ./mon-projet \
+  --schema-output ./autolisp/schema \
+  --data-output ./autolisp/data \
+  --runtime-output ./runtime
 ```
 
 Ici, `./runtime` est un répertoire, donc le fichier produit est
@@ -101,9 +134,12 @@ fichier est toujours conservé.
 
 | Option | Effet |
 |---|---|
-| `-o`, `--output` | répertoire des accesseurs et des données |
-| `--runtime` | fichier runtime, ou répertoire pour `codegen_runtime.lsp` |
+| `--schema-output` | répertoire des accesseurs AutoLISP, obligatoire |
+| `--data-output` | répertoire des données AutoLISP, obligatoire |
+| `--runtime-output` | fichier runtime, ou répertoire pour `codegen_runtime.lsp` ; optionnel |
 | `--prefix schme_` | préfixe commun des accesseurs |
+| `--data-prefix app_` | préfixe des variables de données (`donnee:` par défaut) |
+| `--no-global-data` | retirer les étoiles et la ligne `@Global` |
 | `--runtime-prefix rt_` | préfixe des helpers runtime |
 | `--encoding` | encodage des sorties (`windows-1252` par défaut) |
 | `--include-schema` | inclure le schéma dans le fichier d'accesseurs |
@@ -122,27 +158,18 @@ ne laisse donc pas de sortie partielle.
 
 ## Utiliser le résultat
 
-Chargez le runtime une fois, puis les accesseurs :
+Chargez le runtime, les accesseurs, puis les données :
 
 ```lisp
-(load "autolisp/codegen_runtime.lsp")
-(load "autolisp/person.schema.lsp")
+(load "autolisp/runtime/codegen_runtime.lsp")
+(load "autolisp/schema/person.schema.lsp")
+(load "autolisp/data/data1.lsp")
 ```
 
-Le fichier `data1.lsp` contient une expression de données, pas un programme à
-charger directement. Lisez son contenu avec `read` et affectez le résultat à une
-variable :
+Le fichier `data1.lsp` définit la variable globale `*donnee:data1*`. Les
+accesseurs générés peuvent ensuite lire cette valeur :
 
 ```lisp
-; contenu-du-fichier est une chaîne contenant le texte de data1.lsp
-(setq data (read contenu-du-fichier))
-```
-
-`contenu-du-fichier` représente ici le texte de `data1.lsp`, obtenu avec la
-fonction de lecture de fichier de votre application. Les accesseurs générés
-peuvent ensuite lire cette valeur :
-
-```lisp
-(person->name data)
-(person->age data)
+(person->name *donnee:data1*)
+(person->age *donnee:data1*)
 ```

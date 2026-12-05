@@ -21,7 +21,10 @@ installer le paquet :
 
 ```bash
 uvx --from "git+https://github.com/cglacet/jsonschema_to_autolisp.git" \
-  jsc2lsp codegen ./mon-projet -o ./autolisp --runtime ./autolisp
+  jsc2lsp codegen ./mon-projet \
+    --schema-output ./autolisp/schema \
+    --data-output ./autolisp/data \
+    --runtime-output ./autolisp/runtime
 ```
 
 Le schéma est validé, toutes les données sont vérifiées contre lui, puis les

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import shlex
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -19,7 +20,11 @@ from .emitters import (
     emit_document,
     emit_runtime,
 )
-from .json_to_lisp import convert_json_data, parse_json_data
+from .json_to_lisp import (
+    DEFAULT_DATA_PREFIX,
+    convert_json_data,
+    parse_json_data,
+)
 from .schema import Schema
 
 DEFAULT_RUNTIME_NAME = "codegen_runtime.lsp"
@@ -68,7 +73,7 @@ class Project:
 
 @dataclass(frozen=True)
 class CodegenResult:
-    """Fichiers produits pour un projet.
+    """Fichiers produits et options effectives d'un projet.
 
     Attributes:
         schema_path: Schéma source.
@@ -76,6 +81,12 @@ class CodegenResult:
         data_outputs: Fichiers AutoLISP des données.
         runtime_path: Fichier runtime séparé, ou ``None``.
         accessors: Nombre d'accesseurs générés.
+        schema_output_dir: Répertoire des accesseurs.
+        data_output_dir: Répertoire des données.
+        prefix: Préfixe des accesseurs.
+        runtime_prefix: Préfixe des helpers runtime.
+        encoding: Encodage des sorties.
+        command_line: Commande complète rappelée dans les en-têtes.
     """
 
     schema_path: Path
@@ -83,6 +94,12 @@ class CodegenResult:
     data_outputs: tuple[Path, ...]
     runtime_path: Path | None
     accessors: int
+    schema_output_dir: Path
+    data_output_dir: Path
+    prefix: str
+    runtime_prefix: str
+    encoding: str
+    command_line: str
 
 
 def _read_json(path: Path) -> object:
@@ -215,6 +232,71 @@ def resolve_runtime_path(value: str | Path) -> Path:
     return path
 
 
+def build_command_line(  # noqa: PLR0913 - commande complète
+    *,
+    project_dir: str | Path,
+    schema_output_dir: str | Path,
+    data_output_dir: str | Path,
+    runtime_output: str | Path | None,
+    prefix: str,
+    runtime_prefix: str,
+    encoding: str,
+    include_schema: bool,
+    source_date: bool,
+    generated_at: bool,
+    data_prefix: str,
+    global_data: bool,
+    quiet: bool,
+) -> str:
+    """Reconstruit la commande équivalente à une exécution de ``codegen``.
+
+    Args:
+        project_dir: Répertoire des sources.
+        schema_output_dir: Répertoire des accesseurs.
+        data_output_dir: Répertoire des données.
+        runtime_output: Fichier runtime, répertoire ou ``None``.
+        prefix: Préfixe des accesseurs.
+        runtime_prefix: Préfixe des helpers runtime.
+        encoding: Encodage des sorties.
+        include_schema: Inclure le schéma dans les accesseurs.
+        source_date: Inclure les dates de modification.
+        generated_at: Inclure la date de génération.
+        data_prefix: Préfixe des variables de données.
+        global_data: Utiliser des variables globales étoilées.
+        quiet: Désactiver les messages.
+
+    Returns:
+        Une ligne de commande complète, prête pour un commentaire AutoLISP.
+    """
+    parts = [
+        "jsc2lsp",
+        "codegen",
+        str(project_dir),
+        "--schema-output",
+        str(schema_output_dir),
+        "--data-output",
+        str(data_output_dir),
+    ]
+    if runtime_output is not None:
+        parts.extend(["--runtime-output", str(runtime_output)])
+    if prefix:
+        parts.extend(["--prefix", prefix])
+    if runtime_prefix != DEFAULT_RUNTIME_PREFIX:
+        parts.extend(["--runtime-prefix", runtime_prefix])
+    parts.extend(["--encoding", encoding, "--data-prefix", data_prefix])
+    if not global_data:
+        parts.append("--no-global-data")
+    if include_schema:
+        parts.append("--include-schema")
+    if source_date:
+        parts.append("--source-date")
+    if generated_at:
+        parts.append("--generated-at")
+    if quiet:
+        parts.append("--quiet")
+    return shlex.join(parts)
+
+
 def _modified_at(path: Path, enabled: bool) -> str | None:
     """Retourne la date de modification ISO d'un fichier, si demandée."""
     if not enabled:
@@ -274,17 +356,21 @@ def _check_collisions(outputs: list[tuple[Path, str]]) -> None:
     raise ProjectError("collision de fichiers de sortie : " + ", ".join(duplicates))
 
 
-def generate_project(
+def generate_project(  # noqa: PLR0913 - options de génération
     project: Project,
     *,
-    output_dir: str | Path,
-    runtime: str | Path | None = None,
+    schema_output_dir: str | Path,
+    data_output_dir: str | Path,
+    runtime_output: str | Path | None = None,
     prefix: str = "",
     runtime_prefix: str = DEFAULT_RUNTIME_PREFIX,
     encoding: str = DEFAULT_CODEGEN_ENCODING,
     include_schema: bool = False,
     source_date: bool = False,
     generated_at: bool = False,
+    data_prefix: str = DEFAULT_DATA_PREFIX,
+    global_data: bool = True,
+    command_line: str | None = None,
 ) -> CodegenResult:
     """Génère les accesseurs, les données et le runtime d'un projet.
 
@@ -294,8 +380,10 @@ def generate_project(
 
     Args:
         project: Sources découvertes.
-        output_dir: Répertoire des accesseurs et des données.
-        runtime: Fichier runtime ou répertoire qui le contiendra.
+        schema_output_dir: Répertoire des accesseurs.
+        data_output_dir: Répertoire des données.
+        runtime_output: Fichier runtime, répertoire, ou ``None`` pour ne pas
+            produire de runtime.
         prefix: Préfixe commun des accesseurs.
         runtime_prefix: Préfixe des helpers runtime.
         encoding: Encodage de tous les fichiers de sortie (windows-1252 par
@@ -303,6 +391,10 @@ def generate_project(
         include_schema: Inclure le schéma dans le fichier d'accesseurs.
         source_date: Inclure les dates de modification des sources.
         generated_at: Inclure la date de génération.
+        data_prefix: Préfixe des variables de données.
+        global_data: Utiliser des variables globales étoilées et ``@Global``.
+        command_line: Commande à rappeler dans les en-têtes. Une commande
+            équivalente est reconstruite si elle est omise.
 
     Returns:
         Les chemins produits et le nombre d'accesseurs.
@@ -333,27 +425,46 @@ def generate_project(
     generated_at_value = (
         datetime.now(UTC).isoformat(timespec="seconds") if generated_at else None
     )
-    output_dir = Path(output_dir).expanduser()
-    runtime_path = resolve_runtime_path(runtime) if runtime is not None else None
+    schema_output_dir = Path(schema_output_dir).expanduser()
+    data_output_dir = Path(data_output_dir).expanduser()
+    runtime_path = (
+        resolve_runtime_path(runtime_output) if runtime_output is not None else None
+    )
+    command = command_line or build_command_line(
+        project_dir=project.directory,
+        schema_output_dir=schema_output_dir,
+        data_output_dir=data_output_dir,
+        runtime_output=runtime_output,
+        prefix=prefix,
+        runtime_prefix=runtime_prefix,
+        encoding=encoding,
+        include_schema=include_schema,
+        source_date=source_date,
+        generated_at=generated_at,
+        data_prefix=data_prefix,
+        global_data=global_data,
+        quiet=False,
+    )
 
-    accessor_path = _output_path(output_dir, project.schema_path)
+    accessor_path = _output_path(schema_output_dir, project.schema_path)
     schema_source = str(project.schema_path.resolve())
     accessor_text = emit_document(
         types,
         schema=schema,
         source_name=schema_source,
-        include_runtime=runtime_path is None,
+        include_runtime=False,
         include_schema=include_schema,
         generated_at=generated_at_value,
         source_modified_at=_modified_at(project.schema_path, source_date),
         prefix=prefix,
         runtime_prefix=runtime_prefix,
+        command_line=command,
     )
 
     outputs: list[tuple[Path, str]] = [(accessor_path, accessor_text)]
     data_outputs = []
     for path in project.data_paths:
-        output_path = _output_path(output_dir, path)
+        output_path = _output_path(data_output_dir, path)
         data_outputs.append(output_path)
         try:
             data_text = convert_json_data(
@@ -361,6 +472,9 @@ def generate_project(
                 source_name=str(path.resolve()),
                 source_modified_at=_modified_at(path, source_date),
                 generated_at=generated_at_value,
+                command_line=command,
+                data_prefix=data_prefix,
+                global_data=global_data,
             )
         except (TypeError, ValueError) as exc:
             raise ProjectError(f"{path.name} : {exc}") from exc
@@ -374,6 +488,7 @@ def generate_project(
                     source_name=schema_source,
                     runtime_prefix=runtime_prefix,
                     generated_at=generated_at_value,
+                    command_line=command,
                 ),
             )
         )
@@ -381,7 +496,8 @@ def generate_project(
     _check_collisions(outputs)
     encoded = [(path, text.encode(encoding)) for path, text in outputs]
 
-    output_dir.mkdir(parents=True, exist_ok=True)
+    schema_output_dir.mkdir(parents=True, exist_ok=True)
+    data_output_dir.mkdir(parents=True, exist_ok=True)
     for path, data in encoded:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(data)
@@ -393,4 +509,10 @@ def generate_project(
         data_outputs=tuple(data_outputs),
         runtime_path=runtime_path,
         accessors=accessors,
+        schema_output_dir=schema_output_dir,
+        data_output_dir=data_output_dir,
+        prefix=prefix,
+        runtime_prefix=runtime_prefix,
+        encoding=encoding,
+        command_line=command,
     )

@@ -147,17 +147,23 @@ def test_converted_data_runs_in_velisp(velisp: str, tmp_path: Path) -> None:
         "location": {"city": "Paris"},
         "previousAddresses": [{"city": "Lyon"}],
     }
-    text = convert_json_data(value, source_name="data.json")
-    literal = text.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
-    script = f"""(setq data (read "{literal}"))
-(if (not (equal (cdr (assoc 'name data)) "Alice")) (exit 1))
-(if (not (eq (cdr (assoc 'active data)) 'true)) (exit 1))
-(if (not (eq (cdr (assoc 'deletedAt data)) 'null)) (exit 1))
-(if (not (equal (nth 0 (cdr (assoc 'tags data))) "lisp")) (exit 1))
-(if (not (equal (cdr (assoc 'city (cdr (assoc 'location data)))) "Paris"))
+    data_path = tmp_path / "data.lsp"
+    data_path.write_text(
+        convert_json_data(value, source_name="data.json"),
+        encoding="utf-8",
+    )
+    script = f"""(load "{data_path.as_posix()}")
+(if (not (equal (cdr (assoc 'name *donnee:data*)) "Alice")) (exit 1))
+(if (not (eq (cdr (assoc 'active *donnee:data*)) 'true)) (exit 1))
+(if (not (eq (cdr (assoc 'deletedAt *donnee:data*)) 'null)) (exit 1))
+(if (not (equal (nth 0 (cdr (assoc 'tags *donnee:data*))) "lisp")) (exit 1))
+(if (not (equal (cdr (assoc 'city
+                             (cdr (assoc 'location *donnee:data*))))
+                "Paris"))
   (exit 1))
 (if (not (equal (cdr (assoc 'city
-                             (nth 0 (cdr (assoc 'previousAddresses data)))))
+                             (nth 0 (cdr (assoc 'previousAddresses
+                                                *donnee:data*)))))
                 "Lyon"))
   (exit 1))
 (exit 0)
@@ -191,18 +197,17 @@ def test_codegen_outputs_run_in_velisp(velisp: str, tmp_path: Path) -> None:
     project = discover_project(project_dir)
     result = generate_project(
         project,
-        output_dir=tmp_path / "out",
-        runtime=tmp_path / "runtime",
+        schema_output_dir=tmp_path / "out",
+        data_output_dir=tmp_path / "out",
+        runtime_output=tmp_path / "runtime",
         encoding="utf-8",
     )
     assert result.runtime_path is not None
-    data_text = result.data_outputs[0].read_text(encoding="utf-8")
-    literal = data_text.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
     script = f"""(load "{result.runtime_path.as_posix()}")
 (load "{result.accessor_path.as_posix()}")
-(setq data (read "{literal}"))
-(if (not (equal (person->name data) "Alice")) (exit 1))
-(if (not (= (person->age data) 42)) (exit 1))
+(load "{result.data_outputs[0].as_posix()}")
+(if (not (equal (person->name *donnee:data1*) "Alice")) (exit 1))
+(if (not (= (person->age *donnee:data1*) 42)) (exit 1))
 (exit 0)
 """
     assert_lisp_ok(velisp, script, tmp_path)

@@ -28,13 +28,20 @@ from rich.table import Table
 from .codegen import (
     DEFAULT_CODEGEN_ENCODING,
     CodegenResult,
+    build_command_line,
     discover_project,
     generate_project,
 )
 from .compiler import SchemaCompiler
 from .emitters import DEFAULT_RUNTIME_PREFIX, accessor_count, emit_document
-from .json_to_lisp import DEFAULT_ENCODING as DEFAULT_DATA_ENCODING
-from .json_to_lisp import convert_json_data, parse_json_data
+from .json_to_lisp import (
+    DEFAULT_DATA_PREFIX,
+    convert_json_data,
+    parse_json_data,
+)
+from .json_to_lisp import (
+    DEFAULT_ENCODING as DEFAULT_DATA_ENCODING,
+)
 from .model import TypeDef
 from .schema import Schema
 from .version import __version__
@@ -202,14 +209,12 @@ def _data_summary(
 
 def _codegen_summary(
     result: CodegenResult,
-    output: str,
     quiet: bool,
 ) -> None:
-    """Affiche le résumé d'un projet complet généré.
+    """Affiche le résumé et les options d'un projet généré.
 
     Args:
-        result: Fichiers produits.
-        output: Répertoire de sortie demandé.
+        result: Fichiers produits et options effectives.
         quiet: Désactiver l'affichage.
     """
     if quiet or not console.is_terminal:
@@ -232,16 +237,23 @@ def _codegen_summary(
         table.add_row(escape(result.runtime_path.name), "runtime AutoLISP")
 
     console.print(table)
-    console.print(f"[dim]Schéma :[/] {escape(result.schema_path.name)}")
-    runtime = (
-        "inclus dans les accesseurs"
-        if result.runtime_path is None
-        else f"→ {escape(str(result.runtime_path))}"
-    )
     console.print(
-        f"[green]✓[/] {result.accessors} accesseurs, "
-        f"{len(result.data_outputs)} données, runtime {runtime} "
-        f"→ [bold]{escape(output)}[/]"
+        f"[dim]Schéma source :[/] {escape(str(result.schema_path.resolve()))}"
+    )
+    console.print(f"[dim]Sortie schéma :[/] {escape(str(result.schema_output_dir))}")
+    console.print(f"[dim]Sortie données :[/] {escape(str(result.data_output_dir))}")
+    if result.runtime_path is None:
+        console.print("[bold red]Runtime non généré[/]")
+    else:
+        console.print(f"[dim]Sortie runtime :[/] {escape(str(result.runtime_path))}")
+    console.print(
+        f"[dim]Préfixe :[/] {escape(result.prefix or '(aucun)')} · "
+        f"[dim]Préfixe runtime :[/] {escape(result.runtime_prefix or '(aucun)')} · "
+        f"[dim]Encodage :[/] {escape(result.encoding)}"
+    )
+    console.print(f"[dim]Commande :[/] {escape(result.command_line)}")
+    console.print(
+        f"[green]✓[/] {result.accessors} accesseurs, {len(result.data_outputs)} données"
     )
 
 
@@ -455,7 +467,7 @@ def run(
 
 
 @app.command(name="codegen")
-def codegen_project(
+def codegen_project(  # noqa: PLR0913 - options de codegen
     source: Annotated[
         str,
         Parameter(
@@ -464,16 +476,24 @@ def codegen_project(
         ),
     ],
     *,
-    output: Annotated[
+    schema_output: Annotated[
         str,
         Parameter(
-            name=["-o", "--output"],
-            help="Répertoire où écrire les fichiers AutoLISP.",
+            name=["--schema-output"],
+            help="Répertoire où écrire les accesseurs AutoLISP.",
         ),
     ],
-    runtime: Annotated[
+    data_output: Annotated[
+        str,
+        Parameter(
+            name=["--data-output"],
+            help="Répertoire où écrire les données AutoLISP.",
+        ),
+    ],
+    runtime_output: Annotated[
         str | None,
         Parameter(
+            name=["--runtime-output"],
             help="Fichier runtime, ou répertoire pour codegen_runtime.lsp.",
             allow_leading_hyphen=True,
         ),
@@ -490,6 +510,17 @@ def codegen_project(
         str,
         Parameter(help="Encodage des fichiers de sortie (windows-1252 par défaut)."),
     ] = DEFAULT_CODEGEN_ENCODING,
+    data_prefix: Annotated[
+        str,
+        Parameter(help="Préfixe des variables de données (défaut : donnee:)."),
+    ] = DEFAULT_DATA_PREFIX,
+    no_global_data: Annotated[
+        bool,
+        Parameter(
+            help="Ne pas créer de variables globales étoilées ni de @Global.",
+            negative="",
+        ),
+    ] = False,
     include_schema: Annotated[
         bool,
         Parameter(
@@ -520,12 +551,15 @@ def codegen_project(
 
     Args:
         source: Répertoire contenant un schéma et des données JSON.
-        output: Répertoire où écrire les fichiers AutoLISP.
-        runtime: Fichier runtime, ou répertoire qui recevra
-            ``codegen_runtime.lsp``.
+        schema_output: Répertoire où écrire les accesseurs AutoLISP.
+        data_output: Répertoire où écrire les données AutoLISP.
+        runtime_output: Fichier runtime, ou répertoire qui recevra
+            ``codegen_runtime.lsp``. Si omis, aucun runtime n'est produit.
         prefix: Préfixe commun des accesseurs.
         runtime_prefix: Préfixe des helpers runtime.
         encoding: Encodage des fichiers de sortie.
+        data_prefix: Préfixe des variables de données.
+        no_global_data: Ne pas créer de variables globales étoilées.
         include_schema: Inclure le schéma dans le fichier d'accesseurs.
         source_date: Inclure les dates de modification des sources.
         generated_at: Inclure la date de génération.
@@ -548,16 +582,35 @@ def codegen_project(
                 advance=1,
                 description="Validation et génération",
             )
-            result = generate_project(
-                project,
-                output_dir=output,
-                runtime=runtime,
+            command_line = build_command_line(
+                project_dir=source,
+                schema_output_dir=schema_output,
+                data_output_dir=data_output,
+                runtime_output=runtime_output,
                 prefix=prefix,
                 runtime_prefix=runtime_prefix,
                 encoding=encoding,
                 include_schema=include_schema,
                 source_date=source_date,
                 generated_at=generated_at,
+                data_prefix=data_prefix,
+                global_data=not no_global_data,
+                quiet=quiet,
+            )
+            result = generate_project(
+                project,
+                schema_output_dir=schema_output,
+                data_output_dir=data_output,
+                runtime_output=runtime_output,
+                prefix=prefix,
+                runtime_prefix=runtime_prefix,
+                encoding=encoding,
+                include_schema=include_schema,
+                source_date=source_date,
+                generated_at=generated_at,
+                data_prefix=data_prefix,
+                global_data=not no_global_data,
+                command_line=command_line,
             )
             progress.update(task, advance=2)
     except SchemaError as exc:
@@ -575,7 +628,7 @@ def codegen_project(
         _error(str(exc))
         return 1
 
-    _codegen_summary(result, output, quiet)
+    _codegen_summary(result, quiet)
     return 0
 
 
@@ -601,6 +654,17 @@ def convert_data(
         str,
         Parameter(help="Encodage du fichier de sortie (utf-8 par défaut)."),
     ] = DEFAULT_DATA_ENCODING,
+    data_prefix: Annotated[
+        str,
+        Parameter(help="Préfixe des variables de données (défaut : donnee:)."),
+    ] = DEFAULT_DATA_PREFIX,
+    no_global_data: Annotated[
+        bool,
+        Parameter(
+            help="Ne pas créer de variable globale étoilée ni de @Global.",
+            negative="",
+        ),
+    ] = False,
     source_date: Annotated[
         bool,
         Parameter(
@@ -620,12 +684,14 @@ def convert_data(
         Parameter(help="Désactiver couleurs, progression et résumé.", negative=""),
     ] = False,
 ) -> int:
-    """Convertit des données JSON en expression AutoLISP.
+    """Convertit des données JSON en variable AutoLISP.
 
     Args:
         source: Chemin du fichier JSON, ou ``-`` pour ``stdin``.
         output: Fichier de sortie, ou ``None`` pour ``stdout``.
         encoding: Encodage du fichier de sortie.
+        data_prefix: Préfixe de la variable de données.
+        no_global_data: Ne pas créer de variable globale étoilée.
         source_date: Inclure la date de modification du JSON.
         generated_at: Inclure la date de génération.
         quiet: Désactiver la progression et le résumé.
@@ -634,7 +700,7 @@ def convert_data(
         ``0`` en cas de succès, ``1`` en cas d'erreur.
     """
     destination = output if output is not None else "-"
-    _banner(quiet, subtitle="Données JSON → littéraux AutoLISP en lecture seule")
+    _banner(quiet, subtitle="Données JSON → variables AutoLISP en lecture seule")
 
     try:
         with _progress(quiet) as progress:
@@ -667,6 +733,8 @@ def convert_data(
                     if generated_at
                     else None
                 ),
+                data_prefix=data_prefix,
+                global_data=not no_global_data,
             )
 
             target = "Sortie" if destination == "-" else "Écriture"

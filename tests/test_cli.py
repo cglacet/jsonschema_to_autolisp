@@ -177,6 +177,7 @@ def test_data_command_reads_stdin_and_writes_stdout() -> None:
 
     assert result.returncode == 0, result.stderr
     assert ";;; Source : <stdin>" in result.stdout
+    assert "(setq *donnee:stdin* '(" in result.stdout
     assert '(name . "Alice")' in result.stdout
 
 
@@ -349,34 +350,64 @@ def write_codegen_project(directory: Path, data: object | None = None) -> Path:
 
 def test_codegen_command_generates_project(tmp_path: Path) -> None:
     project = write_codegen_project(tmp_path / "project")
-    output = tmp_path / "output"
+    schema_output = tmp_path / "schema-output"
+    data_output = tmp_path / "data-output"
     runtime = tmp_path / "runtime"
 
     result = run_cli(
         "codegen",
         str(project),
-        "-o",
-        str(output),
-        "--runtime",
+        "--schema-output",
+        str(schema_output),
+        "--data-output",
+        str(data_output),
+        "--runtime-output",
         str(runtime),
         "--quiet",
     )
 
     assert result.returncode == 0, result.stderr
-    assert (output / "person.schema.lsp").is_file()
-    assert (output / "data1.lsp").is_file()
-    assert (output / "data2.lsp").is_file()
-    accessor_text = (output / "person.schema.lsp").read_text(encoding="windows-1252")
+    assert (schema_output / "person.schema.lsp").is_file()
+    assert (data_output / "data1.lsp").is_file()
+    assert (data_output / "data2.lsp").is_file()
+    accessor_text = (schema_output / "person.schema.lsp").read_text(
+        encoding="windows-1252"
+    )
     runtime_text = (runtime / "codegen_runtime.lsp").read_text(encoding="windows-1252")
-    data_text = (output / "data1.lsp").read_text(encoding="windows-1252")
+    data_text = (data_output / "data1.lsp").read_text(encoding="windows-1252")
     schema_path = (project / "person.schema.json").resolve()
     data_path = (project / "data1.json").resolve()
     assert f";;; Source : {schema_path}" in accessor_text
     assert f";;; Source : {schema_path}" in runtime_text
     assert f";;; Source : {data_path}" in data_text
+    for text in (accessor_text, runtime_text, data_text):
+        assert ";;; Commande : jsc2lsp codegen " in text
+        assert "--schema-output" in text
+        assert "--data-output" in text
+        assert "--runtime-output" in text
     assert "(defun jsc_get" not in accessor_text
     assert "(defun jsc_get" in runtime_text
     assert '(name . "Alice")' in data_text
+
+
+def test_codegen_command_without_runtime(tmp_path: Path) -> None:
+    project = write_codegen_project(tmp_path / "project")
+    output = tmp_path / "output"
+
+    result = run_cli(
+        "codegen",
+        str(project),
+        "--schema-output",
+        str(output),
+        "--data-output",
+        str(output),
+        "--quiet",
+    )
+
+    assert result.returncode == 0, result.stderr
+    accessor_text = (output / "person.schema.lsp").read_text(encoding="windows-1252")
+    assert "(defun jsc_get" not in accessor_text
+    assert not (output / "codegen_runtime.lsp").exists()
 
 
 def test_codegen_command_reports_invalid_data(tmp_path: Path) -> None:
@@ -384,14 +415,24 @@ def test_codegen_command_reports_invalid_data(tmp_path: Path) -> None:
         tmp_path / "project",
         {"name": "Alice", "age": "old", "active": True},
     )
-    output = tmp_path / "output"
+    schema_output = tmp_path / "schema-output"
+    data_output = tmp_path / "data-output"
 
-    result = run_cli("codegen", str(project), "-o", str(output), "--quiet")
+    result = run_cli(
+        "codegen",
+        str(project),
+        "--schema-output",
+        str(schema_output),
+        "--data-output",
+        str(data_output),
+        "--quiet",
+    )
 
     assert result.returncode == 1
     assert "données invalides" in result.stderr
     assert "data1.json" in result.stderr
-    assert not output.exists()
+    assert not schema_output.exists()
+    assert not data_output.exists()
 
 
 def test_codegen_command_help_lists_options() -> None:
@@ -399,10 +440,14 @@ def test_codegen_command_help_lists_options() -> None:
 
     assert result.returncode == 0, result.stderr
     for option in (
-        "--runtime",
+        "--schema-output",
+        "--data-output",
+        "--runtime-output",
         "--prefix",
         "--runtime-prefix",
         "--encoding",
+        "--data-prefix",
+        "--no-global-data",
         "--include-schema",
         "--source-date",
         "--generated-at",
@@ -429,7 +474,15 @@ def test_codegen_command_uses_windows_1252_by_default(tmp_path: Path) -> None:
     )
     output = tmp_path / "output"
 
-    result = run_cli("codegen", str(project), "-o", str(output), "--quiet")
+    result = run_cli(
+        "codegen",
+        str(project),
+        "--schema-output",
+        str(output),
+        "--data-output",
+        str(output),
+        "--quiet",
+    )
 
     assert result.returncode == 0, result.stderr
     assert '(name . "Café €")' in (output / "data1.lsp").read_text(
@@ -447,7 +500,9 @@ def test_codegen_command_supports_explicit_utf8(tmp_path: Path) -> None:
     result = run_cli(
         "codegen",
         str(project),
-        "-o",
+        "--schema-output",
+        str(output),
+        "--data-output",
         str(output),
         "--encoding",
         "utf-8",
@@ -456,3 +511,64 @@ def test_codegen_command_supports_explicit_utf8(tmp_path: Path) -> None:
 
     assert result.returncode == 0, result.stderr
     assert '(name . "Café €")' in (output / "data1.lsp").read_text(encoding="utf-8")
+
+
+def test_data_command_writes_a_global_variable(tmp_path: Path) -> None:
+    source = tmp_path / "person.json"
+    source.write_text(json.dumps({"name": "Alice"}), encoding="utf-8")
+    output = tmp_path / "person.lsp"
+
+    result = run_cli("data", str(source), "-o", str(output))
+
+    assert result.returncode == 0, result.stderr
+    text = output.read_text(encoding="utf-8")
+    assert ";;; Variable : *donnee:person*" in text
+    assert "@Global *donnee:person*" in text
+    assert "(setq *donnee:person* '(" in text
+
+
+def test_data_command_supports_custom_non_global_variable(tmp_path: Path) -> None:
+    source = tmp_path / "person.json"
+    source.write_text(json.dumps({"name": "Alice"}), encoding="utf-8")
+    output = tmp_path / "person.lsp"
+
+    result = run_cli(
+        "data",
+        str(source),
+        "-o",
+        str(output),
+        "--data-prefix",
+        "app_",
+        "--no-global-data",
+    )
+
+    assert result.returncode == 0, result.stderr
+    text = output.read_text(encoding="utf-8")
+    assert ";;; Variable : app_person" in text
+    assert "@Global" not in text
+    assert "(setq app_person '(" in text
+
+
+def test_codegen_command_supports_data_variable_options(tmp_path: Path) -> None:
+    project = write_codegen_project(tmp_path / "project")
+    output = tmp_path / "output"
+
+    result = run_cli(
+        "codegen",
+        str(project),
+        "--schema-output",
+        str(output),
+        "--data-output",
+        str(output),
+        "--data-prefix",
+        "app_",
+        "--no-global-data",
+        "--quiet",
+    )
+
+    assert result.returncode == 0, result.stderr
+    text = (output / "data1.lsp").read_text(encoding="windows-1252")
+    assert ";;; Variable : app_data1" in text
+    assert "@Global" not in text
+    assert "(setq app_data1 '(" in text
+    assert "--no-global-data" in text

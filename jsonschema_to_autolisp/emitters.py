@@ -10,7 +10,7 @@ from pathlib import Path
 from .model import Field, TypeDef
 from .names import ACCESS_SEPARATOR, TYPE_SEPARATOR, reserve, validate_prefix
 from .schema import Schema, is_array_schema, is_object_schema, pointer_append
-from .version import __version__
+from .version import __version__, repository_hash
 
 RUNTIME_PATH = Path(__file__).with_name("runtime.lsp")
 DEFAULT_RUNTIME_PREFIX = "jsc_"
@@ -527,6 +527,7 @@ def emit_runtime(
     source_name: str = "runtime.lsp",
     runtime_prefix: str = DEFAULT_RUNTIME_PREFIX,
     generated_at: str | None = None,
+    command_line: str | None = None,
 ) -> str:
     """Produit un fichier runtime AutoLISP autonome.
 
@@ -537,6 +538,7 @@ def emit_runtime(
         source_name: Nom affiché dans l'en-tête.
         runtime_prefix: Préfixe des helpers du runtime.
         generated_at: Date de génération à afficher, ou ``None``.
+        command_line: Commande complète à rappeler dans l'en-tête.
 
     Returns:
         Le contenu complet du fichier runtime.
@@ -554,11 +556,24 @@ def emit_runtime(
     parts = [
         ";;; Généré par jsonschema-to-autolisp. Ne pas modifier.",
         f";;; Version : {__version__}",
-        f";;; Source : {_inline_text(source_name)}",
-        f";;; Préfixe runtime : {_inline_text(runtime_prefix) or '(aucun)'}",
-        ";;; Runtime AutoLISP.",
-        ";;; Sentinelles : 'true 'false 'null 'missing",
     ]
+    commit = repository_hash()
+    if commit:
+        parts.append(f";;; Commit jsc2lsp : {commit}")
+    parts.extend(
+        [
+            f";;; Source : {_inline_text(source_name)}",
+        ]
+    )
+    if command_line:
+        parts.append(f";;; Commande : {_inline_text(command_line)}")
+    parts.extend(
+        [
+            f";;; Préfixe runtime : {_inline_text(runtime_prefix) or '(aucun)'}",
+            ";;; Runtime AutoLISP.",
+            ";;; Sentinelles : 'true 'false 'null 'missing",
+        ]
+    )
     if generated_at:
         parts.append(f";;; Date de génération : {_inline_text(generated_at)}")
     parts.extend(["", _runtime_text(runtime_prefix)])
@@ -593,7 +608,7 @@ def _schema_digest(schema: Schema) -> str:
     return hashlib.sha256(_schema_json(schema).encode("utf-8")).hexdigest()
 
 
-def emit_document(
+def emit_document(  # noqa: PLR0913 - options d'en-tete
     types: list[TypeDef],
     *,
     schema: Schema,
@@ -605,6 +620,7 @@ def emit_document(
     prefix: str = "",
     runtime_prefix: str = DEFAULT_RUNTIME_PREFIX,
     runtime_at_end: bool = False,
+    command_line: str | None = None,
 ) -> str:
     """Assemble le fichier AutoLISP final.
 
@@ -623,6 +639,7 @@ def emit_document(
         prefix: Préfixe commun des accesseurs générés.
         runtime_prefix: Préfixe des helpers du runtime.
         runtime_at_end: Placer le runtime après les accesseurs.
+        command_line: Commande complète à rappeler dans l'en-tête.
 
     Returns:
         Le contenu complet du fichier AutoLISP.
@@ -641,10 +658,23 @@ def emit_document(
     parts = [
         ";;; Généré par jsonschema-to-autolisp. Ne pas modifier.",
         f";;; Version : {__version__}",
-        f";;; Source : {_inline_text(source_name)}",
-        f";;; Préfixe : {_inline_text(prefix) or '(aucun)'}",
-        f";;; Préfixe runtime : {_inline_text(runtime_prefix) or '(aucun)'}",
     ]
+    commit = repository_hash()
+    if commit:
+        parts.append(f";;; Commit jsc2lsp : {commit}")
+    parts.extend(
+        [
+            f";;; Source : {_inline_text(source_name)}",
+        ]
+    )
+    if command_line:
+        parts.append(f";;; Commande : {_inline_text(command_line)}")
+    parts.extend(
+        [
+            f";;; Préfixe : {_inline_text(prefix) or '(aucun)'}",
+            f";;; Préfixe runtime : {_inline_text(runtime_prefix) or '(aucun)'}",
+        ]
+    )
     if source_modified_at:
         parts.append(f";;; Date du schéma : {_inline_text(source_modified_at)}")
     if generated_at:

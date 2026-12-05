@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 
 from jsonschema_to_autolisp import convert_json_data, parse_json_data, to_lisp
+from jsonschema_to_autolisp import json_to_lisp as json_to_lisp_module
 
 
 def test_atoms() -> None:
@@ -138,3 +139,60 @@ def test_string_keys_are_escaped() -> None:
     output = to_lisp({'a"b\\c': 1})
 
     assert '("a\\"b\\\\c" . 1)' in output
+
+
+def test_header_includes_repository_hash(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    commit = "a" * 40
+    monkeypatch.setattr(json_to_lisp_module, "repository_hash", lambda: commit)
+
+    text = convert_json_data({"name": "Alice"})
+
+    assert f";;; Commit jsc2lsp : {commit}" in text
+
+
+def test_header_omits_missing_repository_hash(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(json_to_lisp_module, "repository_hash", lambda: None)
+
+    text = convert_json_data({"name": "Alice"})
+
+    assert ";;; Commit jsc2lsp" not in text
+
+
+def test_data_is_assigned_to_a_global_variable() -> None:
+    text = convert_json_data({"nom": "Alice", "age": 42}, source_name="/tmp/x.json")
+
+    assert ";;; Variable : *donnee:x*" in text
+    assert "@Global *donnee:x*" in text
+    assert "(setq *donnee:x* '(" in text
+
+
+def test_non_global_data_has_no_stars_or_global_docstring() -> None:
+    text = convert_json_data(
+        {"nom": "Alice"},
+        source_name="x.json",
+        global_data=False,
+    )
+
+    assert ";;; Variable : donnee:x" in text
+    assert "@Global" not in text
+    assert "(setq donnee:x '(" in text
+
+
+def test_data_prefix_is_configurable() -> None:
+    text = convert_json_data(
+        {"nom": "Alice"},
+        source_name="data1.json",
+        data_prefix="app_",
+    )
+
+    assert "(setq *app_data1* '(" in text
+    assert "@Global *app_data1*" in text
+
+
+def test_invalid_data_prefix_is_rejected() -> None:
+    with pytest.raises(ValueError, match="préfixe de données invalide"):
+        convert_json_data({"nom": "Alice"}, data_prefix="bad prefix")

@@ -29,12 +29,17 @@ Générez tous les fichiers AutoLISP en une commande, sans installer le paquet :
 
 ```bash
 uvx --from "git+https://github.com/cglacet/jsonschema_to_autolisp.git" \
-  jsc2lsp codegen ./mon-projet -o ./autolisp --runtime ./autolisp
+  jsc2lsp codegen ./mon-projet \
+    --schema-output ./autolisp/schema \
+    --data-output ./autolisp/data \
+    --runtime-output ./autolisp/runtime
 ```
 
-Le répertoire `autolisp/` reçoit `person.schema.lsp`, `data1.lsp`, `data2.lsp` et
-`codegen_runtime.lsp`. Toutes les données sont validées contre le schéma avant
-la première écriture. Le détail est dans
+Les accesseurs vont dans `autolisp/schema/person.schema.lsp`, les données dans
+`autolisp/data/data1.lsp` et `autolisp/data/data2.lsp`, et le runtime dans
+`autolisp/runtime/codegen_runtime.lsp`. Toutes les données sont validées contre
+le schéma avant la première écriture. `--runtime-output` est optionnel : sans
+lui, aucun runtime n'est produit. Le détail est dans
 [Générer un projet complet](https://cglacet.github.io/jsonschema_to_autolisp/guide/codegen/).
 
 ## Installation
@@ -67,7 +72,10 @@ uv add "jsonschema-to-autolisp @ git+https://github.com/cglacet/jsonschema_to_au
 
 ```bash
 uv run jsc2lsp --help
-uv run jsc2lsp codegen ./mon-projet -o ./autolisp --runtime ./autolisp
+uv run jsc2lsp codegen ./mon-projet \
+  --schema-output ./autolisp/schema \
+  --data-output ./autolisp/data \
+  --runtime-output ./autolisp/runtime
 uv run jsc2lsp person.schema.json -o person.lsp
 uv run jsc2lsp data person.json -o person-data.lsp
 ```
@@ -101,17 +109,26 @@ dates sont optionnelles.
 ## Générer un projet complet
 
 ```bash
-uv run jsc2lsp codegen ./mon-projet -o ./autolisp --runtime ./autolisp
+uv run jsc2lsp codegen ./mon-projet \
+  --schema-output ./autolisp/schema \
+  --data-output ./autolisp/data \
+  --runtime-output ./autolisp/runtime
 ```
 
 La commande lit un schéma et toutes les données du répertoire, valide les
-données, puis écrit `person.schema.lsp`, `data1.lsp`, `data2.lsp` et
-éventuellement `codegen_runtime.lsp`. Les noms de fichiers sont conservés :
-`data1.json` devient `data1.lsp`. `--runtime` accepte un fichier `.lsp` ou un
-répertoire ; dans ce dernier cas, le runtime s'appelle `codegen_runtime.lsp`.
+données, puis écrit les accesseurs dans `--schema-output`, les données dans
+`--data-output` et, si demandé, le runtime dans `--runtime-output`. Les noms de
+fichiers sont conservés : `data1.json` devient `data1.lsp`.
+`--runtime-output` accepte un fichier `.lsp` ou un répertoire ; dans ce dernier
+cas, le runtime s'appelle `codegen_runtime.lsp`. Sans cette option, aucun
+runtime n'est produit. Chaque donnée est écrite dans une variable globale
+`*donnee:data1*`, `*donnee:data2*`, etc. `--data-prefix` change ce préfixe et
+`--no-global-data` produit des variables sans étoiles et sans `@Global`.
+
 Les fichiers générés sont encodés en `windows-1252` par défaut ; utilisez
 `--encoding utf-8` si nécessaire. L'en-tête de chaque fichier contient le chemin
-complet de sa source.
+complet de sa source, la commande complète et le hash du dépôt `jsc2lsp`
+lorsqu'il est disponible.
 
 ## Convertir des données JSON
 
@@ -119,10 +136,12 @@ complet de sa source.
 uv run jsc2lsp data person.json -o person-data.lsp
 ```
 
-Sans `-o`, le résultat est écrit sur `stdout`. Le JSON est lu en UTF-8 et la
-sortie est écrite en UTF-8 par défaut ; `--encoding cp1252` permet de choisir une
-autre page de code. `--source-date` et `--generated-at` ajoutent des dates
-optionnelles. Le détail est dans le
+Sans `-o`, le résultat est écrit sur `stdout`. Le fichier généré définit une
+variable globale `*donnee:person*` par défaut. `--data-prefix app_` change le
+préfixe ; `--no-global-data` retire les étoiles et la ligne `@Global`. Le JSON
+est lu en UTF-8 et la sortie est écrite en UTF-8 par défaut ; `--encoding cp1252`
+permet de choisir une autre page de code. `--source-date` et `--generated-at`
+ajoutent des dates optionnelles. Le détail est dans le
 [guide de conversion](https://cglacet.github.io/jsonschema_to_autolisp/guide/json-to-lisp/).
 
 ## Contrat de données

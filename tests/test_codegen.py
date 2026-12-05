@@ -135,22 +135,38 @@ def test_resolve_runtime_path(tmp_path: Path) -> None:
     assert resolve_runtime_path(file_without_suffix) == file_without_suffix
 
 
-def test_generate_project_without_separate_runtime(tmp_path: Path) -> None:
+def test_generate_project_without_runtime(tmp_path: Path) -> None:
     project = discover_project(write_project(tmp_path / "project"))
-    output = tmp_path / "output"
+    schema_output = tmp_path / "schema-output"
+    data_output = tmp_path / "data-output"
 
-    result = generate_project(project, output_dir=output)
+    result = generate_project(
+        project,
+        schema_output_dir=schema_output,
+        data_output_dir=data_output,
+    )
 
-    assert result.accessor_path == output / "person.schema.lsp"
-    assert result.data_outputs == (output / "data1.lsp", output / "data2.lsp")
+    assert result.accessor_path == schema_output / "person.schema.lsp"
+    assert result.data_outputs == (
+        data_output / "data1.lsp",
+        data_output / "data2.lsp",
+    )
     assert result.runtime_path is None
+    assert result.schema_output_dir == schema_output
+    assert result.data_output_dir == data_output
+    assert result.command_line.startswith("jsc2lsp codegen ")
     assert result.accessors > 0
     accessor_text = result.accessor_path.read_text(encoding="windows-1252")
     assert f";;; Source : {project.schema_path.resolve()}" in accessor_text
-    assert "(defun jsc_get" in accessor_text
+    assert ";;; Commande : jsc2lsp codegen " in accessor_text
+    assert "--schema-output" in accessor_text
+    assert "--data-output" in accessor_text
+    assert "--runtime-output" not in accessor_text
+    assert "(defun jsc_get" not in accessor_text
     assert "(defun person->name" in accessor_text
-    data_text = (output / "data1.lsp").read_text(encoding="windows-1252")
+    data_text = result.data_outputs[0].read_text(encoding="windows-1252")
     assert f";;; Source : {project.data_paths[0].resolve()}" in data_text
+    assert ";;; Commande : jsc2lsp codegen " in data_text
     assert '(name . "Person 1")' in data_text
     assert "(active . true)" in data_text
     assert "(deletedAt . null)" in data_text
@@ -164,8 +180,9 @@ def test_generate_project_with_separate_runtime(tmp_path: Path) -> None:
 
     result = generate_project(
         project,
-        output_dir=output,
-        runtime=runtime_dir,
+        schema_output_dir=output,
+        data_output_dir=output,
+        runtime_output=runtime_dir,
         runtime_prefix="rt_",
     )
 
@@ -175,6 +192,8 @@ def test_generate_project_with_separate_runtime(tmp_path: Path) -> None:
     schema_source = f";;; Source : {project.schema_path.resolve()}"
     assert schema_source in accessor_text
     assert schema_source in runtime_text
+    assert "--runtime-output" in accessor_text
+    assert "--runtime-output" in runtime_text
     assert "(defun jsc_get" not in accessor_text
     assert "(rt_get x" in accessor_text
     assert "(defun rt_get" in runtime_text
@@ -187,8 +206,9 @@ def test_generate_project_with_runtime_file(tmp_path: Path) -> None:
 
     result = generate_project(
         project,
-        output_dir=tmp_path / "output",
-        runtime=runtime,
+        schema_output_dir=tmp_path / "output",
+        data_output_dir=tmp_path / "output",
+        runtime_output=runtime,
     )
 
     assert result.runtime_path == runtime
@@ -200,7 +220,8 @@ def test_generate_project_adds_optional_dates(tmp_path: Path) -> None:
 
     result = generate_project(
         project,
-        output_dir=tmp_path / "output",
+        schema_output_dir=tmp_path / "output",
+        data_output_dir=tmp_path / "output",
         source_date=True,
         generated_at=True,
     )
@@ -222,7 +243,7 @@ def test_generate_project_validates_data_before_writing(tmp_path: Path) -> None:
     output = tmp_path / "output"
 
     with pytest.raises(ProjectError, match=r"data1\.json : #/age"):
-        generate_project(project, output_dir=output)
+        generate_project(project, schema_output_dir=output, data_output_dir=output)
 
     assert not output.exists()
 
@@ -232,7 +253,11 @@ def test_generate_project_reports_invalid_json(tmp_path: Path) -> None:
     (project.directory / "data1.json").write_text("{", encoding="utf-8")
 
     with pytest.raises(ProjectError, match=r"data1\.json : JSON invalide"):
-        generate_project(project, output_dir=tmp_path / "output")
+        generate_project(
+            project,
+            schema_output_dir=tmp_path / "output",
+            data_output_dir=tmp_path / "output",
+        )
 
 
 def test_generate_project_rejects_output_collisions(tmp_path: Path) -> None:
@@ -245,7 +270,11 @@ def test_generate_project_rejects_output_collisions(tmp_path: Path) -> None:
     )
 
     with pytest.raises(ProjectError, match="collision de fichiers de sortie"):
-        generate_project(project, output_dir=tmp_path / "output")
+        generate_project(
+            project,
+            schema_output_dir=tmp_path / "output",
+            data_output_dir=tmp_path / "output",
+        )
 
     assert not (tmp_path / "output").exists()
 
@@ -255,7 +284,12 @@ def test_generate_project_encodes_before_writing(tmp_path: Path) -> None:
     output = tmp_path / "output"
 
     with pytest.raises(UnicodeEncodeError):
-        generate_project(project, output_dir=output, encoding="ascii")
+        generate_project(
+            project,
+            schema_output_dir=output,
+            data_output_dir=output,
+            encoding="ascii",
+        )
 
     assert not output.exists()
 
@@ -281,7 +315,11 @@ def test_generate_project_validates_local_refs(tmp_path: Path) -> None:
     write_json(directory / "data1.json", {"address": {"city": "Paris"}})
 
     project = discover_project(directory)
-    result = generate_project(project, output_dir=tmp_path / "output")
+    result = generate_project(
+        project,
+        schema_output_dir=tmp_path / "output",
+        data_output_dir=tmp_path / "output",
+    )
 
     accessor_text = result.accessor_path.read_text(encoding="windows-1252")
     data_text = result.data_outputs[0].read_text(encoding="windows-1252")
@@ -310,7 +348,11 @@ def test_generate_project_reports_non_utf8_source(tmp_path: Path) -> None:
     with pytest.raises(
         ProjectError, match=r"data1\.json : le fichier doit être en UTF-8"
     ):
-        generate_project(project, output_dir=tmp_path / "output")
+        generate_project(
+            project,
+            schema_output_dir=tmp_path / "output",
+            data_output_dir=tmp_path / "output",
+        )
 
 
 def test_generate_project_rejects_invalid_root_schema(tmp_path: Path) -> None:
@@ -318,7 +360,11 @@ def test_generate_project_rejects_invalid_root_schema(tmp_path: Path) -> None:
     write_json(project.schema_path, ["not", "a", "schema"])
 
     with pytest.raises(ProjectError, match="le schéma doit être un objet"):
-        generate_project(project, output_dir=tmp_path / "output")
+        generate_project(
+            project,
+            schema_output_dir=tmp_path / "output",
+            data_output_dir=tmp_path / "output",
+        )
 
 
 def test_generate_project_reports_root_validation_error(tmp_path: Path) -> None:
@@ -326,7 +372,11 @@ def test_generate_project_reports_root_validation_error(tmp_path: Path) -> None:
     write_json(project.directory / "data1.json", "not-an-object")
 
     with pytest.raises(ProjectError, match=r"data1\.json : # :"):
-        generate_project(project, output_dir=tmp_path / "output")
+        generate_project(
+            project,
+            schema_output_dir=tmp_path / "output",
+            data_output_dir=tmp_path / "output",
+        )
 
 
 def test_generate_project_reports_unrepresentable_data(tmp_path: Path) -> None:
@@ -337,7 +387,11 @@ def test_generate_project_reports_unrepresentable_data(tmp_path: Path) -> None:
     )
 
     with pytest.raises(ProjectError, match=r"data1\.json : une chaîne"):
-        generate_project(project, output_dir=tmp_path / "output")
+        generate_project(
+            project,
+            schema_output_dir=tmp_path / "output",
+            data_output_dir=tmp_path / "output",
+        )
 
 
 def test_generate_project_uses_windows_1252_by_default(tmp_path: Path) -> None:
@@ -349,7 +403,11 @@ def test_generate_project_uses_windows_1252_by_default(tmp_path: Path) -> None:
         {"name": "Café €", "age": 42, "active": True},
     )
 
-    result = generate_project(project, output_dir=tmp_path / "output")
+    result = generate_project(
+        project,
+        schema_output_dir=tmp_path / "output",
+        data_output_dir=tmp_path / "output",
+    )
 
     data_text = result.data_outputs[0].read_text(encoding="windows-1252")
     assert '(name . "Café €")' in data_text
@@ -366,9 +424,70 @@ def test_generate_project_supports_explicit_utf8(tmp_path: Path) -> None:
 
     result = generate_project(
         project,
-        output_dir=tmp_path / "output",
+        schema_output_dir=tmp_path / "output",
+        data_output_dir=tmp_path / "output",
         encoding="utf-8",
     )
 
     data_text = result.data_outputs[0].read_text(encoding="utf-8")
     assert '(name . "Café €")' in data_text
+
+
+def test_generated_headers_include_repository_hash(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    commit = "b" * 40
+    monkeypatch.setattr(
+        "jsonschema_to_autolisp.emitters.repository_hash",
+        lambda: commit,
+    )
+    monkeypatch.setattr(
+        "jsonschema_to_autolisp.json_to_lisp.repository_hash",
+        lambda: commit,
+    )
+    project = discover_project(write_project(tmp_path / "project"))
+    result = generate_project(
+        project,
+        schema_output_dir=tmp_path / "schema",
+        data_output_dir=tmp_path / "data",
+        runtime_output=tmp_path / "runtime",
+    )
+
+    assert result.runtime_path is not None
+    for path in (result.accessor_path, *result.data_outputs, result.runtime_path):
+        text = path.read_text(encoding="windows-1252")
+        assert f";;; Commit jsc2lsp : {commit}" in text
+
+
+def test_generate_project_uses_global_data_variable(tmp_path: Path) -> None:
+    project = discover_project(write_project(tmp_path / "project"))
+    result = generate_project(
+        project,
+        schema_output_dir=tmp_path / "schema",
+        data_output_dir=tmp_path / "data",
+    )
+
+    data_text = result.data_outputs[0].read_text(encoding="windows-1252")
+    assert ";;; Variable : *donnee:data1*" in data_text
+    assert "@Global *donnee:data1*" in data_text
+    assert "(setq *donnee:data1* '(" in data_text
+    assert "--data-prefix" in data_text
+
+
+def test_generate_project_supports_non_global_data(tmp_path: Path) -> None:
+    project = discover_project(write_project(tmp_path / "project"))
+    result = generate_project(
+        project,
+        schema_output_dir=tmp_path / "schema",
+        data_output_dir=tmp_path / "data",
+        data_prefix="app_",
+        global_data=False,
+    )
+
+    data_text = result.data_outputs[0].read_text(encoding="windows-1252")
+    assert ";;; Variable : app_data1" in data_text
+    assert "@Global" not in data_text
+    assert "(setq app_data1 '(" in data_text
+    assert "--data-prefix" in data_text
+    assert "--no-global-data" in data_text

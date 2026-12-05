@@ -4,11 +4,12 @@ icon: lucide/braces
 
 # Convertir des données JSON
 
-La commande `jsc2lsp data` transforme un document JSON en expression AutoLISP.
-Elle sert à préparer les données lues par les accesseurs générés depuis un JSON
-Schema. Le JSON n'est jamais analysé par AutoLISP : la conversion a lieu en
-Python, avant l'exécution du code AutoLISP. Elle ne valide pas les données contre
-le schéma ; elle applique uniquement le contrat de représentation.
+La commande `jsc2lsp data` transforme un document JSON en fichier AutoLISP qui
+définit une variable. Elle sert à préparer les données lues par les accesseurs
+générés depuis un JSON Schema. Le JSON n'est jamais analysé par AutoLISP : la
+conversion a lieu en Python, avant l'exécution du code AutoLISP. Elle ne valide
+pas les données contre le schéma ; elle applique uniquement le contrat de
+représentation.
 
 ## Conversion simple
 
@@ -40,16 +41,21 @@ Pour un document :
 }
 ```
 
-la sortie contient un en-tête en commentaires, puis une expression de données :
+la sortie contient un en-tête, une docstring et une affectation :
 
 ```lisp
 ;;; Généré par jsonschema-to-autolisp. Ne pas modifier.
 ;;; Version : 0.1.0
+;;; Commit jsc2lsp : a1b2c3d4e5f6...
 ;;; Source : /chemin/vers/data.json
 ;;; Données JSON converties en AutoLISP.
-;;; Lire l'expression avec read.
+;;; Variable : *donnee:data*
 
-(
+;|
+  @Description Données JSON issues de /chemin/vers/data.json.
+  @Global *donnee:data*
+|;
+(setq *donnee:data* '(
   (name . "Alice")
   (active . true)
   (deletedAt . null)
@@ -57,35 +63,48 @@ la sortie contient un en-tête en commentaires, puis une expression de données 
   (location . (
     (city . "Paris")
   ))
-)
+))
 ```
 
-Le fichier produit n'est pas un programme à charger directement : c'est une
-expression de données. Pour l'affecter à une variable, copiez la liste dans une
-forme citée :
+Le nom de variable est construit à partir du nom du fichier :
+`data.json` donne `*donnee:data*`, `person.json` donne `*donnee:person*`.
+
+Le fichier produit peut être chargé directement :
 
 ```lisp
-(setq data
-  '((name . "Alice")
-    (active . true)
-    (deletedAt . null)
-    (tags . ("lisp" "json"))
-    (location . ((city . "Paris"))))
-)
+(load "data.lsp")
+(person->name *donnee:data*)
+(person->location->city *donnee:data*)
 ```
 
-Les accesseurs générés peuvent ensuite lire cette valeur :
+## Préfixe et variable globale
 
-```lisp
-(person->name data)
-(person->location->city data)
+L'option `--data-prefix` change le préfixe de la variable. Sa valeur par défaut
+est `donnee:`.
+
+```bash
+uv run jsc2lsp data data.json -o data.lsp --data-prefix app_
 ```
+
+Le fichier définit alors `*app_data*`.
+
+Par défaut, la variable est globale : elle est entourée d'étoiles et la docstring
+contient une ligne `@Global`. L'option `--no-global-data` retire les étoiles et
+la ligne `@Global` :
+
+```bash
+uv run jsc2lsp data data.json -o data.lsp --no-global-data
+```
+
+La variable devient `donnee:data`, sans `@Global`.
 
 ## Options
 
 | Option | Effet |
 |---|---|
 | `-o`, `--output` | fichier `.lsp` de sortie ; `stdout` par défaut |
+| `--data-prefix` | préfixe des variables de données (`donnee:` par défaut) |
+| `--no-global-data` | retirer les étoiles et la ligne `@Global` |
 | `--encoding` | encodage du fichier de sortie (`utf-8` par défaut) |
 | `--source-date` | inclure la date de modification du JSON |
 | `--generated-at` | inclure la date de génération |
@@ -93,8 +112,9 @@ Les accesseurs générés peuvent ensuite lire cette valeur :
 | `--help`, `--version` | aide et version |
 
 La sortie par défaut ne contient aucun timestamp. Elle inclut la version du
-paquet et le chemin complet de la source. Les dates sont optionnelles.
-`--source-date` nécessite un fichier source.
+paquet, le chemin complet de la source et, lorsque disponible, le hash du dépôt
+`jsc2lsp`. Les dates sont optionnelles. `--source-date` nécessite un fichier
+source.
 
 Le fichier JSON est lu en UTF-8, avec ou sans BOM. La sortie est écrite en UTF-8
 par défaut. Pour un environnement AutoCAD qui attend une page de code locale,
@@ -153,15 +173,11 @@ Le choix des clés symboles ou chaînes ne change pas l'appel des accesseurs :
 `jsc_get` compare les deux formes. Par exemple, avec le schéma `Person` :
 
 ```lisp
-(setq data
-  '((name . "Alice")
-    (active . true)
-    (location . ((city . "Paris"))))
-)
+(load "data.lsp")
 
-(person->name data)             ; "Alice"
-(person->active data)           ; 'true (symbole true)
-(person->location->city data)   ; "Paris"
+(person->name *donnee:data*)             ; "Alice"
+(person->active *donnee:data*)           ; 'true (symbole true)
+(person->location->city *donnee:data*)   ; "Paris"
 ```
 
 Une clé absente produit `'missing`. `'null` et `'missing` se propagent dans les

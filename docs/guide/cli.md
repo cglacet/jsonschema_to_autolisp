@@ -26,21 +26,31 @@ uv run jsc2lsp person.schema.json > person.lsp
 données. Les données sont validées contre le schéma avant toute écriture.
 
 ```bash
-uv run jsc2lsp codegen ./mon-projet -o ./autolisp --runtime ./autolisp
+uv run jsc2lsp codegen ./mon-projet \
+  --schema-output ./autolisp/schema \
+  --data-output ./autolisp/data \
+  --runtime-output ./autolisp/runtime
 ```
 
-Les noms sont conservés : `data1.json` devient `data1.lsp`. `--runtime` accepte
-un fichier ou un répertoire ; dans ce dernier cas, le runtime s'appelle
-`codegen_runtime.lsp`. Sans `--runtime`, il reste inclus dans le fichier
-d'accesseurs. Les fichiers sont écrits en `windows-1252` par défaut ; utilisez
+Les noms sont conservés : `data1.json` devient `data1.lsp`.
+`--schema-output` et `--data-output` sont obligatoires.
+`--runtime-output` est optionnel ; sans lui, aucun runtime n'est produit.
+S'il reçoit un répertoire, le runtime s'appelle `codegen_runtime.lsp`. Chaque
+donnée est affectée à une variable globale `*donnee:data1*` par défaut,
+configurable avec `--data-prefix` ; `--no-global-data` retire les étoiles et
+`@Global`. Les fichiers sont écrits en `windows-1252` par défaut ; utilisez
 `--encoding utf-8` pour changer d'encodage. Chaque en-tête contient le chemin
-complet de la source.
+complet de la source, la commande complète et le hash du dépôt `jsc2lsp`
+lorsqu'il est disponible.
 
 Sans installer le paquet :
 
 ```bash
 uvx --from "git+https://github.com/cglacet/jsonschema_to_autolisp.git" \
-  jsc2lsp codegen ./mon-projet -o ./autolisp --runtime ./autolisp
+  jsc2lsp codegen ./mon-projet \
+    --schema-output ./autolisp/schema \
+    --data-output ./autolisp/data \
+    --runtime-output ./autolisp/runtime
 ```
 
 Le détail est dans [Générer un projet complet](codegen.md).
@@ -82,13 +92,17 @@ cat person.schema.json | uv run jsc2lsp - -o person.lsp
 
 ## Convertir des données JSON
 
-La sous-commande `data` convertit un document JSON en expression AutoLISP. Elle
-suit les mêmes conventions de flux : `stdout` par défaut, messages sur `stderr`.
+La sous-commande `data` convertit un document JSON en fichier AutoLISP qui
+définit une variable. Elle suit les mêmes conventions de flux : `stdout` par
+défaut, messages sur `stderr`.
 
 ```bash
 uv run jsc2lsp data person.json -o person-data.lsp
 cat person.json | uv run jsc2lsp data - > person-data.lsp
 ```
+
+`person.json` définit `*donnee:person*` par défaut. `--data-prefix app_` change
+le préfixe, et `--no-global-data` retire les étoiles et la ligne `@Global`.
 
 Le détail des options et du contrat de données est dans
 [Convertir des données JSON](json-to-lisp.md).

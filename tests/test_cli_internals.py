@@ -260,19 +260,57 @@ def test_convert_data_reads_stdin_and_writes_stdout(
 def test_codegen_summary_reports_files(output_stream: io.StringIO) -> None:
     result = CodegenResult(
         schema_path=Path("person.schema.json"),
-        accessor_path=Path("out/person.schema.lsp"),
-        data_outputs=(Path("out/data1.lsp"), Path("out/data2.lsp")),
+        accessor_path=Path("schema-out/person.schema.lsp"),
+        data_outputs=(
+            Path("data-out/data1.lsp"),
+            Path("data-out/data2.lsp"),
+        ),
         runtime_path=Path("runtime/codegen_runtime.lsp"),
         accessors=8,
+        schema_output_dir=Path("schema-out"),
+        data_output_dir=Path("data-out"),
+        prefix="",
+        runtime_prefix="jsc_",
+        encoding="windows-1252",
+        command_line="jsc2lsp codegen project --schema-output schema-out "
+        "--data-output data-out",
     )
 
-    cli._codegen_summary(result, "out", False)
+    cli._codegen_summary(result, False)
 
     rendered = output_stream.getvalue()
     assert "person.schema.lsp" in rendered
     assert "data1.lsp" in rendered
     assert "codegen_runtime.lsp" in rendered
     assert "8 accesseurs" in rendered
+    assert "Sortie schéma" in rendered
+    assert "Sortie données" in rendered
+    assert "windows-1252" in rendered
+    assert "Commande : jsc2lsp codegen" in rendered
+
+
+def test_codegen_summary_reports_missing_runtime(
+    output_stream: io.StringIO,
+) -> None:
+    result = CodegenResult(
+        schema_path=Path("person.schema.json"),
+        accessor_path=Path("schema-out/person.schema.lsp"),
+        data_outputs=(Path("data-out/data1.lsp"),),
+        runtime_path=None,
+        accessors=2,
+        schema_output_dir=Path("schema-out"),
+        data_output_dir=Path("data-out"),
+        prefix="",
+        runtime_prefix="jsc_",
+        encoding="windows-1252",
+        command_line="jsc2lsp codegen project --schema-output schema-out "
+        "--data-output data-out",
+    )
+
+    cli._codegen_summary(result, False)
+
+    rendered = output_stream.getvalue()
+    assert "Runtime non généré" in rendered
 
 
 def test_codegen_project_direct(
@@ -295,8 +333,9 @@ def test_codegen_project_direct(
     assert (
         cli.codegen_project(
             str(project),
-            output=str(output),
-            runtime=str(runtime),
+            schema_output=str(output),
+            data_output=str(output),
+            runtime_output=str(runtime),
             prefix="",
             runtime_prefix=cli.DEFAULT_RUNTIME_PREFIX,
             encoding="utf-8",
