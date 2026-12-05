@@ -283,7 +283,7 @@ Structure :
 - Bac à sable : Schéma → AutoLISP ;
 - Bac à sable : JSON → AutoLISP ;
 - Internals : architecture et composants, compilateur, émetteurs, runtime ;
-- Contribuer.
+- Contribuer et FAQ.
 
 La page `docs/index.md` est une page d'accueil courte. La page
 `docs/presentation.md` inclut `README.md` via `pymdownx.snippets`. Les pages

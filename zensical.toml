@@ -36,6 +36,7 @@ nav = [
       { "Runtime" = "internals/runtime.md" },
   ] },
   { "Contribuer" = "contribuer.md" },
+  { "FAQ" = "faq.md" },
 ]
 
 [project.theme]
