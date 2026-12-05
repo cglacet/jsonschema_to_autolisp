@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from jsonschema_to_autolisp import codegen as codegen_module
 from jsonschema_to_autolisp.codegen import (
     ProjectError,
     discover_workspace,
@@ -259,6 +260,29 @@ def test_workspace_prefixes_colliding_schema_names(tmp_path: Path) -> None:
     assert (schema_output / "invoices_schema.lsp").is_file()
     assert not (schema_output / "clients").exists()
     assert not (schema_output / "invoices").exists()
+
+
+def test_workspace_prepares_each_project_once(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    workspace = discover_workspace(write_workspace(tmp_path / "workspace"))
+    original = codegen_module._prepare_project
+    prepared: list[Path] = []
+
+    def count(project):
+        prepared.append(project.directory)
+        return original(project)
+
+    monkeypatch.setattr(codegen_module, "_prepare_project", count)
+    generate_workspace(
+        workspace,
+        schema_output_dir=tmp_path / "out" / "schema",
+        data_output_dir=tmp_path / "out" / "data",
+        docs_output_dir=tmp_path / "out" / "docs",
+    )
+
+    assert prepared == [project.directory for project in workspace.projects]
 
 
 def test_generate_workspace_without_runtime(tmp_path: Path) -> None:

@@ -7,7 +7,7 @@ import os
 import re
 import shlex
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -74,6 +74,71 @@ _SCHEMA_TYPES = {
 
 class ProjectError(ValueError):
     """Erreur lisible de découverte, de validation ou de génération."""
+
+
+@dataclass(frozen=True)
+class CodegenOptions:
+    """Options internes d'une génération ``codegen``.
+
+    Impact : évite de faire transiter les mêmes options dans toutes les
+    fonctions internes.
+
+    Attributes:
+        schema_output_dir: Répertoire des accesseurs.
+        data_output_dir: Répertoire des données.
+        docs_output_dir: Répertoire des manifestes.
+        runtime_output: Fichier ou répertoire du runtime.
+        prefix: Préfixe des accesseurs.
+        runtime_prefix: Préfixe des helpers runtime.
+        encoding: Encodage des fichiers AutoLISP.
+        include_command: Inclure la commande dans les en-têtes.
+        include_schema: Inclure le schéma dans les accesseurs.
+        source_date: Inclure les dates de modification.
+        generated_at: Inclure la date de génération.
+        data_prefix: Préfixe des variables de données.
+        data_list_prefix: Préfixe de la liste par type.
+        data_dict_prefix: Préfixe du dictionnaire par ID.
+        data_id_field: Champ JSON utilisé comme identifiant.
+        global_data: Utiliser des variables globales étoilées.
+        quiet: Désactiver les messages.
+        command_line: Commande complète à rappeler dans les en-têtes.
+        generated_at_value: Date de génération calculée, ou ``None``.
+    """
+
+    schema_output_dir: Path
+    data_output_dir: Path
+    docs_output_dir: Path
+    runtime_output: str | Path | None = None
+    prefix: str = ""
+    runtime_prefix: str = DEFAULT_RUNTIME_PREFIX
+    encoding: str = DEFAULT_CODEGEN_ENCODING
+    include_command: bool = True
+    include_schema: bool = False
+    source_date: bool = False
+    generated_at: bool = False
+    data_prefix: str = DEFAULT_DATA_PREFIX
+    data_list_prefix: str = DEFAULT_DATA_LIST_PREFIX
+    data_dict_prefix: str = DEFAULT_DATA_DICT_PREFIX
+    data_id_field: str = DEFAULT_DATA_ID_FIELD
+    global_data: bool = True
+    quiet: bool = False
+    command_line: str | None = None
+    generated_at_value: str | None = None
+
+    @property
+    def header_command(self) -> str | None:
+        """Retourne la commande à écrire dans les en-têtes."""
+        return self.command_line if self.include_command else None
+
+
+@dataclass(frozen=True)
+class PreparedProject:
+    """Sources lues, compilées et validées d'un projet."""
+
+    project: Project
+    schema: Schema
+    types: list[TypeDef]
+    values: dict[Path, Any]
 
 
 @dataclass(frozen=True)
@@ -149,15 +214,19 @@ class ProjectPlan:
 
     Attributes:
         project: Sources du projet.
+        prepared: Sources lues, compilées et validées.
         label: Chemin relatif affiché dans le workspace.
         schema_output_dir: Répertoire des accesseurs du projet.
         data_output_dir: Répertoire des données du projet.
         accessor_path: Fichier des accesseurs.
+        accessor_text: Contenu du fichier des accesseurs.
+        link_target: Premier accesseur, utilisé dans les docstrings de données.
         data_outputs: Fichiers de données.
         data_variables: Variables de données indexées par fichier.
         data_variable_sources: Sources des variables, indexées par variable.
         list_variable: Variable qui liste les données du type racine.
         dict_variable: Variable du dictionnaire par ID, si le schéma en définit un.
+        root_type: Nom AutoLISP du type racine.
         codegen_root: Racine commune des sorties codegen.
         manifest_path: Manifeste du projet dans la documentation.
         type_names: Noms de types AutoLISP générés.
@@ -165,15 +234,19 @@ class ProjectPlan:
     """
 
     project: Project
+    prepared: PreparedProject
     label: str
     schema_output_dir: Path
     data_output_dir: Path
     accessor_path: Path
+    accessor_text: str
+    link_target: str | None
     data_outputs: tuple[Path, ...]
     data_variables: dict[Path, str]
     data_variable_sources: dict[str, Path]
     list_variable: str
     dict_variable: str | None
+    root_type: str
     codegen_root: Path
     manifest_path: Path
     type_names: frozenset[str]
@@ -400,48 +473,15 @@ def resolve_runtime_path(value: str | Path) -> Path:
     return path
 
 
-def build_command_line(  # noqa: PLR0913 - commande complète
-    *,
+def build_command_line(
     project_dir: str | Path,
-    schema_output_dir: str | Path,
-    data_output_dir: str | Path,
-    docs_output_dir: str | Path,
-    runtime_output: str | Path | None,
-    prefix: str,
-    runtime_prefix: str,
-    encoding: str,
-    include_command: bool,
-    include_schema: bool,
-    source_date: bool,
-    generated_at: bool,
-    data_prefix: str,
-    data_list_prefix: str,
-    data_dict_prefix: str,
-    data_id_field: str,
-    global_data: bool,
-    quiet: bool,
+    options: CodegenOptions,
 ) -> str:
     """Reconstruit la commande équivalente à une exécution de ``codegen``.
 
     Args:
         project_dir: Répertoire des sources.
-        schema_output_dir: Répertoire des accesseurs.
-        data_output_dir: Répertoire des données.
-        docs_output_dir: Répertoire des manifestes Markdown.
-        runtime_output: Fichier runtime, répertoire ou ``None``.
-        prefix: Préfixe des accesseurs.
-        runtime_prefix: Préfixe des helpers runtime.
-        encoding: Encodage des sorties.
-        include_command: Inclure la commande dans les en-têtes.
-        include_schema: Inclure le schéma dans les accesseurs.
-        source_date: Inclure les dates de modification.
-        generated_at: Inclure la date de génération.
-        data_prefix: Préfixe des variables de données.
-        data_list_prefix: Préfixe de la liste des données.
-        data_dict_prefix: Préfixe du dictionnaire des données.
-        data_id_field: Champ JSON utilisé comme identifiant.
-        global_data: Utiliser des variables globales étoilées.
-        quiet: Désactiver les messages.
+        options: Options effectives de la génération.
 
     Returns:
         Une ligne de commande complète, prête pour un commentaire AutoLISP.
@@ -451,36 +491,36 @@ def build_command_line(  # noqa: PLR0913 - commande complète
         "codegen",
         str(project_dir),
         "--schema-output",
-        str(schema_output_dir),
+        str(options.schema_output_dir),
         "--data-output",
-        str(data_output_dir),
+        str(options.data_output_dir),
         "--docs-output",
-        str(docs_output_dir),
+        str(options.docs_output_dir),
     ]
-    if runtime_output is not None:
-        parts.extend(["--runtime-output", str(runtime_output)])
-    if prefix:
-        parts.extend(["--prefix", prefix])
-    if runtime_prefix != DEFAULT_RUNTIME_PREFIX:
-        parts.extend(["--runtime-prefix", runtime_prefix])
-    parts.extend(["--encoding", encoding, "--data-prefix", data_prefix])
-    if data_list_prefix != DEFAULT_DATA_LIST_PREFIX:
-        parts.extend(["--data-list-prefix", data_list_prefix])
-    if data_dict_prefix != DEFAULT_DATA_DICT_PREFIX:
-        parts.extend(["--data-dict-prefix", data_dict_prefix])
-    if data_id_field != DEFAULT_DATA_ID_FIELD:
-        parts.extend(["--data-id-field", data_id_field])
-    if not global_data:
+    if options.runtime_output is not None:
+        parts.extend(["--runtime-output", str(options.runtime_output)])
+    if options.prefix:
+        parts.extend(["--prefix", options.prefix])
+    if options.runtime_prefix != DEFAULT_RUNTIME_PREFIX:
+        parts.extend(["--runtime-prefix", options.runtime_prefix])
+    parts.extend(["--encoding", options.encoding, "--data-prefix", options.data_prefix])
+    if options.data_list_prefix != DEFAULT_DATA_LIST_PREFIX:
+        parts.extend(["--data-list-prefix", options.data_list_prefix])
+    if options.data_dict_prefix != DEFAULT_DATA_DICT_PREFIX:
+        parts.extend(["--data-dict-prefix", options.data_dict_prefix])
+    if options.data_id_field != DEFAULT_DATA_ID_FIELD:
+        parts.extend(["--data-id-field", options.data_id_field])
+    if not options.global_data:
         parts.append("--no-global-data")
-    if not include_command:
+    if not options.include_command:
         parts.append("--no-command")
-    if include_schema:
+    if options.include_schema:
         parts.append("--include-schema")
-    if source_date:
+    if options.source_date:
         parts.append("--source-date")
-    if generated_at:
+    if options.generated_at:
         parts.append("--generated-at")
-    if quiet:
+    if options.quiet:
         parts.append("--quiet")
     return shlex.join(parts)
 
@@ -564,27 +604,19 @@ def _check_data_variable_collisions(
         raise ProjectError("collisions de variables de données :\n" + "\n".join(errors))
 
 
-def _plan_project(  # noqa: PLR0913 - contexte du projet
-    project: Project,
-    *,
-    label: str,
-    schema_output_dir: Path,
-    data_output_dir: Path,
-    docs_output_dir: Path,
-    codegen_root: Path,
-    accessor_name: str | None = None,
-    manifest_path: Path | None = None,
-    prefix: str,
-    runtime_prefix: str,
-    include_schema: bool,
-    data_prefix: str,
-    data_list_prefix: str,
-    data_dict_prefix: str,
-    data_id_field: str,
-    global_data: bool,
-    command_line: str,
-) -> ProjectPlan:
-    """Valide un projet et prépare ses chemins et symboles."""
+def _prepare_project(project: Project) -> PreparedProject:
+    """Lit, compile et valide une seule fois les sources d'un projet.
+
+    Args:
+        project: Sources découvertes.
+
+    Returns:
+        Les artefacts nécessaires à la planification et à l'écriture.
+
+    Raises:
+        ProjectError: Si le schéma ou les données sont invalides.
+        jsonschema.exceptions.SchemaError: Si le schéma est invalide.
+    """
     schema = _read_json(project.schema_path)
     if not isinstance(schema, (dict, bool)):
         raise ProjectError(
@@ -598,6 +630,30 @@ def _plan_project(  # noqa: PLR0913 - contexte du projet
     )
     types = compiler.build()
     _validate_data(schema, project.data_paths, values)
+    return PreparedProject(
+        project=project,
+        schema=schema,
+        types=types,
+        values=values,
+    )
+
+
+def _plan_project(
+    prepared: PreparedProject,
+    *,
+    label: str,
+    schema_output_dir: Path,
+    data_output_dir: Path,
+    docs_output_dir: Path,
+    codegen_root: Path,
+    options: CodegenOptions,
+    accessor_name: str | None = None,
+    manifest_path: Path | None = None,
+) -> ProjectPlan:
+    """Prépare les chemins et les symboles d'un projet déjà validé."""
+    project = prepared.project
+    schema = prepared.schema
+    types = prepared.types
 
     accessor_path = (
         schema_output_dir / accessor_name
@@ -607,18 +663,21 @@ def _plan_project(  # noqa: PLR0913 - contexte du projet
     accessor_text = emit_document(
         types,
         schema=schema,
-        source_name=str(project.schema_path.resolve()),
+        source_name=project_relative(project.schema_path),
         include_runtime=False,
-        include_schema=include_schema,
-        generated_at=None,
-        source_modified_at=None,
-        prefix=prefix,
-        runtime_prefix=runtime_prefix,
-        command_line=command_line,
-        data_prefix=data_prefix,
-        global_data=global_data,
+        include_schema=options.include_schema,
+        generated_at=options.generated_at_value,
+        source_modified_at=_modified_at(project.schema_path, options.source_date),
+        prefix=options.prefix,
+        runtime_prefix=options.runtime_prefix,
+        command_line=options.header_command,
+        data_prefix=options.data_prefix,
+        global_data=options.global_data,
     )
     accessor_names = frozenset(re.findall(r"(?m)^\(defun\s+([^\s()]+)", accessor_text))
+    accessor_candidates = re.findall(r"(?m)^\(defun\s+([^\s()]+)", accessor_text)
+    link_target = accessor_candidates[0] if accessor_candidates else None
+
     data_outputs = tuple(
         _output_path(data_output_dir, path) for path in project.data_paths
     )
@@ -628,8 +687,8 @@ def _plan_project(  # noqa: PLR0913 - contexte du projet
         try:
             variable = data_variable_name(
                 str(source.resolve()),
-                prefix=data_prefix,
-                global_data=global_data,
+                prefix=options.data_prefix,
+                global_data=options.global_data,
             )
         except ValueError as exc:
             raise ProjectError(f"{source.name} : {exc}") from exc
@@ -637,20 +696,21 @@ def _plan_project(  # noqa: PLR0913 - contexte du projet
         variable_entries.append((variable, source.resolve()))
     _check_data_variable_collisions(variable_entries)
     data_variable_sources = dict(variable_entries)
+
     fallback = label if label not in {"", "."} else "root"
     root_type = types[0].name if types else identifier(fallback)
     list_variable = data_list_variable_name(
         root_type,
-        prefix=data_list_prefix,
-        global_data=global_data,
+        prefix=options.data_list_prefix,
+        global_data=options.global_data,
     )
     dict_variable = (
         data_dict_variable_name(
             root_type,
-            prefix=data_dict_prefix,
-            global_data=global_data,
+            prefix=options.data_dict_prefix,
+            global_data=options.global_data,
         )
-        if _root_has_field(schema, data_id_field)
+        if _root_has_field(schema, options.data_id_field)
         else None
     )
     for reserved in (list_variable, dict_variable):
@@ -659,18 +719,23 @@ def _plan_project(  # noqa: PLR0913 - contexte du projet
                 f"{reserved} : collision entre une structure de données et une "
                 "variable de données"
             )
+
     resolved_manifest_path = manifest_path or _manifest_path(docs_output_dir, label)
     return ProjectPlan(
         project=project,
+        prepared=prepared,
         label=label,
         schema_output_dir=schema_output_dir,
         data_output_dir=data_output_dir,
         accessor_path=accessor_path,
+        accessor_text=accessor_text,
+        link_target=link_target,
         data_outputs=data_outputs,
         data_variables=data_variables,
         data_variable_sources=data_variable_sources,
         list_variable=list_variable,
         dict_variable=dict_variable,
+        root_type=root_type,
         codegen_root=codegen_root,
         manifest_path=resolved_manifest_path,
         type_names=frozenset(td.name for td in types),
@@ -1244,7 +1309,180 @@ def _workspace_manifest_text(
     return "\n".join(lines).rstrip() + "\n"
 
 
-def generate_project(  # noqa: PLR0913, PLR0915 - options de génération
+def _write_project(
+    plan: ProjectPlan,
+    *,
+    options: CodegenOptions,
+    loader_path: Path,
+    write_loader: bool,
+) -> CodegenResult:
+    """Écrit les fichiers d'un projet déjà préparé et planifié.
+
+    Args:
+        plan: Plan validé du projet.
+        options: Options effectives de génération.
+        loader_path: Chemin du chargeur commun.
+        write_loader: Écrire le chargeur depuis ce projet.
+
+    Returns:
+        Les chemins produits et les options effectives.
+
+    Raises:
+        UnicodeEncodeError: Si un texte ne peut pas être encodé.
+        OSError: Si un fichier ne peut pas être écrit.
+        ProjectError: Si deux sorties ciblent le même fichier.
+    """
+    project = plan.project
+    prepared = plan.prepared
+    schema_source = project_relative(project.schema_path)
+    runtime_path = (
+        resolve_runtime_path(options.runtime_output)
+        if options.runtime_output is not None
+        else None
+    )
+    _ensure_docs_separate(
+        options.docs_output_dir,
+        options.schema_output_dir,
+        options.data_output_dir,
+        runtime_path,
+    )
+    header_command = options.header_command
+    generated_at_value = options.generated_at_value
+
+    outputs: list[OutputFile] = [
+        OutputFile(plan.accessor_path, plan.accessor_text, options.encoding)
+    ]
+    data_variable_manifest: list[tuple[str, Path]] = []
+    for path, output_path in zip(project.data_paths, plan.data_outputs, strict=True):
+        variable = plan.data_variables[output_path]
+        data_variable_manifest.append((variable, path))
+        try:
+            data_text = convert_json_data(
+                prepared.values[path],
+                source_name=project_relative(path),
+                source_modified_at=_modified_at(path, options.source_date),
+                generated_at=generated_at_value,
+                command_line=header_command,
+                data_prefix=options.data_prefix,
+                global_data=options.global_data,
+                link_target=plan.link_target,
+            )
+        except (TypeError, ValueError) as exc:
+            raise ProjectError(f"{path.name} : {exc}") from exc
+        outputs.append(
+            OutputFile(
+                output_path,
+                data_text,
+                options.encoding,
+            )
+        )
+
+    dictionary_entries: list[tuple[object, str]] = []
+    if plan.dict_variable is not None:
+        for path, output_path in zip(
+            project.data_paths, plan.data_outputs, strict=True
+        ):
+            value = prepared.values[path]
+            if isinstance(value, dict) and options.data_id_field in value:
+                dictionary_entries.append(
+                    (value[options.data_id_field], plan.data_variables[output_path])
+                )
+
+    outputs.append(
+        OutputFile(
+            plan.data_output_dir / DATA_INDEX_NAME,
+            _data_index_text(
+                source_name=schema_source,
+                command_line=header_command,
+                type_name=plan.root_type,
+                variable=plan.list_variable,
+                variables=[variable for variable, _ in data_variable_manifest],
+                dictionary=plan.dict_variable,
+                dictionary_entries=dictionary_entries,
+                id_field=options.data_id_field,
+                global_data=options.global_data,
+                generated_at=generated_at_value,
+            ),
+            options.encoding,
+        )
+    )
+
+    if runtime_path is not None:
+        outputs.append(
+            OutputFile(
+                runtime_path,
+                emit_runtime(
+                    source_name=schema_source,
+                    runtime_prefix=options.runtime_prefix,
+                    generated_at=generated_at_value,
+                    command_line=header_command,
+                ),
+                options.encoding,
+            )
+        )
+
+    if write_loader:
+        outputs.append(
+            OutputFile(
+                loader_path,
+                _loader_text(
+                    source_name=schema_source,
+                    command_line=header_command,
+                    loader_path=loader_path,
+                    codegen_root=plan.codegen_root,
+                    data_dir=options.data_output_dir,
+                    generated_at=generated_at_value,
+                ),
+                options.encoding,
+            )
+        )
+    outputs.append(
+        OutputFile(
+            plan.manifest_path,
+            _manifest_text(
+                types=prepared.types,
+                prefix=options.prefix,
+                loader_path=loader_path,
+                codegen_root=plan.codegen_root,
+                data_variables=data_variable_manifest,
+                project_label=plan.label,
+            ),
+            "utf-8",
+        )
+    )
+
+    _check_collisions(outputs)
+    encoded = [(item.path, item.text.encode(item.encoding)) for item in outputs]
+
+    options.schema_output_dir.mkdir(parents=True, exist_ok=True)
+    options.data_output_dir.mkdir(parents=True, exist_ok=True)
+    options.docs_output_dir.mkdir(parents=True, exist_ok=True)
+    for path, data in encoded:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+
+    return CodegenResult(
+        schema_path=project.schema_path,
+        accessor_path=plan.accessor_path,
+        data_outputs=plan.data_outputs,
+        runtime_path=runtime_path,
+        loader_path=loader_path,
+        manifest_path=plan.manifest_path,
+        accessors=sum(
+            accessor_count(td) for td in prepared.types if td.is_object and td.fields
+        ),
+        schema_output_dir=options.schema_output_dir,
+        data_output_dir=plan.data_output_dir,
+        docs_output_dir=options.docs_output_dir,
+        prefix=options.prefix,
+        runtime_prefix=options.runtime_prefix,
+        encoding=options.encoding,
+        command_line=options.command_line or "",
+        project_label=plan.label,
+    )
+
+
+def generate_project(  # noqa: PLR0913 - options de génération
     project: Project,
     *,
     schema_output_dir: str | Path,
@@ -1318,42 +1556,10 @@ def generate_project(  # noqa: PLR0913, PLR0915 - options de génération
         UnicodeEncodeError: Si un texte ne peut pas être encodé.
         OSError: Si un fichier ne peut pas être écrit.
     """
-    schema = _read_json(project.schema_path)
-    if not isinstance(schema, (dict, bool)):
-        raise ProjectError(
-            f"{project.schema_path.name} : le schéma doit être un objet ou "
-            "un booléen JSON"
-        )
-
-    values = {path: _read_json(path) for path in project.data_paths}
-
-    compiler = SchemaCompiler(
-        schema,
-        base_uri=project.schema_path.resolve().as_uri(),
-    )
-    types = compiler.build()
-    _validate_data(schema, project.data_paths, values)
-
-    generated_at_value = (
-        datetime.now(UTC).isoformat(timespec="seconds") if generated_at else None
-    )
-    schema_output_dir = Path(schema_output_dir).expanduser()
-    data_output_dir = Path(data_output_dir).expanduser()
-    docs_output_dir = Path(docs_output_dir).expanduser()
-    runtime_path = (
-        resolve_runtime_path(runtime_output) if runtime_output is not None else None
-    )
-    _ensure_docs_separate(
-        docs_output_dir,
-        schema_output_dir,
-        data_output_dir,
-        runtime_path,
-    )
-    command = command_line or build_command_line(
-        project_dir=project.directory,
-        schema_output_dir=schema_output_dir,
-        data_output_dir=data_output_dir,
-        docs_output_dir=docs_output_dir,
+    options = CodegenOptions(
+        schema_output_dir=Path(schema_output_dir).expanduser(),
+        data_output_dir=Path(data_output_dir).expanduser(),
+        docs_output_dir=Path(docs_output_dir).expanduser(),
         runtime_output=runtime_output,
         prefix=prefix,
         runtime_prefix=runtime_prefix,
@@ -1367,203 +1573,53 @@ def generate_project(  # noqa: PLR0913, PLR0915 - options de génération
         data_dict_prefix=data_dict_prefix,
         data_id_field=data_id_field,
         global_data=global_data,
-        quiet=False,
     )
-    header_command = command if include_command else None
-
-    accessor_path = (
-        schema_output_dir / accessor_name
-        if accessor_name is not None
-        else _output_path(schema_output_dir, project.schema_path)
+    runtime_path = (
+        resolve_runtime_path(runtime_output) if runtime_output is not None else None
     )
-    schema_source = project_relative(project.schema_path)
-    accessor_text = emit_document(
-        types,
-        schema=schema,
-        source_name=schema_source,
-        include_runtime=False,
-        include_schema=include_schema,
-        generated_at=generated_at_value,
-        source_modified_at=_modified_at(project.schema_path, source_date),
-        prefix=prefix,
-        runtime_prefix=runtime_prefix,
-        command_line=header_command,
-        data_prefix=data_prefix,
-        global_data=global_data,
+    _ensure_docs_separate(
+        options.docs_output_dir,
+        options.schema_output_dir,
+        options.data_output_dir,
+        runtime_path,
+    )
+    command = command_line or build_command_line(project.directory, options)
+    options = replace(
+        options,
+        command_line=command,
+        generated_at_value=(
+            datetime.now(UTC).isoformat(timespec="seconds") if generated_at else None
+        ),
     )
 
-    accessor_candidates = re.findall(r"(?m)^\(defun\s+([^\s()]+)", accessor_text)
-    link_target = accessor_candidates[0] if accessor_candidates else None
-    outputs: list[OutputFile] = [OutputFile(accessor_path, accessor_text, encoding)]
-    data_outputs = []
-    data_variables: dict[Path, str] = {}
-    data_variable_manifest: list[tuple[str, Path]] = []
-    variable_entries = []
-    for path in project.data_paths:
-        output_path = _output_path(data_output_dir, path)
-        data_outputs.append(output_path)
-        try:
-            data_text = convert_json_data(
-                values[path],
-                source_name=project_relative(path),
-                source_modified_at=_modified_at(path, source_date),
-                generated_at=generated_at_value,
-                command_line=header_command,
-                data_prefix=data_prefix,
-                global_data=global_data,
-                link_target=link_target,
-            )
-            variable = data_variable_name(
-                str(path.resolve()),
-                prefix=data_prefix,
-                global_data=global_data,
-            )
-            data_variables[output_path] = variable
-            data_variable_manifest.append((variable, path))
-            variable_entries.append((variable, path.resolve()))
-        except (TypeError, ValueError) as exc:
-            raise ProjectError(f"{path.name} : {exc}") from exc
-        outputs.append(OutputFile(output_path, data_text, encoding))
-
-    _check_data_variable_collisions(variable_entries)
-
-    fallback = project_label if project_label not in {"", "."} else "root"
-    root_type = types[0].name if types else identifier(fallback)
-    list_variable = data_list_variable_name(
-        root_type,
-        prefix=data_list_prefix,
-        global_data=global_data,
-    )
-    has_id = _root_has_field(schema, data_id_field)
-    dict_variable = (
-        data_dict_variable_name(
-            root_type,
-            prefix=data_dict_prefix,
-            global_data=global_data,
-        )
-        if has_id
-        else None
-    )
-    for reserved in (list_variable, dict_variable):
-        if reserved is not None and reserved in data_variables.values():
-            raise ProjectError(
-                f"{reserved} : collision entre une structure de données et une "
-                "variable de données"
-            )
-    dictionary_entries: list[tuple[object, str]] = []
-    if has_id:
-        for path in project.data_paths:
-            value = values[path]
-            if isinstance(value, dict) and data_id_field in value:
-                output_path = _output_path(data_output_dir, path)
-                dictionary_entries.append(
-                    (value[data_id_field], data_variables[output_path])
-                )
-    data_index_path = data_output_dir / DATA_INDEX_NAME
-    outputs.append(
-        OutputFile(
-            data_index_path,
-            _data_index_text(
-                source_name=schema_source,
-                command_line=header_command,
-                type_name=root_type,
-                variable=list_variable,
-                variables=[variable for variable, _ in data_variable_manifest],
-                dictionary=dict_variable,
-                dictionary_entries=dictionary_entries,
-                id_field=data_id_field,
-                global_data=global_data,
-                generated_at=generated_at_value,
-            ),
-            encoding,
-        )
-    )
-
-    if runtime_path is not None:
-        outputs.append(
-            OutputFile(
-                runtime_path,
-                emit_runtime(
-                    source_name=schema_source,
-                    runtime_prefix=runtime_prefix,
-                    generated_at=generated_at_value,
-                    command_line=header_command,
-                ),
-                encoding,
-            )
-        )
-
-    accessors = sum(accessor_count(td) for td in types if td.is_object and td.fields)
-    codegen_paths = [schema_output_dir, data_output_dir]
+    prepared = _prepare_project(project)
+    codegen_paths = [options.schema_output_dir, options.data_output_dir]
     if runtime_path is not None:
         codegen_paths.append(runtime_path.parent)
     codegen_root = _common_root(codegen_paths)
     resolved_loader_path = (
         Path(loader_path).expanduser()
         if loader_path is not None
-        else schema_output_dir / LOADER_NAME
+        else options.schema_output_dir / LOADER_NAME
     )
-    resolved_manifest_path = (
-        Path(manifest_path).expanduser()
-        if manifest_path is not None
-        else _manifest_path(docs_output_dir, project_label)
+    plan = _plan_project(
+        prepared,
+        label=project_label,
+        schema_output_dir=options.schema_output_dir,
+        data_output_dir=options.data_output_dir,
+        docs_output_dir=options.docs_output_dir,
+        codegen_root=codegen_root,
+        options=options,
+        accessor_name=accessor_name,
+        manifest_path=(
+            Path(manifest_path).expanduser() if manifest_path is not None else None
+        ),
     )
-    if write_loader:
-        outputs.append(
-            OutputFile(
-                resolved_loader_path,
-                _loader_text(
-                    source_name=schema_source,
-                    command_line=header_command,
-                    loader_path=resolved_loader_path,
-                    codegen_root=codegen_root,
-                    data_dir=data_output_dir,
-                    generated_at=generated_at_value,
-                ),
-                encoding,
-            )
-        )
-    outputs.append(
-        OutputFile(
-            resolved_manifest_path,
-            _manifest_text(
-                types=types,
-                prefix=prefix,
-                loader_path=resolved_loader_path,
-                codegen_root=codegen_root,
-                data_variables=data_variable_manifest,
-                project_label=project_label,
-            ),
-            "utf-8",
-        )
-    )
-
-    _check_collisions(outputs)
-    encoded = [(item.path, item.text.encode(item.encoding)) for item in outputs]
-
-    schema_output_dir.mkdir(parents=True, exist_ok=True)
-    data_output_dir.mkdir(parents=True, exist_ok=True)
-    docs_output_dir.mkdir(parents=True, exist_ok=True)
-    for path, data in encoded:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(data)
-
-    return CodegenResult(
-        schema_path=project.schema_path,
-        accessor_path=accessor_path,
-        data_outputs=tuple(data_outputs),
-        runtime_path=runtime_path,
+    return _write_project(
+        plan,
+        options=options,
         loader_path=resolved_loader_path,
-        manifest_path=resolved_manifest_path,
-        accessors=accessors,
-        schema_output_dir=schema_output_dir,
-        data_output_dir=data_output_dir,
-        docs_output_dir=docs_output_dir,
-        prefix=prefix,
-        runtime_prefix=runtime_prefix,
-        encoding=encoding,
-        command_line=command,
-        project_label=project_label,
+        write_loader=write_loader,
     )
 
 
@@ -1595,22 +1651,10 @@ def generate_workspace(  # noqa: PLR0913 - options du workspace
     le runtime est partagé et un chargeur unique est écrit à la racine des
     accesseurs.
     """
-    schema_root = Path(schema_output_dir).expanduser()
-    data_root = Path(data_output_dir).expanduser()
-    docs_root = Path(docs_output_dir).expanduser()
-    runtime_path = (
-        resolve_runtime_path(runtime_output) if runtime_output is not None else None
-    )
-    _ensure_docs_separate(docs_root, schema_root, data_root, runtime_path)
-    codegen_paths = [schema_root, data_root]
-    if runtime_path is not None:
-        codegen_paths.append(runtime_path.parent)
-    codegen_root = _common_root(codegen_paths)
-    command = command_line or build_command_line(
-        project_dir=workspace.root,
-        schema_output_dir=schema_root,
-        data_output_dir=data_root,
-        docs_output_dir=docs_root,
+    options = CodegenOptions(
+        schema_output_dir=Path(schema_output_dir).expanduser(),
+        data_output_dir=Path(data_output_dir).expanduser(),
+        docs_output_dir=Path(docs_output_dir).expanduser(),
         runtime_output=runtime_output,
         prefix=prefix,
         runtime_prefix=runtime_prefix,
@@ -1624,12 +1668,31 @@ def generate_workspace(  # noqa: PLR0913 - options du workspace
         data_dict_prefix=data_dict_prefix,
         data_id_field=data_id_field,
         global_data=global_data,
-        quiet=False,
     )
-    header_command = command if include_command else None
-    generated_at_value = (
-        datetime.now(UTC).isoformat(timespec="seconds") if generated_at else None
+    runtime_path = (
+        resolve_runtime_path(runtime_output) if runtime_output is not None else None
     )
+    _ensure_docs_separate(
+        options.docs_output_dir,
+        options.schema_output_dir,
+        options.data_output_dir,
+        runtime_path,
+    )
+    command = command_line or build_command_line(workspace.root, options)
+    options = replace(
+        options,
+        command_line=command,
+        generated_at_value=(
+            datetime.now(UTC).isoformat(timespec="seconds") if generated_at else None
+        ),
+    )
+    schema_root = options.schema_output_dir
+    data_root = options.data_output_dir
+    docs_root = options.docs_output_dir
+    codegen_paths = [schema_root, data_root]
+    if runtime_path is not None:
+        codegen_paths.append(runtime_path.parent)
+    codegen_root = _common_root(codegen_paths)
 
     if workspace.single:
         result = generate_project(
@@ -1675,25 +1738,18 @@ def generate_workspace(  # noqa: PLR0913 - options du workspace
     for project in workspace.projects:
         relative = project.directory.relative_to(workspace.root)
         label = relative.as_posix()
+        prepared = _prepare_project(project)
         plans.append(
             _plan_project(
-                project,
+                prepared,
                 label=label,
                 schema_output_dir=schema_root,
                 data_output_dir=data_root / relative,
                 docs_output_dir=docs_root,
                 codegen_root=codegen_root,
+                options=options,
                 accessor_name=accessor_names[project.directory],
                 manifest_path=docs_root / _project_manifest_name(label),
-                prefix=prefix,
-                runtime_prefix=runtime_prefix,
-                include_schema=include_schema,
-                data_prefix=data_prefix,
-                data_list_prefix=data_list_prefix,
-                data_dict_prefix=data_dict_prefix,
-                data_id_field=data_id_field,
-                global_data=global_data,
-                command_line=command,
             )
         )
 
@@ -1718,43 +1774,23 @@ def generate_workspace(  # noqa: PLR0913 - options du workspace
 
     root_loader_text = _loader_text(
         source_name=project_relative(workspace.root),
-        command_line=header_command,
+        command_line=options.header_command,
         loader_path=root_loader_path,
         codegen_root=codegen_root,
         data_dir=data_root,
-        generated_at=generated_at_value,
+        generated_at=options.generated_at_value,
     )
     root_loader_data = root_loader_text.encode(encoding)
 
-    results = []
-    for plan in plans:
-        results.append(
-            generate_project(
-                plan.project,
-                schema_output_dir=plan.schema_output_dir,
-                data_output_dir=plan.data_output_dir,
-                docs_output_dir=docs_root,
-                runtime_output=runtime_path,
-                prefix=prefix,
-                runtime_prefix=runtime_prefix,
-                encoding=encoding,
-                include_command=include_command,
-                include_schema=include_schema,
-                source_date=source_date,
-                generated_at=generated_at,
-                data_prefix=data_prefix,
-                data_list_prefix=data_list_prefix,
-                data_dict_prefix=data_dict_prefix,
-                data_id_field=data_id_field,
-                global_data=global_data,
-                command_line=command,
-                project_label=plan.label,
-                accessor_name=accessor_names[plan.project.directory],
-                loader_path=root_loader_path,
-                manifest_path=plan.manifest_path,
-                write_loader=False,
-            )
+    results = [
+        _write_project(
+            plan,
+            options=options,
+            loader_path=root_loader_path,
+            write_loader=False,
         )
+        for plan in plans
+    ]
 
     root_loader_path.parent.mkdir(parents=True, exist_ok=True)
     root_loader_path.write_bytes(root_loader_data)

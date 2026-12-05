@@ -11,11 +11,11 @@ fichiers générés et même sortie.
 - [x] Ajouter un test qui vérifie que les groupes d’accesseurs couvrent
   exactement les `defun` générés.
 - [x] Ajouter `py.typed` au paquet.
-- [ ] Introduire un dataclass interne `CodegenOptions` pour arrêter de faire
+- [x] Introduire un dataclass interne `CodegenOptions` pour arrêter de faire
   transiter 15 paramètres entre `__main__.py`, `codegen.py` et les helpers.
-- [ ] Éviter la double compilation/validation : `_plan_project` compile déjà le
-  schéma, puis `generate_project` recommence. Le plan doit porter les artefacts
-  nécessaires à l’écriture.
+- [x] Éviter la double compilation/validation : `_prepare_project` compile et
+  valide une seule fois, puis `_plan_project` et `_write_project` réutilisent
+  les artefacts.
 - [ ] Découper `codegen.py` (1 700+ lignes) en modules internes :
   - `git.py` : remote, hash, liens de source ;
   - `project.py` : plan de projet ;

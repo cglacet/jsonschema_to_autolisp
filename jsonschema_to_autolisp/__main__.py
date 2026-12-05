@@ -27,6 +27,7 @@ from rich.table import Table
 
 from .codegen import (
     DEFAULT_CODEGEN_ENCODING,
+    CodegenOptions,
     CodegenResult,
     WorkspaceResult,
     build_command_line,
@@ -861,24 +862,26 @@ def codegen_project(  # noqa: PLR0913, PLR0915 - options de codegen
                 description="Validation et génération",
             )
             command_line = build_command_line(
-                project_dir=source,
-                schema_output_dir=schema_output,
-                data_output_dir=data_output,
-                docs_output_dir=docs_output,
-                runtime_output=runtime_output,
-                prefix=prefix,
-                runtime_prefix=runtime_prefix,
-                encoding=encoding,
-                include_command=include_command,
-                include_schema=include_schema,
-                source_date=source_date,
-                generated_at=generated_at,
-                data_prefix=data_prefix,
-                data_list_prefix=data_list_prefix,
-                data_dict_prefix=data_dict_prefix,
-                data_id_field=data_id_field,
-                global_data=global_data,
-                quiet=quiet,
+                source,
+                CodegenOptions(
+                    schema_output_dir=Path(schema_output),
+                    data_output_dir=Path(data_output),
+                    docs_output_dir=Path(docs_output),
+                    runtime_output=runtime_output,
+                    prefix=prefix,
+                    runtime_prefix=runtime_prefix,
+                    encoding=encoding,
+                    include_command=include_command,
+                    include_schema=include_schema,
+                    source_date=source_date,
+                    generated_at=generated_at,
+                    data_prefix=data_prefix,
+                    data_list_prefix=data_list_prefix,
+                    data_dict_prefix=data_dict_prefix,
+                    data_id_field=data_id_field,
+                    global_data=global_data,
+                    quiet=quiet,
+                ),
             )
             if workspace.single:
                 result = generate_project(
