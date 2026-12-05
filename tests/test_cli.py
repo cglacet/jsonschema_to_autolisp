@@ -80,6 +80,7 @@ def test_version() -> None:
 def test_help_lists_options() -> None:
     result = run_cli("--help")
     assert result.returncode == 0, result.stderr
+    assert "data" in result.stdout
     for option in (
         "--runtime-prefix",
         "--no-runtime",
@@ -129,3 +130,186 @@ def test_output_write_error_is_reported(tmp_path: Path) -> None:
     assert result.returncode == 1
     assert "erreur :" in result.stderr
     assert "Traceback" not in result.stderr
+
+
+def test_data_command_writes_stdout_by_default(tmp_path: Path) -> None:
+    source = tmp_path / "person.json"
+    source.write_text(
+        json.dumps(
+            {
+                "name": "Alice",
+                "active": True,
+                "deletedAt": None,
+                "location": {"city": "Paris"},
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    result = run_cli("data", str(source))
+
+    assert result.returncode == 0, result.stderr
+    assert ";;; Source : person.json" in result.stdout
+    assert '(name . "Alice")' in result.stdout
+    assert "(active . true)" in result.stdout
+    assert "(deletedAt . null)" in result.stdout
+    assert '(city . "Paris")' in result.stdout
+    assert not source.with_suffix(".lsp").exists()
+
+
+def test_data_command_writes_output_file(tmp_path: Path) -> None:
+    source = tmp_path / "person.json"
+    source.write_text(json.dumps({"name": "Alice"}), encoding="utf-8")
+    output = tmp_path / "person.lsp"
+
+    result = run_cli("data", str(source), "-o", str(output))
+
+    assert result.returncode == 0, result.stderr
+    assert result.stdout == ""
+    text = output.read_text(encoding="utf-8")
+    assert ";;; Source : person.json" in text
+    assert '(name . "Alice")' in text
+
+
+def test_data_command_reads_stdin_and_writes_stdout() -> None:
+    result = run_cli("data", "-", input='{"name": "Alice"}')
+
+    assert result.returncode == 0, result.stderr
+    assert ";;; Source : <stdin>" in result.stdout
+    assert '(name . "Alice")' in result.stdout
+
+
+def test_data_command_uses_string_keys_when_needed(tmp_path: Path) -> None:
+    source = tmp_path / "data.json"
+    source.write_text(
+        json.dumps({"first name": "Alice", "safe": 1}),
+        encoding="utf-8",
+    )
+
+    result = run_cli("data", str(source))
+
+    assert result.returncode == 0, result.stderr
+    assert '("first name" . "Alice")' in result.stdout
+    assert '("safe" . 1)' in result.stdout
+
+
+def test_data_command_reports_invalid_json(tmp_path: Path) -> None:
+    source = tmp_path / "bad.json"
+    source.write_text("{", encoding="utf-8")
+
+    result = run_cli("data", str(source))
+
+    assert result.returncode == 1
+    assert "JSON invalide" in result.stderr
+
+
+def test_data_command_honours_encoding(tmp_path: Path) -> None:
+    source = tmp_path / "data.json"
+    source.write_text(json.dumps({"city": "Besançon"}), encoding="utf-8")
+    output = tmp_path / "data.lsp"
+
+    result = run_cli("data", str(source), "-o", str(output), "--encoding", "cp1252")
+
+    assert result.returncode == 0, result.stderr
+    assert "Besançon" in output.read_text(encoding="cp1252")
+
+
+def test_data_command_reports_unknown_encoding(tmp_path: Path) -> None:
+    source = tmp_path / "data.json"
+    source.write_text("{}", encoding="utf-8")
+
+    output = tmp_path / "data.lsp"
+    result = run_cli(
+        "data",
+        str(source),
+        "-o",
+        str(output),
+        "--encoding",
+        "not-an-encoding",
+    )
+
+    assert result.returncode == 1
+    assert "encodage inconnu" in result.stderr
+
+
+def test_data_command_keeps_the_first_duplicate_key(tmp_path: Path) -> None:
+    source = tmp_path / "data.json"
+    source.write_text('{"name": "Alice", "name": "Bob"}', encoding="utf-8")
+
+    result = run_cli("data", str(source))
+
+    assert result.returncode == 0, result.stderr
+    assert '(name . "Alice")' in result.stdout
+    assert "Bob" not in result.stdout
+
+
+def test_data_command_adds_optional_dates(tmp_path: Path) -> None:
+    source = tmp_path / "data.json"
+    source.write_text('{"name": "Alice"}', encoding="utf-8")
+
+    result = run_cli("data", str(source), "--source-date", "--generated-at")
+
+    assert result.returncode == 0, result.stderr
+    assert ";;; Date du JSON : " in result.stdout
+    assert ";;; Date de génération : " in result.stdout
+
+
+def test_data_command_accepts_utf8_bom(tmp_path: Path) -> None:
+    source = tmp_path / "data.json"
+    source.write_bytes('{"name": "Alice"}'.encode("utf-8-sig"))
+
+    result = run_cli("data", str(source))
+
+    assert result.returncode == 0, result.stderr
+    assert '(name . "Alice")' in result.stdout
+
+
+def test_data_command_accepts_explicit_stdout(tmp_path: Path) -> None:
+    source = tmp_path / "data.json"
+    source.write_text('{"name": "Alice"}', encoding="utf-8")
+
+    result = run_cli("data", str(source), "-o", "-")
+
+    assert result.returncode == 0, result.stderr
+    assert '(name . "Alice")' in result.stdout
+
+
+def test_data_command_reports_unencodable_output(tmp_path: Path) -> None:
+    source = tmp_path / "data.json"
+    source.write_text('{"city": "Besançon"}', encoding="utf-8")
+    output = tmp_path / "data.lsp"
+
+    result = run_cli("data", str(source), "-o", str(output), "--encoding", "ascii")
+
+    assert result.returncode == 1
+    assert "encodage impossible avec 'ascii'" in result.stderr
+    assert not output.exists()
+
+
+def test_data_command_reports_missing_source(tmp_path: Path) -> None:
+    result = run_cli("data", str(tmp_path / "missing.json"))
+
+    assert result.returncode == 1
+    assert "Traceback" not in result.stderr
+
+
+def test_data_command_reports_unsupported_control_characters(
+    tmp_path: Path,
+) -> None:
+    source = tmp_path / "data.json"
+    source.write_text('{"text": "a\\u0001b"}', encoding="utf-8")
+
+    result = run_cli("data", str(source))
+
+    assert result.returncode == 1
+    assert "caractère de contrôle" in result.stderr
+
+
+def test_data_command_reports_non_utf8_input(tmp_path: Path) -> None:
+    source = tmp_path / "data.json"
+    source.write_bytes(b'{"city": "Besan\xe7on"}')
+
+    result = run_cli("data", str(source))
+
+    assert result.returncode == 1
+    assert "UTF-8" in result.stderr

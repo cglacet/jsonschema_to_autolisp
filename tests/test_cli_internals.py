@@ -204,3 +204,52 @@ def test_run_reports_invalid_prefix(
 
     assert cli.run(str(schema_path), prefix="bad prefix", quiet=True) == 1
     assert "préfixe invalide" in output_stream.getvalue()
+
+
+def test_data_summary_reports_size(output_stream: io.StringIO) -> None:
+    cli._data_summary(42, "person.json", "person.lsp", False)
+
+    rendered = output_stream.getvalue()
+    assert "person.json" in rendered
+    assert "42 octets" in rendered
+
+
+def test_convert_data_writes_file(
+    output_stream: io.StringIO,
+    tmp_path: Path,
+) -> None:
+    source = write_schema(
+        tmp_path / "person.json",
+        {"name": "Alice", "active": True, "deletedAt": None},
+    )
+    output = tmp_path / "person.lsp"
+
+    assert (
+        cli.convert_data(
+            str(source),
+            output=str(output),
+            source_date=True,
+            generated_at=True,
+            quiet=True,
+        )
+        == 0
+    )
+    text = output.read_text(encoding="utf-8")
+    assert '(name . "Alice")' in text
+    assert "(active . true)" in text
+    assert "(deletedAt . null)" in text
+    assert ";;; Date du JSON :" in text
+    assert ";;; Date de génération :" in text
+
+
+def test_convert_data_reads_stdin_and_writes_stdout(
+    monkeypatch: pytest.MonkeyPatch,
+    output_stream: io.StringIO,
+) -> None:
+    monkeypatch.setattr(cli.sys, "stdin", io.StringIO('{"name": "Alice"}'))
+    stdout = io.StringIO()
+    monkeypatch.setattr(cli.sys, "stdout", stdout)
+
+    assert cli.convert_data("-", quiet=True) == 0
+    assert ";;; Source : <stdin>" in stdout.getvalue()
+    assert '(name . "Alice")' in stdout.getvalue()

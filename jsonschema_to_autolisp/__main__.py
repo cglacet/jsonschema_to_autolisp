@@ -27,6 +27,8 @@ from rich.table import Table
 
 from .compiler import SchemaCompiler
 from .emitters import DEFAULT_RUNTIME_PREFIX, accessor_count, emit_document
+from .json_to_lisp import DEFAULT_ENCODING as DEFAULT_DATA_ENCODING
+from .json_to_lisp import convert_json_data, parse_json_data
 from .model import TypeDef
 from .schema import Schema
 from .version import __version__
@@ -38,7 +40,7 @@ console = Console(stderr=True)
 app = App(
     name="jsc2lsp",
     version=f"jsc2lsp {VERSION}",
-    help="Génère des accesseurs AutoLISP en lecture seule depuis un JSON Schema.",
+    help="Génère des accesseurs AutoLISP ou convertit des données JSON.",
     help_format="rich",
 )
 
@@ -102,18 +104,22 @@ def _progress(quiet: bool) -> Progress:
     )
 
 
-def _banner(quiet: bool) -> None:
+def _banner(
+    quiet: bool,
+    subtitle: str = "JSON Schema → accesseurs AutoLISP en lecture seule",
+) -> None:
     """Affiche l'en-tête de l'outil sur un terminal.
 
     Args:
         quiet: Désactiver l'affichage.
+        subtitle: Ligne de description affichée sous le nom de l'outil.
     """
     if quiet or not console.is_terminal:
         return
     console.print(
         Panel.fit(
             f"[bold cyan]jsonschema-to-autolisp[/] [dim]v{VERSION}[/]\n"
-            "[dim]JSON Schema → accesseurs AutoLISP en lecture seule[/]",
+            f"[dim]{subtitle}[/]",
             border_style="cyan",
             padding=(0, 2),
         )
@@ -161,6 +167,29 @@ def _summary(
         f"[green]✓[/] {total} accesseurs, "
         f"{len(object_types)} types, "
         f"{len(generation.text.encode('utf-8'))} octets "
+        f"→ [bold]{escape(destination)}[/]"
+    )
+
+
+def _data_summary(
+    size: int,
+    source_name: str,
+    destination: str,
+    quiet: bool,
+) -> None:
+    """Affiche le résumé d'une conversion JSON → AutoLISP.
+
+    Args:
+        size: Taille du contenu produit, en octets.
+        source_name: Nom de la source.
+        destination: Libellé de la destination.
+        quiet: Désactiver l'affichage.
+    """
+    if quiet or not console.is_terminal:
+        return
+    console.print(f"[dim]Source :[/] {escape(source_name)}")
+    console.print(
+        f"[green]✓[/] Données converties ({size} octets) "
         f"→ [bold]{escape(destination)}[/]"
     )
 
@@ -268,7 +297,11 @@ def run(
     *,
     output: Annotated[
         str | None,
-        Parameter(name=["-o", "--output"], help="Fichier .lsp de sortie."),
+        Parameter(
+            name=["-o", "--output"],
+            help="Fichier .lsp de sortie.",
+            allow_leading_hyphen=True,
+        ),
     ] = None,
     prefix: Annotated[
         str,
@@ -368,6 +401,134 @@ def run(
 
     _summary(generation, output, quiet)
     return 0
+
+
+@app.command(name="data")
+def convert_data(
+    source: Annotated[
+        str,
+        Parameter(
+            help="Fichier JSON de données, ou - pour lire stdin.",
+            allow_leading_hyphen=True,
+        ),
+    ],
+    *,
+    output: Annotated[
+        str | None,
+        Parameter(
+            name=["-o", "--output"],
+            help="Fichier .lsp de sortie (défaut : stdout).",
+            allow_leading_hyphen=True,
+        ),
+    ] = None,
+    encoding: Annotated[
+        str,
+        Parameter(help="Encodage du fichier de sortie (utf-8 par défaut)."),
+    ] = DEFAULT_DATA_ENCODING,
+    source_date: Annotated[
+        bool,
+        Parameter(
+            help="Inclure la date de modification du fichier JSON.",
+            negative="",
+        ),
+    ] = False,
+    generated_at: Annotated[
+        bool,
+        Parameter(
+            help="Inclure la date de génération (sortie non reproductible).",
+            negative="",
+        ),
+    ] = False,
+    quiet: Annotated[
+        bool,
+        Parameter(help="Désactiver couleurs, progression et résumé.", negative=""),
+    ] = False,
+) -> int:
+    """Convertit des données JSON en expression AutoLISP.
+
+    Args:
+        source: Chemin du fichier JSON, ou ``-`` pour ``stdin``.
+        output: Fichier de sortie, ou ``None`` pour ``stdout``.
+        encoding: Encodage du fichier de sortie.
+        source_date: Inclure la date de modification du JSON.
+        generated_at: Inclure la date de génération.
+        quiet: Désactiver la progression et le résumé.
+
+    Returns:
+        ``0`` en cas de succès, ``1`` en cas d'erreur.
+    """
+    destination = output if output is not None else "-"
+    _banner(quiet, subtitle="Données JSON → littéraux AutoLISP en lecture seule")
+
+    try:
+        with _progress(quiet) as progress:
+            task = progress.add_task("Lecture du JSON", total=3)
+
+            if source == "-":
+                raw = sys.stdin.read()
+                source_name = "<stdin>"
+                source_modified_at = None
+            else:
+                path = Path(source)
+                raw = path.read_text(encoding="utf-8-sig")
+                source_name = path.name
+                source_modified_at = (
+                    datetime.fromtimestamp(path.stat().st_mtime, tz=UTC).isoformat(
+                        timespec="seconds"
+                    )
+                    if source_date
+                    else None
+                )
+
+            progress.update(task, advance=1, description="Conversion")
+            value = parse_json_data(raw)
+            text = convert_json_data(
+                value,
+                source_name=source_name,
+                source_modified_at=source_modified_at,
+                generated_at=(
+                    datetime.now(UTC).isoformat(timespec="seconds")
+                    if generated_at
+                    else None
+                ),
+            )
+
+            target = "Sortie" if destination == "-" else "Écriture"
+            progress.update(task, advance=1, description=target)
+            if destination == "-":
+                sys.stdout.write(text)
+                destination_label = "stdout"
+                size = len(text.encode("utf-8"))
+            else:
+                data = text.encode(encoding)
+                Path(destination).write_bytes(data)
+                destination_label = destination
+                size = len(data)
+            progress.update(task, advance=1)
+
+        _data_summary(size, source_name, destination_label, quiet)
+        return 0
+    except json.JSONDecodeError as exc:
+        _error(f"JSON invalide : {exc}")
+        return 1
+    except UnicodeDecodeError as exc:
+        _error(f"le fichier JSON doit être en UTF-8 : {exc}")
+        return 1
+    except UnicodeEncodeError as exc:
+        if destination == "-":
+            _error(f"écriture sur stdout impossible : {exc}")
+        else:
+            _error(
+                f"encodage impossible avec {encoding!r} : {exc}. "
+                "Utilisez --encoding utf-8."
+            )
+        return 1
+    except LookupError:
+        _error(f"encodage inconnu : {encoding!r}")
+        return 1
+    except (OSError, TypeError, ValueError) as exc:
+        _error(str(exc))
+        return 1
 
 
 if __name__ == "__main__":
