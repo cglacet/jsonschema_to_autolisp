@@ -322,6 +322,7 @@ def _workspace_summary(
     _output_table(
         [
             ("Workspace", escape(str(result.workspace.root))),
+            ("Chargeur", escape(str(result.loader_path))),
             ("Sortie schéma", escape(str(result.schema_output_dir))),
             ("Sortie données", escape(str(result.data_output_dir))),
             ("Sortie docs", escape(str(result.docs_output_dir))),

@@ -248,16 +248,22 @@ def test_workspace_loaders_run_in_velisp(velisp: str, tmp_path: Path) -> None:
         schema_output_dir=tmp_path / "out" / "schema",
         data_output_dir=tmp_path / "out" / "data",
         docs_output_dir=tmp_path / "out" / "docs",
-        runtime_output=tmp_path / "out" / "runtime",
+        runtime_output=tmp_path / "out" / "codegen_runtime.lsp",
         encoding="utf-8",
     )
-    clients_loader = tmp_path / "out" / "schema" / "clients" / "codegen_loader.lsp"
-    invoices_loader = tmp_path / "out" / "schema" / "invoices" / "codegen_loader.lsp"
-    script = f"""(load "{clients_loader.as_posix()}")
-(codegen_load_clients "{(tmp_path / "out").as_posix()}")
+    assert (tmp_path / "out" / "codegen_runtime.lsp").is_file()
+    (tmp_path / "out" / "data" / "clients" / "note.txt").write_text(
+        "ignore",
+        encoding="utf-8",
+    )
+    (tmp_path / "out" / "schema" / "clients" / "note.txt").write_text(
+        "ignore",
+        encoding="utf-8",
+    )
+    loader = tmp_path / "out" / "schema" / "codegen_loader.lsp"
+    script = f"""(load "{loader.as_posix()}")
+(codegen_load "{(tmp_path / "out").as_posix()}")
 (if (not (equal (client->name *donnee:client1*) "client1.json")) (exit 1))
-(load "{invoices_loader.as_posix()}")
-(codegen_load_invoices "{(tmp_path / "out").as_posix()}")
 (if (not (equal (invoice->amount *donnee:invoice1*) "invoice1.json"))
   (exit 1))
 (exit 0)

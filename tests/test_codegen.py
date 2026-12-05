@@ -178,10 +178,12 @@ def test_generate_project_without_runtime(tmp_path: Path) -> None:
     assert "(deletedAt . null)" in data_text
     assert "(defun jsc_get" not in data_text
     loader_text = result.loader_path.read_text(encoding="windows-1252")
+    assert "(defun codegen_load_dir (dossier" in loader_text
     assert "(defun codegen_load (dossier_codegen" in loader_text
     assert "@Param dossier_codegen" in loader_text
+    assert '(vl-directory-files base "*.lsp" 1)' in loader_text
     assert "(foreach sous_dossier (vl-directory-files base nil -1)" in loader_text
-    assert '"DATA"' in loader_text
+    assert '"DATA-OUTPUT"' in loader_text
     assert '(strcat base "/data-output")' in loader_text
     assert "CODEGEN_LOADER.LSP" in loader_text
     manifest_text = result.manifest_path.read_text(encoding="utf-8")
@@ -216,6 +218,7 @@ def test_generate_project_with_separate_runtime(tmp_path: Path) -> None:
     assert "--runtime-output" in accessor_text
     assert "--runtime-output" in runtime_text
     loader_text = result.loader_path.read_text(encoding="windows-1252")
+    assert "(defun codegen_load_dir (dossier" in loader_text
     assert "(defun codegen_load (dossier_codegen" in loader_text
     assert "(foreach sous_dossier (vl-directory-files base nil -1)" in loader_text
     assert '(strcat base "/output")' in loader_text

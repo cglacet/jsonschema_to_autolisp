@@ -12,6 +12,7 @@ from jsonschema_to_autolisp.codegen import (
     discover_workspace,
     generate_workspace,
 )
+from jsonschema_to_autolisp.paths import project_relative
 
 
 def write_project(
@@ -127,9 +128,10 @@ def test_generate_workspace_mirrors_outputs(tmp_path: Path) -> None:
     assert (schema_output / "invoices" / "invoices.schema.lsp").is_file()
     assert (data_output / "clients" / "client1.lsp").is_file()
     assert (data_output / "invoices" / "invoice1.lsp").is_file()
-    assert (schema_output / "clients" / "codegen_loader.lsp").is_file()
-    assert (schema_output / "invoices" / "codegen_loader.lsp").is_file()
-    assert not (schema_output / "codegen_loader.lsp").exists()
+    assert result.loader_path == schema_output / "codegen_loader.lsp"
+    assert (schema_output / "codegen_loader.lsp").is_file()
+    assert not (schema_output / "clients" / "codegen_loader.lsp").exists()
+    assert not (schema_output / "invoices" / "codegen_loader.lsp").exists()
     assert not (schema_output / "codegen_manifest.md").exists()
     assert not (schema_output / "clients" / "codegen_manifest.md").exists()
 
@@ -142,18 +144,21 @@ def test_generate_workspace_mirrors_outputs(tmp_path: Path) -> None:
     assert "*donnee:client1*" in manifest
     assert "*donnee:invoice1*" in manifest
     assert "Runtime : `../runtime/codegen_runtime.lsp`" in manifest
-    assert "`codegen_load_clients`" in manifest
-    assert "`codegen_load_invoices`" in manifest
+    assert "Fonction de chargement : `codegen_load`" in manifest
+    loader_path = schema_output / "codegen_loader.lsp"
+    root_path = tmp_path / "out"
+    assert f'(load "{project_relative(loader_path)}")' in manifest
+    assert f'(codegen_load "{project_relative(root_path)}")' in manifest
 
-    loader = (schema_output / "clients" / "codegen_loader.lsp").read_text(
-        encoding="windows-1252"
-    )
-    assert "(defun codegen_load_clients (dossier_codegen" in loader
+    loader = (schema_output / "codegen_loader.lsp").read_text(encoding="windows-1252")
+    assert "(defun codegen_load_dir (dossier" in loader
+    assert "(defun codegen_load (dossier_codegen" in loader
     assert "@Param dossier_codegen" in loader
-    assert '(strcat base "/runtime/codegen_runtime.lsp")' in loader
-    assert '(strcat base "/schema/clients")' in loader
-    assert '(strcat base "/data/clients")' in loader
+    assert '(strcat base "/data")' in loader
+    assert '"DATA"' in loader
     assert "CODEGEN_LOADER.LSP" in loader
+    assert "codegen_load_clients" not in loader
+    assert "codegen_load_invoices" not in loader
 
 
 def test_generate_workspace_without_runtime(tmp_path: Path) -> None:
@@ -169,11 +174,10 @@ def test_generate_workspace_without_runtime(tmp_path: Path) -> None:
     )
 
     assert result.runtime_path is None
-    loader = (schema_output / "clients" / "codegen_loader.lsp").read_text(
-        encoding="windows-1252"
-    )
-    assert "(defun codegen_load_clients (dossier_codegen" in loader
-    assert '(strcat base "/runtime' not in loader
+    assert result.loader_path == schema_output / "codegen_loader.lsp"
+    loader = (schema_output / "codegen_loader.lsp").read_text(encoding="windows-1252")
+    assert "(defun codegen_load (dossier_codegen" in loader
+    assert "codegen_runtime.lsp" not in loader
     manifest = (docs_output / "codegen_manifest.md").read_text(encoding="utf-8")
     assert "Runtime : non généré" in manifest
 
