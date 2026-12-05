@@ -136,7 +136,8 @@ Le chargeur généré importe le runtime, les accesseurs et toutes les données 
 
 Le même `codegen_load` fonctionne pour un projet unique et pour un workspace :
 il charge récursivement tous les `.lsp` générés, puis les données. Chaque
-`data/index.lsp` liste les variables disponibles pour son type.
+`data/index.lsp` liste les variables disponibles pour son type et, si le schéma
+définit un champ `id`, ajoute un dictionnaire indexé par cet identifiant.
 
 Les accesseurs se lisent ensuite comme des chemins :
 

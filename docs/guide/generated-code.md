@@ -80,7 +80,7 @@ La variante `person:address->city` part directement d’une adresse.
     Utilisez `(eq valeur 'missing)` pour distinguer une clé absente d’un `null`,
     d’un booléen ou d’une liste vide.
 
-## Listes de données par type
+## Listes et dictionnaires de données
 
 `codegen` écrit un `data/index.lsp` par projet. Il contient les symboles des
 variables de données du type racine :
@@ -95,11 +95,28 @@ Pour parcourir les jeux de données sans connaître leurs noms :
 (mapcar 'eval *liste_donnees:person*)
 ```
 
-Avec `--no-global-data`, la variable perd ses étoiles :
+Si le schéma définit un champ `id` à la racine, un dictionnaire indexé par cet
+identifiant est ajouté :
+
+```lisp
+(setq *dico_donnees:person* '((1 . *donnee:data1*) ("abc" . *donnee:data2*)))
+
+(assoc 1 *dico_donnees:person*) ; *donnee:data1*
+```
+
+Les fichiers qui n’ont pas d’identifiant restent dans la liste mais sont absents
+du dictionnaire.
+
+Avec `--no-global-data`, les variables perdent leurs étoiles :
 
 ```lisp
 (setq liste_donnees:person '(donnee:data1 donnee:data2))
+(setq dico_donnees:person '((1 . donnee:data1)))
 ```
+
+Les préfixes et le nom du champ se configurent avec `--data-list-prefix`,
+`--data-dict-prefix` et `--data-id-field`, ou leurs clés équivalentes dans
+`codegen.toml`.
 
 ## Clés symboles ou chaînes
 

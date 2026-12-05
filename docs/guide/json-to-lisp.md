@@ -156,11 +156,12 @@ deux formes. Avec le schéma `Person` :
 Une clé absente produit `'missing`. `'null` et `'missing` se propagent dans les
 accès imbriqués.
 
-!!! note "Listes par type"
+!!! note "Listes et dictionnaires par type"
 
     La commande `data` ne connaît pas le schéma et ne génère donc pas de liste
-    par type. `codegen` écrit un `data/index.lsp` par projet, par exemple
-    `*liste_donnees:person*`.
+    par type. `codegen` écrit un `data/index.lsp` par projet, avec une liste
+    `*liste_donnees:person*` et, si le schéma a un champ `id`, un dictionnaire
+    `*dico_donnees:person*`.
 
 ## Options
 

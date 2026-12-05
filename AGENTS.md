@@ -214,6 +214,9 @@ Options du projet `codegen` :
   `codegen_runtime.lsp` ; optionnel ;
 - `--prefix`, `--runtime-prefix` ;
 - `--data-prefix` : préfixe des variables de données, `donnee:` par défaut ;
+- `--data-list-prefix` : préfixe de la liste par type, `liste_donnees:` par défaut ;
+- `--data-dict-prefix` : préfixe du dictionnaire par ID, `dico_donnees:` par défaut ;
+- `--data-id-field` : champ JSON servant d'identifiant, `id` par défaut ;
 - `--global-data`, `--no-global-data` : créer ou non des variables globales ;
 - `--command`, `--no-command` : inclure ou non la commande dans les en-têtes ;
 - `--no-runtime-output` : ne pas produire de runtime malgré la configuration ;

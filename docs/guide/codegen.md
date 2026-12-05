@@ -204,6 +204,9 @@ Toutes ces options peuvent venir de la ligne de commande ou de
 | `--runtime-output` | fichier runtime, ou répertoire pour `codegen_runtime.lsp` ; optionnel |
 | `--prefix schme_` | préfixe commun des accesseurs |
 | `--data-prefix app_` | préfixe des variables de données (`donnee:` par défaut) |
+| `--data-list-prefix liste_app:` | préfixe de la liste par type (`liste_donnees:` par défaut) |
+| `--data-dict-prefix dico_app:` | préfixe du dictionnaire par ID (`dico_donnees:` par défaut) |
+| `--data-id-field uuid` | champ JSON servant d’identifiant (`id` par défaut) |
 | `--no-global-data` | retirer les étoiles et la ligne `@Global` |
 | `--runtime-prefix rt_` | préfixe des helpers runtime |
 | `--encoding` | encodage des fichiers `.lsp` (`windows-1252` par défaut) |

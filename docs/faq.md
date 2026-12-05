@@ -37,8 +37,9 @@ fonctions à cibler lorsque le point d'entrée est précis.
     par `json_to_lisp.py`, utilisée par `data_variable_name` et
     `convert_json_data`, puis validée par `validate_data_prefix`.
 
-    Les options `--data-prefix` sont déclarées dans `__main__.py` et
-    transmises par `codegen.py`.
+    Les options `--data-prefix`, `--data-list-prefix`, `--data-dict-prefix` et
+    `--data-id-field` sont déclarées dans `__main__.py` et transmises par
+    `codegen.py`.
 
 ??? question "Je veux que les doublons de clés JSON conservent la dernière valeur au lieu de la première."
 
@@ -158,10 +159,13 @@ fonctions à cibler lorsque le point d'entrée est précis.
 
 ??? question "Je veux retrouver toutes les données générées pour un type."
 
-    `generate_project` écrit un `data/index.lsp` par projet. Le nom de la liste
-    vient de `data_list_variable_name` (`json_to_lisp.py`), et le contenu est
-    produit par `_data_index_text` (`codegen.py`). Utilisez
-    `(mapcar 'eval *liste_donnees:person*)` pour parcourir les données.
+    `generate_project` écrit un `data/index.lsp` par projet. Les noms viennent
+    de `data_list_variable_name` et `data_dict_variable_name`
+    (`json_to_lisp.py`), et le contenu est produit par `_data_index_text`
+    (`codegen.py`). Le dictionnaire n'est généré que si le schéma contient le
+    champ `id` configuré. Utilisez `(mapcar 'eval *liste_donnees:person*)` pour
+    parcourir les données et `(assoc id *dico_donnees:person*)` pour en cibler
+    une.
 
 ??? question "Je veux lier chaque fichier JSON source depuis les pages projet."
 
