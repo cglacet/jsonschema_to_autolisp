@@ -146,6 +146,7 @@ def load_codegen_config(path: Path) -> CodegenConfig:
                     "data_output",
                     "docs_output",
                     "runtime_output",
+                    "data_id_field",
                 }
                 and not value.strip()
             ):

@@ -89,6 +89,13 @@ def test_load_codegen_config_rejects_empty_required_path(tmp_path: Path) -> None
         load_codegen_config(path)
 
 
+def test_load_codegen_config_rejects_empty_id_field(tmp_path: Path) -> None:
+    path = write_config(tmp_path / "codegen.toml", 'data_id_field = "  "\n')
+
+    with pytest.raises(ValueError, match="data_id_field ne peut pas être vide"):
+        load_codegen_config(path)
+
+
 def test_load_codegen_config_reports_invalid_toml(tmp_path: Path) -> None:
     path = write_config(tmp_path / "codegen.toml", "source = [\n")
 

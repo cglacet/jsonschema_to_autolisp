@@ -132,6 +132,11 @@ def test_generate_workspace_mirrors_outputs(  # noqa: PLR0915
 
     assert len(result.projects) == len(workspace.projects)
     assert result.runtime_path == runtime / "codegen_runtime.lsp"
+    runtime_text = result.runtime_path.read_text(encoding="windows-1252")
+    assert f";;; Source : {project_relative(root)}" in runtime_text
+    assert project_relative(root / "invoices" / "invoices.schema.json") not in (
+        runtime_text
+    )
     assert (schema_output / "clients.schema.lsp").is_file()
     assert (schema_output / "invoices.schema.lsp").is_file()
     assert (data_output / "clients" / "client1.lsp").is_file()

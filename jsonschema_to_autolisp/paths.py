@@ -115,3 +115,24 @@ def repository_file_url(path: str | Path) -> str | None:
     host = urlsplit(repository).hostname or ""
     separator = "/-/blob/HEAD/" if "gitlab" in host else "/blob/HEAD/"
     return f"{repository}{separator}{quote(relative, safe='/')}"
+
+
+def relative_path(target: str | Path, base: str | Path) -> str:
+    """Retourne un chemin relatif portable pour AutoLISP.
+
+    Args:
+        target: Chemin à exprimer.
+        base: Répertoire de référence.
+
+    Returns:
+        Le chemin relatif avec des séparateurs POSIX, ou absolu si les volumes
+        diffèrent.
+    """
+    try:
+        relative = os.path.relpath(
+            Path(target).resolve(strict=False),
+            Path(base).resolve(strict=False),
+        )
+    except ValueError:
+        return Path(target).resolve(strict=False).as_posix()
+    return Path(relative).as_posix()

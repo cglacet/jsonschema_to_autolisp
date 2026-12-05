@@ -89,7 +89,11 @@ jsonschema_to_autolisp/
   schema.py     # helpers d'inspection JSON Schema
   emitters.py   # graphe -> code et documentation AutoLISP
   json_to_lisp.py # JSON -> littéraux AutoLISP
-  codegen.py    # projet complet : découverte, validation, sorties
+  discovery.py  # découverte des projets et workspaces
+  loader.py     # génération du chargeur AutoLISP
+  manifest.py   # génération des pages Markdown
+  errors.py     # erreur partagée
+  codegen.py    # orchestration : validation, plans, écriture
   config.py     # chargement de codegen.toml
   paths.py      # chemins affichés dans les sorties
   runtime.lsp   # jsc_get, jsc_nth, sentinelles et helpers

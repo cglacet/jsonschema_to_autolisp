@@ -306,6 +306,103 @@ def test_generate_project_custom_data_structures(tmp_path: Path) -> None:
     assert '(setq dico:person \'(("a" . app:data1)))' in text
 
 
+def test_generate_project_rejects_list_dict_collision(tmp_path: Path) -> None:
+    project = discover_project(write_id_project(tmp_path / "project"))
+
+    with pytest.raises(ProjectError, match="collision entre la liste"):
+        generate_project(
+            project,
+            schema_output_dir=tmp_path / "schema",
+            data_output_dir=tmp_path / "data",
+            docs_output_dir=tmp_path / "docs",
+            data_list_prefix="x:",
+            data_dict_prefix="x:",
+        )
+
+
+def test_generate_project_rejects_empty_id_field(tmp_path: Path) -> None:
+    project = discover_project(write_id_project(tmp_path / "project"))
+
+    with pytest.raises(ProjectError, match="data_id_field"):
+        generate_project(
+            project,
+            schema_output_dir=tmp_path / "schema",
+            data_output_dir=tmp_path / "data",
+            docs_output_dir=tmp_path / "docs",
+            data_id_field="",
+        )
+
+
+def test_generate_project_rejects_duplicate_ids(tmp_path: Path) -> None:
+    project_dir = tmp_path / "project"
+    project_dir.mkdir()
+    (project_dir / "schema.json").write_text(
+        json.dumps(
+            {
+                "title": "Person",
+                "type": "object",
+                "properties": {
+                    "id": {"type": "integer"},
+                    "name": {"type": "string"},
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    for name in ("data1.json", "data2.json"):
+        (project_dir / name).write_text(
+            json.dumps({"id": 1, "name": name}),
+            encoding="utf-8",
+        )
+    project = discover_project(project_dir)
+
+    with pytest.raises(ProjectError, match="id 1 défini"):
+        generate_project(
+            project,
+            schema_output_dir=tmp_path / "schema",
+            data_output_dir=tmp_path / "data",
+            docs_output_dir=tmp_path / "docs",
+        )
+
+
+def test_generate_project_dictionary_with_root_ref(tmp_path: Path) -> None:
+    project_dir = tmp_path / "project"
+    project_dir.mkdir()
+    (project_dir / "schema.json").write_text(
+        json.dumps(
+            {
+                "$ref": "#/$defs/Person",
+                "$defs": {
+                    "Person": {
+                        "title": "Person",
+                        "type": "object",
+                        "properties": {
+                            "id": {"type": "integer"},
+                            "name": {"type": "string"},
+                        },
+                    }
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    (project_dir / "data1.json").write_text(
+        json.dumps({"id": 1, "name": "Alice"}),
+        encoding="utf-8",
+    )
+    project = discover_project(project_dir)
+
+    generate_project(
+        project,
+        schema_output_dir=tmp_path / "schema",
+        data_output_dir=tmp_path / "data",
+        docs_output_dir=tmp_path / "docs",
+    )
+
+    text = (tmp_path / "data" / "index.lsp").read_text(encoding="windows-1252")
+    assert "(setq *dico_donnees:person* '((1 . *donnee:data1*)))" in text
+
+
 def test_generate_project_can_omit_the_command(tmp_path: Path) -> None:
     project = discover_project(write_project(tmp_path / "project"))
     schema_output = tmp_path / "schema"

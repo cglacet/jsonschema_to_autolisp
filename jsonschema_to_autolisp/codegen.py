@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import os
 import re
 import shlex
@@ -16,15 +15,21 @@ from jsonschema import validators
 from jsonschema.exceptions import best_match
 
 from .compiler import SchemaCompiler
+from .discovery import (
+    Project,
+    Workspace,
+    discover_project,  # noqa: F401 - réexport public
+    discover_workspace,  # noqa: F401 - réexport public
+    read_json,
+)
 from .emitters import (
     DEFAULT_RUNTIME_PREFIX,
     _inline_text,
-    _lisp_string,
     accessor_count,
-    accessor_groups,
     emit_document,
     emit_runtime,
 )
+from .errors import ProjectError
 from .json_to_lisp import (
     DEFAULT_DATA_DICT_PREFIX,
     DEFAULT_DATA_ID_FIELD,
@@ -34,46 +39,27 @@ from .json_to_lisp import (
     data_dict_variable_name,
     data_list_variable_name,
     data_variable_name,
-    parse_json_data,
     to_lisp,
+)
+from .loader import LOADER_NAME, loader_text
+from .manifest import (
+    ROOT_MANIFEST_NAME,
+    manifest_text,
+    project_manifest_name,
+    workspace_manifest_text,
+)
+from .manifest import (
+    manifest_path as default_manifest_path,
 )
 from .model import TypeDef
 from .names import identifier
-from .paths import project_relative, repository_file_url
+from .paths import project_relative
 from .schema import Schema
 from .version import __version__, repository_hash
 
 DEFAULT_RUNTIME_NAME = "codegen_runtime.lsp"
-LOADER_NAME = "codegen_loader.lsp"
-LOADER_FUNCTION = "codegen_load"
 DATA_INDEX_NAME = "index.lsp"
-ROOT_MANIFEST_NAME = "index.md"
 DEFAULT_CODEGEN_ENCODING = "windows-1252"
-
-_SCHEMA_NAMES = {"schema.json", "json-schema.json"}
-_SCHEMA_HINTS = {
-    "$id",
-    "$schema",
-    "$defs",
-    "additionalProperties",
-    "definitions",
-    "patternProperties",
-    "properties",
-    "required",
-}
-_SCHEMA_TYPES = {
-    "array",
-    "boolean",
-    "integer",
-    "null",
-    "number",
-    "object",
-    "string",
-}
-
-
-class ProjectError(ValueError):
-    """Erreur lisible de découverte, de validation ou de génération."""
 
 
 @dataclass(frozen=True)
@@ -179,36 +165,6 @@ class WorkspaceResult:
 
 
 @dataclass(frozen=True)
-class Project:
-    """Sources découvertes dans un répertoire de projet.
-
-    Attributes:
-        directory: Répertoire d'entrée.
-        schema_path: Fichier JSON Schema unique.
-        data_paths: Fichiers de données à convertir.
-    """
-
-    directory: Path
-    schema_path: Path
-    data_paths: tuple[Path, ...]
-
-
-@dataclass(frozen=True)
-class Workspace:
-    """Projets découverts dans un workspace.
-
-    Attributes:
-        root: Répertoire racine.
-        projects: Projets à générer.
-        single: ``True`` quand la racine est elle-même un projet unique.
-    """
-
-    root: Path
-    projects: tuple[Project, ...]
-    single: bool
-
-
-@dataclass(frozen=True)
 class ProjectPlan:
     """Métadonnées validées d'un projet avant écriture.
 
@@ -226,6 +182,7 @@ class ProjectPlan:
         data_variable_sources: Sources des variables, indexées par variable.
         list_variable: Variable qui liste les données du type racine.
         dict_variable: Variable du dictionnaire par ID, si le schéma en définit un.
+        dictionary_entries: Couples identifiant et variable du dictionnaire.
         root_type: Nom AutoLISP du type racine.
         codegen_root: Racine commune des sorties codegen.
         manifest_path: Manifeste du projet dans la documentation.
@@ -246,6 +203,7 @@ class ProjectPlan:
     data_variable_sources: dict[str, Path]
     list_variable: str
     dict_variable: str | None
+    dictionary_entries: list[tuple[object, str]]
     root_type: str
     codegen_root: Path
     manifest_path: Path
@@ -297,151 +255,6 @@ class CodegenResult:
     encoding: str
     command_line: str
     project_label: str = "."
-
-
-def _read_json(path: Path) -> object:
-    """Lit un fichier JSON en UTF-8 et avec la règle de première occurrence.
-
-    Args:
-        path: Fichier JSON à lire.
-
-    Returns:
-        La valeur JSON analysée.
-
-    Raises:
-        ProjectError: Si le fichier n'est pas lisible, n'est pas en UTF-8 ou
-            n'est pas du JSON valide.
-    """
-    try:
-        text = path.read_text(encoding="utf-8-sig")
-    except UnicodeDecodeError as exc:
-        raise ProjectError(f"{path.name} : le fichier doit être en UTF-8") from exc
-    except OSError as exc:
-        raise ProjectError(f"{path.name} : {exc}") from exc
-    try:
-        return parse_json_data(text)
-    except json.JSONDecodeError as exc:
-        raise ProjectError(f"{path.name} : JSON invalide : {exc}") from exc
-
-
-def _has_schema_name(path: Path) -> bool:
-    """Indique si le nom du fichier désigne explicitement un schéma."""
-    name = path.name.casefold()
-    return name in _SCHEMA_NAMES or name.endswith(".schema.json")
-
-
-def _looks_like_schema(path: Path) -> bool:
-    """Détecte un schéma par quelques mots-clés structurels."""
-    value = _read_json(path)
-    if not isinstance(value, dict):
-        return False
-    if _SCHEMA_HINTS.intersection(value):
-        return True
-    type_ = value.get("type")
-    if isinstance(type_, str):
-        return type_ in _SCHEMA_TYPES
-    return isinstance(type_, list) and any(item in _SCHEMA_TYPES for item in type_)
-
-
-def discover_project(directory: str | Path) -> Project:
-    """Trouve le schéma et les données d'un répertoire.
-
-    La priorité va aux noms ``schema.json``, ``json-schema.json`` et
-    ``*.schema.json``. Sinon, un unique fichier JSON qui ressemble à un schéma
-    est retenu. Les autres fichiers ``.json`` sont des données.
-
-    Args:
-        directory: Répertoire contenant un schéma et au moins une donnée.
-
-    Returns:
-        Les chemins du schéma et des données, triés.
-
-    Raises:
-        ProjectError: Si le répertoire est absent, vide, ambigu ou sans donnée.
-    """
-    root = Path(directory).expanduser()
-    if not root.is_dir():
-        raise ProjectError(f"répertoire introuvable : {root}")
-
-    json_files = sorted(
-        path
-        for path in root.iterdir()
-        if path.is_file() and path.suffix.casefold() == ".json"
-    )
-    if not json_files:
-        raise ProjectError(f"aucun fichier JSON dans {root}")
-
-    named = [path for path in json_files if _has_schema_name(path)]
-    if len(named) > 1:
-        names = ", ".join(path.name for path in named)
-        raise ProjectError(f"plusieurs schémas candidats : {names}")
-
-    if named:
-        schema_path = named[0]
-    else:
-        hints = [path for path in json_files if _looks_like_schema(path)]
-        if len(hints) > 1:
-            names = ", ".join(path.name for path in hints)
-            raise ProjectError(f"plusieurs schémas candidats : {names}")
-        if hints:
-            schema_path = hints[0]
-        elif len(json_files) == 1:
-            schema_path = json_files[0]
-        else:
-            raise ProjectError(
-                "impossible d'identifier le schéma ; nommez-le schema.json "
-                "ou *.schema.json"
-            )
-
-    data_paths = tuple(path for path in json_files if path != schema_path)
-    if not data_paths:
-        raise ProjectError(f"aucune donnée JSON à côté de {schema_path.name}")
-
-    return Project(root, schema_path, data_paths)
-
-
-def discover_workspace(
-    directory: str | Path,
-    *,
-    exclude_dirs: tuple[str | Path, ...] = (),
-) -> Workspace:
-    """Découvre un projet unique ou plusieurs projets imbriqués.
-
-    Un répertoire est un projet dès qu'il contient un schéma unique et au moins
-    une donnée JSON directe. La recherche ne descend pas dans un projet trouvé.
-
-    Args:
-        directory: Racine du workspace.
-        exclude_dirs: Répertoires à ignorer, par exemple les sorties.
-
-    Returns:
-        Le workspace découvert.
-
-    Raises:
-        ProjectError: Si aucun projet ou si un répertoire JSON est ambigu.
-    """
-    root = Path(directory).expanduser().resolve()
-    excludes = {Path(path).expanduser().resolve(strict=False) for path in exclude_dirs}
-    projects = []
-    for current, dirnames, filenames in os.walk(root, topdown=True, followlinks=False):
-        current_path = Path(current)
-        dirnames[:] = sorted(
-            name
-            for name in dirnames
-            if not name.startswith(".")
-            and name not in {"__pycache__", "node_modules"}
-            and (current_path / name).resolve(strict=False) not in excludes
-        )
-        if not any(name.casefold().endswith(".json") for name in filenames):
-            continue
-        project = discover_project(current_path)
-        projects.append(project)
-        dirnames[:] = []
-
-    if not projects:
-        raise ProjectError(f"aucun projet JSON trouvé dans {root}")
-    single = len(projects) == 1 and projects[0].directory == root
-    return Workspace(root, tuple(projects), single)
 
 
 def resolve_runtime_path(value: str | Path) -> Path:
@@ -617,13 +430,13 @@ def _prepare_project(project: Project) -> PreparedProject:
         ProjectError: Si le schéma ou les données sont invalides.
         jsonschema.exceptions.SchemaError: Si le schéma est invalide.
     """
-    schema = _read_json(project.schema_path)
+    schema = read_json(project.schema_path)
     if not isinstance(schema, (dict, bool)):
         raise ProjectError(
             f"{project.schema_path.name} : le schéma doit être un objet ou "
             "un booléen JSON"
         )
-    values = {path: _read_json(path) for path in project.data_paths}
+    values = {path: read_json(path) for path in project.data_paths}
     compiler = SchemaCompiler(
         schema,
         base_uri=project.schema_path.resolve().as_uri(),
@@ -697,8 +510,11 @@ def _plan_project(
     _check_data_variable_collisions(variable_entries)
     data_variable_sources = dict(variable_entries)
 
+    if not options.data_id_field.strip():
+        raise ProjectError("data_id_field ne peut pas être vide")
     fallback = label if label not in {"", "."} else "root"
     root_type = types[0].name if types else identifier(fallback)
+    root_schema = types[0].schema if types else schema
     list_variable = data_list_variable_name(
         root_type,
         prefix=options.data_list_prefix,
@@ -710,9 +526,13 @@ def _plan_project(
             prefix=options.data_dict_prefix,
             global_data=options.global_data,
         )
-        if _root_has_field(schema, options.data_id_field)
+        if _root_has_field(root_schema, options.data_id_field)
         else None
     )
+    if dict_variable is not None and list_variable == dict_variable:
+        raise ProjectError(
+            f"{list_variable} : collision entre la liste et le dictionnaire de données"
+        )
     for reserved in (list_variable, dict_variable):
         if reserved is not None and reserved in data_variable_sources:
             raise ProjectError(
@@ -720,7 +540,27 @@ def _plan_project(
                 "variable de données"
             )
 
-    resolved_manifest_path = manifest_path or _manifest_path(docs_output_dir, label)
+    dictionary_entries: list[tuple[object, str]] = []
+    if dict_variable is not None:
+        seen_ids: dict[str, str] = {}
+        for path, output in zip(project.data_paths, data_outputs, strict=True):
+            value = prepared.values[path]
+            if not isinstance(value, dict) or options.data_id_field not in value:
+                continue
+            identifier_lisp = to_lisp(value[options.data_id_field])
+            variable = data_variables[output]
+            previous = seen_ids.get(identifier_lisp)
+            if previous is not None:
+                raise ProjectError(
+                    f"{options.data_id_field} {identifier_lisp} défini dans "
+                    f"{previous} et {variable}"
+                )
+            seen_ids[identifier_lisp] = variable
+            dictionary_entries.append((value[options.data_id_field], variable))
+
+    resolved_manifest_path = manifest_path or default_manifest_path(
+        docs_output_dir, label
+    )
     return ProjectPlan(
         project=project,
         prepared=prepared,
@@ -735,6 +575,7 @@ def _plan_project(
         data_variable_sources=data_variable_sources,
         list_variable=list_variable,
         dict_variable=dict_variable,
+        dictionary_entries=dictionary_entries,
         root_type=root_type,
         codegen_root=codegen_root,
         manifest_path=resolved_manifest_path,
@@ -838,24 +679,6 @@ def _common_root(paths: list[Path]) -> Path:
     return Path(common)
 
 
-def _project_manifest_name(label: str) -> str:
-    """Construit le nom plat du manifeste d'un projet.
-
-    Args:
-        label: Chemin relatif du projet dans le workspace.
-
-    Returns:
-        Un nom de fichier Markdown sans sous-répertoire.
-    """
-    return identifier(label) + ".md"
-
-
-def _manifest_path(docs_output_dir: Path, label: str) -> Path:
-    """Retourne le manifeste racine ou le manifeste plat d'un projet."""
-    name = ROOT_MANIFEST_NAME if label in {"", "."} else _project_manifest_name(label)
-    return docs_output_dir / name
-
-
 def _workspace_accessor_names(workspace: Workspace) -> dict[Path, str]:
     """Choisit un nom d'accesseur unique pour chaque projet du workspace.
 
@@ -891,159 +714,6 @@ def _workspace_accessor_names(workspace: Workspace) -> dict[Path, str]:
             raise ProjectError(f"collision de fichiers de sortie : {name}")
         owners[name] = project
     return names
-
-
-def _relative_path(target: Path, base: Path) -> str:
-    """Retourne un chemin relatif portable pour AutoLISP."""
-    try:
-        relative = os.path.relpath(
-            target.resolve(strict=False),
-            base.resolve(strict=False),
-        )
-    except ValueError:
-        return target.resolve(strict=False).as_posix()
-    return Path(relative).as_posix()
-
-
-def _loader_text(
-    *,
-    source_name: str,
-    command_line: str | None,
-    loader_path: Path,
-    codegen_root: Path,
-    data_dir: Path,
-    generated_at: str | None,
-) -> str:
-    """Produit le chargeur AutoLISP commun aux projets et aux workspaces.
-
-    Le chargeur parcourt récursivement les dossiers, charge tous les fichiers
-    ``.lsp`` sauf lui-même, puis charge le dossier de données.
-
-    Args:
-        source_name: Nom affiché de la source.
-        command_line: Commande à rappeler dans l'en-tête, ou ``None``.
-        loader_path: Fichier du chargeur, utilisé pour s'exclure lui-même.
-        codegen_root: Racine commune des sorties.
-        data_dir: Répertoire racine des données.
-        generated_at: Date de génération, ou ``None``.
-
-    Returns:
-        Le contenu du fichier ``codegen_loader.lsp``.
-    """
-    loader_name = loader_path.name.upper()
-    loader_abs = project_relative(loader_path)
-    root_abs = project_relative(codegen_root)
-    data_relative = _relative_path(data_dir, codegen_root)
-    data_name: str | None = None
-    data_suffix: str | None = None
-    if data_relative not in {"", "."}:
-        parts = Path(data_relative).parts
-        data_name = parts[-1]
-        data_suffix = "/" + data_relative
-
-    lines = [
-        ";;; Généré par jsonschema-to-autolisp. Ne pas modifier.",
-        f";;; Version : {__version__}",
-    ]
-    commit = repository_hash()
-    if commit:
-        lines.append(f";;; Commit jsc2lsp : {commit}")
-    lines.append(f";;; Source : {_inline_text(source_name)}")
-    if command_line:
-        lines.append(f";;; Commande : {_inline_text(command_line)}")
-    if generated_at:
-        lines.append(f";;; Date de génération : {_inline_text(generated_at)}")
-    lines.extend(
-        [
-            ";;; Chargeur AutoLISP.",
-            ";;;",
-            ";;; Utilisation :",
-            f';;;   (load "{loader_abs}")',
-            f';;;   ({LOADER_FUNCTION} "{root_abs}")',
-            "",
-            ";| @Global",
-            "   Charge récursivement tous les fichiers AutoLISP générés.",
-            "   @Param dossier <String> : Dossier à parcourir.",
-            "   @Returns <T, nil> T si au moins un fichier a été chargé, nil sinon.",
-            "|;",
-            "(defun codegen_load_dir (dossier / charge sous_dossier fichier)",
-            "  (setq charge nil)",
-            '  (foreach fichier (vl-directory-files dossier "*.lsp" 1)',
-            f'    (if (not (equal (strcase fichier) "{loader_name}"))',
-            "      (progn",
-            '        (load (strcat dossier "/" fichier))',
-            "        (setq charge T)",
-            "      )",
-            "    )",
-            "  )",
-            "  (foreach sous_dossier (vl-directory-files dossier nil -1)",
-            '    (if (not (member (strcase sous_dossier) \'("." "..")))',
-            '      (if (codegen_load_dir (strcat dossier "/" sous_dossier))',
-            "        (setq charge T)",
-            "      )",
-            "    )",
-            "  )",
-            "  charge",
-            ")",
-            "",
-            ";| @Global",
-            "   Charge le runtime, les accesseurs et les données.",
-            "   @Param dossier_codegen <String> : Répertoire racine de codegen.",
-            "   @Returns <T, nil> T si au moins un fichier a été chargé, nil sinon.",
-            "|;",
-            f"(defun {LOADER_FUNCTION} "
-            "(dossier_codegen / base charge sous_dossier fichier)",
-            '  (setq base (vl-string-right-trim "\\\\/" dossier_codegen))',
-            "  (setq charge nil)",
-            '  (foreach fichier (vl-directory-files base "*.lsp" 1)',
-            f'    (if (not (equal (strcase fichier) "{loader_name}"))',
-            "      (progn",
-            '        (load (strcat base "/" fichier))',
-            "        (setq charge T)",
-            "      )",
-            "    )",
-            "  )",
-            "  (foreach sous_dossier (vl-directory-files base nil -1)",
-        ]
-    )
-    if data_name is not None:
-        data_literal = _lisp_string(data_name.upper())
-        lines.extend(
-            [
-                '    (if (not (member (strcase sous_dossier) \'("." "..")))',
-                f"      (if (not (equal (strcase sous_dossier) {data_literal}))",
-                '        (if (codegen_load_dir (strcat base "/" sous_dossier))',
-                "          (setq charge T)",
-                "        )",
-                "      )",
-                "    )",
-                "  )",
-            ]
-        )
-    else:
-        lines.extend(
-            [
-                '    (if (not (member (strcase sous_dossier) \'("." "..")))',
-                '      (if (codegen_load_dir (strcat base "/" sous_dossier))',
-                "        (setq charge T)",
-                "      )",
-                "    )",
-                "  )",
-            ]
-        )
-    if data_suffix is not None:
-        data_suffix_literal = _lisp_string(data_suffix)
-        lines.extend(
-            [
-                f"  (if (vl-file-directory-p (strcat base {data_suffix_literal}))",
-                f"    (if (codegen_load_dir (strcat base {data_suffix_literal}))",
-                "      (setq charge T)",
-                "    )",
-                "  )",
-            ]
-        )
-    lines.extend(["  charge", ")"])
-    return "\n".join(lines).rstrip() + "\n"
 
 
 def _data_index_text(
@@ -1145,176 +815,13 @@ def _data_index_text(
     return "\n".join(lines).rstrip() + "\n"
 
 
-def _manifest_text(
-    *,
-    types: list[TypeDef],
-    prefix: str,
-    loader_path: Path,
-    codegen_root: Path,
-    data_variables: list[tuple[str, Path]],
-    project_label: str | None = None,
-) -> str:
-    """Produit la page Zensical d'un projet à partir des accesseurs générés.
-
-    Args:
-        types: Types compilés du projet.
-        prefix: Préfixe commun des accesseurs.
-        loader_path: Chargeur commun du projet.
-        codegen_root: Racine des sorties, passée à ``codegen_load``.
-        data_variables: Variables générées et fichiers JSON source.
-        project_label: Libellé du projet, utilisé si aucun type n'est disponible.
-
-    Returns:
-        Le contenu Markdown du manifeste du projet.
-    """
-    fallback = project_label if project_label not in {None, "", "."} else "code"
-    root_type = types[0].name if types else identifier(fallback)
-    loader_name = project_relative(loader_path)
-    root_name = project_relative(codegen_root)
-    lines = [
-        "---",
-        "icon: lucide/file-code-2",
-        "---",
-        "",
-        f"# Code autogénéré type `{root_type}`",
-        "",
-        "Ces fonctions et données peuvent être chargées via la commande :",
-        "",
-        "```lisp",
-        ";;; Utilisation :",
-        f'(load "{loader_name}")',
-        f'({LOADER_FUNCTION} "{root_name}")',
-        "```",
-        "",
-        "## Variables de données générés",
-        "",
-    ]
-    if data_variables:
-        lines.extend(
-            [
-                "Par exemple :",
-                "",
-                f"::: {data_variables[0][0]}",
-                "    options:",
-                "        heading_level: 3",
-                "        show_description: true",
-                "",
-                "### Liste complète",
-                "",
-                "| Variable | Fichier JSON |",
-                "|---|---|",
-            ]
-        )
-        for variable, source in data_variables:
-            link = repository_file_url(source)
-            filename = f"`{source.name}`"
-            cell = f"[{filename}]({link})" if link is not None else filename
-            lines.append(f"| `{variable}` | {cell} |")
-    else:
-        lines.append("Aucune variable de données générée.")
-    lines.extend(
-        [
-            "",
-            "## Fonctions pour lire les données",
-            "",
-            "Le plus simple pour retrouver des commandes de lecture de données",
-            f"est d'utiliser l'auto-complete vscode, écrivez `{root_type}->`",
-            f"ou `{root_type}:` pour trouver respectivement un accesseur ou un type.",
-        ]
-    )
-    groups = accessor_groups(types, prefix=prefix)
-    if not groups:
-        lines.extend(["", "Aucun accesseur généré."])
-    for td, names in groups:
-        lines.extend(["", f"### Type `{td.name}`", ""])
-        for name in names:
-            lines.extend(
-                [
-                    f"::: {name}",
-                    "    options:",
-                    "        hide_heading: true",
-                    "        show_signature: true",
-                    "",
-                ]
-            )
-    return "\n".join(lines).replace("\n\n\n", "\n\n").rstrip() + "\n"
-
-
-def _workspace_manifest_text(
-    workspace: Workspace,
-    plans: list[ProjectPlan],
-    *,
-    schema_output_dir: Path,
-    data_output_dir: Path,
-    docs_output_dir: Path,
-    runtime_path: Path | None,
-    command_line: str,
-) -> str:
-    """Produit l'index Markdown racine d'un workspace Zensical.
-
-    Args:
-        workspace: Workspace traité.
-        plans: Plans des projets générés.
-        schema_output_dir: Racine des accesseurs.
-        data_output_dir: Racine des données.
-        docs_output_dir: Racine des manifestes.
-        runtime_path: Runtime partagé, ou ``None``.
-        command_line: Commande complète de génération.
-
-    Returns:
-        Le contenu Markdown de l'index du workspace.
-    """
-    uvx_command = command_line.replace(
-        "jsc2lsp",
-        'uvx --from "git+https://github.com/cglacet/jsonschema_to_autolisp.git" '
-        "jsc2lsp",
-        1,
-    )
-    lines = [
-        "---",
-        "icon: lucide/folder-tree",
-        "---",
-        "",
-        "# Workspace AutoLISP généré",
-        "",
-        "| Élément | Chemin |",
-        "|---|---|",
-        f"| Workspace source | `{project_relative(workspace.root)}` |",
-        f"| Accesseurs | `{project_relative(schema_output_dir)}` |",
-        f"| Données | `{project_relative(data_output_dir)}` |",
-        f"| Documentation | `{project_relative(docs_output_dir)}` |",
-        (
-            f"| Runtime | `{project_relative(runtime_path)}` |"
-            if runtime_path is not None
-            else "| Runtime | non généré |"
-        ),
-        "",
-        "## Commande",
-        "",
-        "```bash",
-        uvx_command,
-        "```",
-        "",
-        "## Variables de données",
-        "",
-        "| Projet | Variable | Fichier JSON |",
-        "|---|---|---|",
-    ]
-    for plan in plans:
-        for variable, source in plan.data_variable_sources.items():
-            link = repository_file_url(source)
-            filename = f"`{source.name}`"
-            cell = f"[{filename}]({link})" if link is not None else filename
-            lines.append(f"| `{plan.label}` | `{variable}` | {cell} |")
-    return "\n".join(lines).rstrip() + "\n"
-
-
 def _write_project(
     plan: ProjectPlan,
     *,
     options: CodegenOptions,
     loader_path: Path,
     write_loader: bool,
+    write_runtime: bool = True,
 ) -> CodegenResult:
     """Écrit les fichiers d'un projet déjà préparé et planifié.
 
@@ -1323,6 +830,7 @@ def _write_project(
         options: Options effectives de génération.
         loader_path: Chemin du chargeur commun.
         write_loader: Écrire le chargeur depuis ce projet.
+        write_runtime: Écrire le runtime depuis ce projet.
 
     Returns:
         Les chemins produits et les options effectives.
@@ -1377,17 +885,6 @@ def _write_project(
             )
         )
 
-    dictionary_entries: list[tuple[object, str]] = []
-    if plan.dict_variable is not None:
-        for path, output_path in zip(
-            project.data_paths, plan.data_outputs, strict=True
-        ):
-            value = prepared.values[path]
-            if isinstance(value, dict) and options.data_id_field in value:
-                dictionary_entries.append(
-                    (value[options.data_id_field], plan.data_variables[output_path])
-                )
-
     outputs.append(
         OutputFile(
             plan.data_output_dir / DATA_INDEX_NAME,
@@ -1398,7 +895,7 @@ def _write_project(
                 variable=plan.list_variable,
                 variables=[variable for variable, _ in data_variable_manifest],
                 dictionary=plan.dict_variable,
-                dictionary_entries=dictionary_entries,
+                dictionary_entries=plan.dictionary_entries,
                 id_field=options.data_id_field,
                 global_data=options.global_data,
                 generated_at=generated_at_value,
@@ -1407,7 +904,7 @@ def _write_project(
         )
     )
 
-    if runtime_path is not None:
+    if runtime_path is not None and write_runtime:
         outputs.append(
             OutputFile(
                 runtime_path,
@@ -1425,7 +922,7 @@ def _write_project(
         outputs.append(
             OutputFile(
                 loader_path,
-                _loader_text(
+                loader_text(
                     source_name=schema_source,
                     command_line=header_command,
                     loader_path=loader_path,
@@ -1439,7 +936,7 @@ def _write_project(
     outputs.append(
         OutputFile(
             plan.manifest_path,
-            _manifest_text(
+            manifest_text(
                 types=prepared.types,
                 prefix=options.prefix,
                 loader_path=loader_path,
@@ -1749,7 +1246,7 @@ def generate_workspace(  # noqa: PLR0913 - options du workspace
                 codegen_root=codegen_root,
                 options=options,
                 accessor_name=accessor_names[project.directory],
-                manifest_path=docs_root / _project_manifest_name(label),
+                manifest_path=docs_root / project_manifest_name(label),
             )
         )
 
@@ -1772,7 +1269,7 @@ def generate_workspace(  # noqa: PLR0913 - options du workspace
     collisions.append(OutputFile(root_manifest_path, "", ""))
     _check_collisions(collisions)
 
-    root_loader_text = _loader_text(
+    root_loader_text = loader_text(
         source_name=project_relative(workspace.root),
         command_line=options.header_command,
         loader_path=root_loader_path,
@@ -1781,6 +1278,16 @@ def generate_workspace(  # noqa: PLR0913 - options du workspace
         generated_at=options.generated_at_value,
     )
     root_loader_data = root_loader_text.encode(encoding)
+    runtime_data = (
+        emit_runtime(
+            source_name=project_relative(workspace.root),
+            runtime_prefix=options.runtime_prefix,
+            generated_at=options.generated_at_value,
+            command_line=options.header_command,
+        ).encode(options.encoding)
+        if runtime_path is not None
+        else None
+    )
 
     results = [
         _write_project(
@@ -1788,16 +1295,20 @@ def generate_workspace(  # noqa: PLR0913 - options du workspace
             options=options,
             loader_path=root_loader_path,
             write_loader=False,
+            write_runtime=False,
         )
         for plan in plans
     ]
+    if runtime_path is not None and runtime_data is not None:
+        runtime_path.parent.mkdir(parents=True, exist_ok=True)
+        runtime_path.write_bytes(runtime_data)
 
     root_loader_path.parent.mkdir(parents=True, exist_ok=True)
     root_loader_path.write_bytes(root_loader_data)
     docs_root.mkdir(parents=True, exist_ok=True)
     root_manifest_path.parent.mkdir(parents=True, exist_ok=True)
     root_manifest_path.write_text(
-        _workspace_manifest_text(
+        workspace_manifest_text(
             workspace,
             plans,
             schema_output_dir=schema_root,

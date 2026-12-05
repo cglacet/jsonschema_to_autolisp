@@ -16,12 +16,13 @@ fichiers générés et même sortie.
 - [x] Éviter la double compilation/validation : `_prepare_project` compile et
   valide une seule fois, puis `_plan_project` et `_write_project` réutilisent
   les artefacts.
-- [ ] Découper `codegen.py` (1 700+ lignes) en modules internes :
-  - `git.py` : remote, hash, liens de source ;
-  - `project.py` : plan de projet ;
-  - `workspace.py` : découverte et collisions ;
+- [x] Extraire de `codegen.py` les modules internes indépendants :
+  - `discovery.py` : projets, workspaces et détection des schémas ;
+  - `loader.py` : génération du chargeur ;
   - `manifest.py` : pages Markdown ;
-  - `loader.py` : génération du chargeur.
+  - `errors.py` : erreur partagée.
+- [ ] Poursuivre le découpage si nécessaire : `project.py` pour la préparation et
+  l’écriture, `workspace.py` pour l’orchestration, `git.py` pour les helpers Git.
 - [ ] Centraliser les constantes et valeurs par défaut dispersées entre
   `config.py`, `__main__.py`, `codegen.py`, `json_to_lisp.py` et `names.py`.
 - [ ] Ajouter des tests de caractérisation :
