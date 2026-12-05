@@ -22,7 +22,8 @@ fonction est un simple lecteur, jamais un mutateur.
 ```
 
 - `person->name` est le nom public de l'accesseur.
-- `donnee_person` est l'objet à lire ; son nom reprend le préfixe des données et le type attendu.
+- `donnee_person` est l'objet à lire. Son nom reprend le préfixe des données
+  et le type attendu.
 - `jsc_get` gère les cas limites.
 - Le commentaire `;| ... |;` est compris par AutoLispExt pour l'aide et la
   complétion.
@@ -42,7 +43,7 @@ Le fichier commence par un en-tête qui identifie précisément la source :
 ;;; Sentinelles : 'true 'false 'null 'missing
 ```
 
-Le chemin relatif à la racine du projet figure dans l'en-tête. La ligne
+Le chemin relatif au répertoire courant figure dans l'en-tête. La ligne
 `Commit jsc2lsp` apparaît lorsque le hash du dépôt est accessible. La commande
 `codegen` ajoute aussi une ligne `Commande` avec la commande complète.
 `--include-schema` ajoute le schéma JSON normalisé en commentaire.
@@ -66,9 +67,7 @@ racine et propage les sentinelles :
 ; "Paris", 'null, ou 'missing
 ```
 
-La variante `person:address->city` prend directement l'objet adresse. Cette
-différence de signature est expliquée dans
-[Les noms](#les-noms).
+La variante `person:address->city` prend directement l'objet adresse.
 
 ## Clés symboles ou chaînes
 
@@ -106,9 +105,7 @@ Un tableau est une liste AutoLISP. Utilisez `jsc_nth` pour un accès sûr :
 ```
 
 `jsc_nth` est un `nth` protégé : il vérifie que la valeur est une liste, que
-l’index est entier et dans les bornes, puis propage `'missing` et `'null`. Le
-cas d’un index absent est détaillé dans
-[Les noms](#les-noms).
+l'index est entier et dans les bornes, puis propage `'missing` et `'null`.
 
 ## Les noms
 
@@ -126,8 +123,7 @@ Un nom d'accesseur se lit comme un chemin :
 
 `person:address` est un nom de type, pas une fonction : c'est le type
 synthétique de l'adresse inline. `person:address->city` attend donc une adresse,
-alors que `person->address->city` attend une personne. Ce cas est détaillé dans
-[Les noms](#les-noms).
+alors que `person->address->city` attend une personne.
 
 La clé JSON d'origine est conservée telle quelle :
 
@@ -144,7 +140,7 @@ uv run jsc2lsp person.schema.json --prefix schme_ --runtime-prefix rt_
 ```
 
 ```lisp
-(rt_get x "deletedAt")
+(rt_get donnee_person "deletedAt")
 (schme_person->name person)
 (schme_person:address->city address)
 (schme_person->address->city person)
@@ -164,4 +160,4 @@ prévisible.
 ## Voir aussi
 
 - [Schémas avancés](advanced-schemas.md)
-- [JSON Schema → AutoLISP](../sandbox.md)
+- [Schéma → AutoLISP](../sandbox.md)

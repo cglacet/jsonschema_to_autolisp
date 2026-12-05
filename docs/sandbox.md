@@ -1,26 +1,30 @@
 ---
-icon: lucide/flask-conical
+icon: lucide/zap
 ---
 
-# JSON Schema → AutoLISP
+# Schéma → AutoLISP
 
 Testez le générateur directement dans le navigateur. Le schéma reste local :
 il est traité par Python compilé en WebAssembly via Pyodide.
 
-!!! note
+!!! note "Tout reste local"
 
     Le premier lancement télécharge Pyodide et les dépendances Python. Le code
-    AutoLISP est généré dans votre navigateur, sans appel serveur. Le runtime,
-    s'il est inclus, est placé après les accesseurs. La commande CLI équivalente
-    est affichée et peut être copiée. `--source-date` nécessite un fichier
-    source ; `--quiet` ne modifie pas la sortie.
+    AutoLISP est ensuite généré dans votre navigateur, sans appel serveur. Le
+    runtime, s'il est inclus, est placé après les accesseurs. La commande CLI
+    équivalente est affichée et peut être copiée. `--source-date` nécessite un
+    fichier source ; `--quiet` ne modifie pas la sortie.
 
-    Le code généré peut ensuite être exécuté dans un interpréteur VeLisp
-    embarqué, dans un Web Worker. Ce bundle provient d'un **fork** de
+!!! info "Interpréteur VeLisp"
+
+    Le code généré peut être exécuté dans un interpréteur VeLisp embarqué, dans
+    un Web Worker. Ce bundle provient d'un **fork** de
     [ten0s/velisp](https://github.com/ten0s/velisp), disponible sur
     [github.com/cglacet/velisp](https://github.com/cglacet/velisp) et
     documenté sur <https://cglacet.github.io/velisp/>. Il est distribué sous
     GPL-3.0-or-later.
+
+!!! tip "Données sans schéma"
 
     Pour convertir des données JSON sans schéma, utilisez le
     [bac à sable JSON → AutoLISP](data-sandbox.md).

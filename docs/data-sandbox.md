@@ -1,5 +1,5 @@
 ---
-icon: lucide/braces
+icon: lucide/zap
 ---
 
 # JSON → AutoLISP
@@ -8,14 +8,17 @@ Convertissez un document JSON en donnée AutoLISP directement dans le
 navigateur. Le JSON reste local : il est traité par Python compilé en
 WebAssembly via Pyodide.
 
-!!! note
+!!! note "Tout reste local"
 
     Le premier lancement télécharge Pyodide et les dépendances Python. Aucun
     appel serveur n'est effectué. La conversion utilise la même roue que le
-    [bac à sable du générateur](sandbox.md). Le résultat peut ensuite être
-    chargé avec `load` ; il définit la variable globale `*donnee:data*` par
-    défaut, puis peut être interrogé avec les accesseurs générés depuis un JSON
-    Schema.
+    [bac à sable Schéma → AutoLISP](sandbox.md).
+
+!!! info "Résultat"
+
+    Le fichier produit peut être chargé avec `load`. Il définit la variable
+    globale `*donnee:data*` par défaut, que les accesseurs générés depuis un
+    JSON Schema peuvent ensuite lire.
 
 <div id="json-sandbox" class="sandbox">
   <div class="sandbox-header">
@@ -170,14 +173,9 @@ WebAssembly via Pyodide.
 
 ## Contrat de sortie
 
-| JSON | AutoLISP |
-|---|---|
-| objet | liste de paires : `((name . "Alice"))` |
-| tableau | liste : `("a" "b")` |
-| chaîne | chaîne échappée |
-| nombre | entier ou réel |
-| `true` / `false` | symboles `true` / `false` (notés `'true` / `'false` en code) |
-| `null` | symbole `null` (noté `'null` en code) |
+Les objets deviennent des listes de paires, les tableaux des listes, et
+`true` / `false` / `null` des symboles. Le détail est dans le
+[contrat de données](guide/json-to-lisp.md#contrat-de-donnees).
 
 Le résultat commence par un en-tête, puis une docstring et une affectation :
 
@@ -203,5 +201,5 @@ Le détail de la commande et des options est dans
 [Convertir des données JSON](guide/json-to-lisp.md).
 
 Pour tester les accesseurs sur ces données, ouvrez ensuite le
-[bac à sable du générateur](sandbox.md) et collez les deux résultats dans
+[bac à sable Schéma → AutoLISP](sandbox.md) et collez les deux résultats dans
 l'interpréteur VeLisp.

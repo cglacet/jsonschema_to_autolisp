@@ -4,11 +4,9 @@ icon: lucide/footprints
 
 # Premiers pas
 
-Bienvenue ! Ce guide part du principe que vous savez écrire du JSON, mais pas
-forcément de l'AutoLISP.
-
-Le projet répond à une question simple : **comment lire des données JSON dans
-AutoLISP sans écrire `(cdr (assoc "nom" ...))` partout ?**
+Ce guide part du principe que vous savez écrire du JSON, mais pas forcément de
+l'AutoLISP. Le projet répond à une question simple : **comment lire des données
+JSON sans écrire `(cdr (assoc "nom" ...))` partout ?**
 
 La réponse est une petite bibliothèque d'accesseurs générée depuis votre JSON
 Schema.
@@ -35,29 +33,21 @@ fichiers `.lsp` sont écrits. Voir
 ## Le contrat de données
 
 La commande `jsc2lsp data` convertit le JSON en structures AutoLISP. Le
-générateur part de ce contrat :
+générateur part d'un contrat simple :
 
-| JSON | AutoLISP |
-|---|---|
-| objet | liste de paires : `((name . "Alice"))` |
-| tableau | liste : `("a" "b")` |
-| chaîne | chaîne |
-| nombre | entier ou réel |
-| `true` / `false` | symboles `true` / `false` (notés `'true` / `'false` en code) |
-| `null` | symbole `null` (noté `'null` en code) |
+- un objet devient une liste de paires : `((name . "Alice"))` ;
+- un tableau devient une liste : `("a" "b")` ;
+- `true`, `false` et `null` deviennent des symboles ;
+- une chaîne reste une chaîne, un nombre reste un entier ou un réel.
 
-Les clés peuvent être des symboles (`(name . "Alice")`, recommandé) ou des
-chaînes (`("name" . "Alice")`). Les clés symboles sont comparées sans tenir
-compte de la casse. Si une clé apparaît plusieurs fois, la première occurrence
-gagne.
+Les clés peuvent être des symboles (recommandé) ou des chaînes. Les clés
+symboles sont comparées sans tenir compte de la casse. Les accesseurs retournent
+`'missing` quand une clé ou un index manque, ou que la valeur ne peut pas être
+parcourue.
 
-Dans un fichier de données lu par `read`, les symboles `true`, `false` et `null`
-s'écrivent sans quote. La notation `'true` désigne le même symbole dans le code
-AutoLISP évalué.
-
-Les accesseurs retournent `'missing` quand une clé ou un index manque, ou que
-la valeur ne peut pas être parcourue. `'null` et `'missing` se propagent dans
-les accès imbriqués.
+Le contrat complet, les doublons et la propagation de `'null` et `'missing`
+sont détaillés dans
+[Convertir des données JSON](json-to-lisp.md#contrat-de-donnees).
 
 ## Votre premier schéma
 
@@ -94,6 +84,8 @@ Vous obtenez des fonctions comme :
 Il ne reste plus qu'à lire les données :
 
 ```lisp
+(setq person '((name . "Alice") (age . 42)))
+
 (person->name person) ; "Alice", 'null, ou 'missing
 (person->age person)  ; 42, 'null, ou 'missing
 ```
@@ -113,9 +105,9 @@ valeur absente, un `null`, un booléen et une liste vide.
 
 !!! tip "Essayez tout de suite"
 
-    Le [bac à sable](../sandbox.md) exécute le générateur directement dans votre
-    navigateur, sans installation. Le [bac à sable JSON](../data-sandbox.md)
-    convertit les données dans le navigateur.
+    Le [bac à sable Schéma → AutoLISP](../sandbox.md) exécute le générateur
+    directement dans votre navigateur. Le
+    [bac à sable JSON → AutoLISP](../data-sandbox.md) convertit les données.
 
 ## La suite
 

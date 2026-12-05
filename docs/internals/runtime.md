@@ -19,7 +19,7 @@ petit et sans dépendance.
 ```lisp
 (jsc_get person "name")         ; clé chaîne
 (jsc_get person 'name)          ; clé symbole
-(jsc_nth (person->tags person) 0) ; premier élément
+(jsc_nth (person->tags person) 0)  ; premier élément
 ```
 
 Les objets acceptent des clés symboles (`((name . "Alice"))`, recommandé) ou
@@ -41,7 +41,7 @@ gagne.
 ## Comportement
 
 - `'missing` et `'null` sont propagés par `jsc_get` et `jsc_nth`.
-- `jsc_nth` est un `nth` protégé : il vérifie la liste, l’index entier et les
+- `jsc_nth` est un `nth` protégé : il vérifie la liste, l'index entier et les
   bornes, puis propage `'missing` et `'null`.
 - Une liste vide vaut `nil`, comme un objet vide : le schéma est la source de
   vérité pour distinguer les deux.

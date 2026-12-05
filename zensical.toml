@@ -16,7 +16,7 @@ nav = [
   { "Vue d'ensemble" = "presentation.md" },
   { "Installer définitivement" = "installer.md" },
   { "Bac à sable" = [
-      { "JSON Schema → AutoLISP" = "sandbox.md" },
+      { "Schéma → AutoLISP" = "sandbox.md" },
       { "JSON → AutoLISP" = "data-sandbox.md" },
   ] },
   { "Guide" = [

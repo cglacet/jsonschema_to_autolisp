@@ -64,8 +64,8 @@ l'accès depuis ce type et l'accès depuis la personne :
 (person->address->city person)           ; ville depuis une personne
 ```
 
-Les deux derniers appels ne prennent pas le même objet. Le cas complet est
-expliqué dans
+`person:address->city` part d'une adresse, tandis que
+`person->address->city` part d'une personne. Le détail est dans
 [Les noms](generated-code.md#les-noms).
 
 ## Références récursives
@@ -108,5 +108,5 @@ La liste à jour se trouve dans le [guide de contribution](../contribuer.md).
 
 ## À vous de jouer
 
-Le [bac à sable](../sandbox.md) est le moyen le plus rapide de tester un schéma
-avant de l'intégrer au projet.
+Le [bac à sable Schéma → AutoLISP](../sandbox.md) est le moyen le plus rapide
+de tester un schéma avant de l'intégrer au projet.
