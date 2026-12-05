@@ -211,6 +211,24 @@ def _data_summary(
     )
 
 
+def _output_table(rows: list[tuple[str, str]]) -> None:
+    """Affiche les sorties et options sous forme de tableau.
+
+    Args:
+        rows: Couples libellé/valeur déjà échappés.
+    """
+    table = Table(
+        title="[bold]Sorties et options[/]",
+        box=box.ROUNDED,
+        header_style="bold cyan",
+    )
+    table.add_column("Option")
+    table.add_column("Valeur")
+    for label, value in rows:
+        table.add_row(escape(label), value)
+    console.print(table)
+
+
 def _codegen_summary(
     result: CodegenResult,
     quiet: bool,
@@ -243,20 +261,23 @@ def _codegen_summary(
     table.add_row(escape(result.manifest_path.name), "manifeste")
 
     console.print(table)
-    console.print(
-        f"[dim]Schéma source :[/] {escape(str(result.schema_path.resolve()))}"
-    )
-    console.print(f"[dim]Sortie schéma :[/] {escape(str(result.schema_output_dir))}")
-    console.print(f"[dim]Sortie données :[/] {escape(str(result.data_output_dir))}")
-    console.print(f"[dim]Sortie docs :[/] {escape(str(result.docs_output_dir))}")
-    if result.runtime_path is None:
-        console.print("[bold red]Runtime non généré[/]")
-    else:
-        console.print(f"[dim]Sortie runtime :[/] {escape(str(result.runtime_path))}")
-    console.print(
-        f"[dim]Préfixe :[/] {escape(result.prefix or '(aucun)')} · "
-        f"[dim]Préfixe runtime :[/] {escape(result.runtime_prefix or '(aucun)')} · "
-        f"[dim]Encodage :[/] {escape(result.encoding)}"
+    _output_table(
+        [
+            ("Schéma source", escape(str(result.schema_path))),
+            ("Sortie schéma", escape(str(result.schema_output_dir))),
+            ("Sortie données", escape(str(result.data_output_dir))),
+            ("Sortie docs", escape(str(result.docs_output_dir))),
+            (
+                "Sortie runtime",
+                "[bold red]non généré[/]"
+                if result.runtime_path is None
+                else escape(str(result.runtime_path)),
+            ),
+            ("Manifeste", escape(str(result.manifest_path))),
+            ("Préfixe", escape(result.prefix or "(aucun)")),
+            ("Préfixe runtime", escape(result.runtime_prefix or "(aucun)")),
+            ("Encodage", escape(result.encoding)),
+        ]
     )
     console.print(f"[dim]Commande :[/] {escape(result.command_line)}")
     console.print(
@@ -293,23 +314,28 @@ def _workspace_summary(
         )
 
     console.print(table)
-    console.print(f"[dim]Workspace :[/] {escape(str(result.workspace.root))}")
-    console.print(f"[dim]Sortie schéma :[/] {escape(str(result.schema_output_dir))}")
-    console.print(f"[dim]Sortie données :[/] {escape(str(result.data_output_dir))}")
-    console.print(f"[dim]Sortie docs :[/] {escape(str(result.docs_output_dir))}")
-    if result.runtime_path is None:
-        console.print("[bold red]Runtime non généré[/]")
-    else:
-        console.print(f"[dim]Sortie runtime :[/] {escape(str(result.runtime_path))}")
-    if result.root_manifest_path is not None:
-        console.print(
-            f"[dim]Manifeste racine :[/] {escape(str(result.root_manifest_path))}"
-        )
-    console.print(
-        f"[dim]Préfixe :[/] {escape(result.prefix or '(aucun)')} · "
-        f"[dim]Préfixe runtime :[/] "
-        f"{escape(result.runtime_prefix or '(aucun)')} · "
-        f"[dim]Encodage :[/] {escape(result.encoding)}"
+    _output_table(
+        [
+            ("Workspace", escape(str(result.workspace.root))),
+            ("Sortie schéma", escape(str(result.schema_output_dir))),
+            ("Sortie données", escape(str(result.data_output_dir))),
+            ("Sortie docs", escape(str(result.docs_output_dir))),
+            (
+                "Sortie runtime",
+                "[bold red]non généré[/]"
+                if result.runtime_path is None
+                else escape(str(result.runtime_path)),
+            ),
+            (
+                "Manifeste racine",
+                escape(str(result.root_manifest_path))
+                if result.root_manifest_path is not None
+                else "(aucun)",
+            ),
+            ("Préfixe", escape(result.prefix or "(aucun)")),
+            ("Préfixe runtime", escape(result.runtime_prefix or "(aucun)")),
+            ("Encodage", escape(result.encoding)),
+        ]
     )
     console.print(f"[dim]Commande :[/] {escape(result.command_line)}")
     console.print(

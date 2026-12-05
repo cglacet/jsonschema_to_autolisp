@@ -293,6 +293,7 @@ def test_codegen_summary_reports_files(output_stream: io.StringIO) -> None:
     assert "codegen_loader.lsp" in rendered
     assert "codegen_manifest.md" in rendered
     assert "8 accesseurs" in rendered
+    assert "Sorties et options" in rendered
     assert "Sortie schéma" in rendered
     assert "Sortie données" in rendered
     assert "windows-1252" in rendered
@@ -323,7 +324,7 @@ def test_codegen_summary_reports_missing_runtime(
     cli._codegen_summary(result, False)
 
     rendered = output_stream.getvalue()
-    assert "Runtime non généré" in rendered
+    assert "non généré" in rendered
 
 
 def test_codegen_project_direct(
@@ -407,4 +408,5 @@ def test_workspace_summary_reports_projects(
     assert "Workspace" in rendered
     assert "clients" in rendered
     assert "invoices" in rendered
+    assert "Sorties et options" in rendered
     assert "Manifeste racine" in rendered
