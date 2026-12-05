@@ -155,8 +155,10 @@ restent dans `--docs-output`, jamais à côté des fichiers `.lsp`.
   commande `uvx` complète et variables de données ;
 - les projets produisent des pages plates, par exemple `clients.md` ou
   `regles_metier_page_de_garde.md` ;
-- chaque page projet utilise les docstrings AutoLISP via `::: fonction` et
-  `heading_level: 4`.
+- chaque page projet utilise les docstrings AutoLISP via `::: fonction`, avec
+  `hide_heading: true` et `show_signature: true` ;
+- l'exemple de chargement de chaque page utilise le chemin réel du loader et de
+  la racine des sorties.
 
 Le plus simple est d'écrire directement dans la documentation du projet :
 

@@ -875,6 +875,8 @@ def _manifest_text(
     *,
     types: list[TypeDef],
     prefix: str,
+    loader_path: Path,
+    codegen_root: Path,
     project_label: str | None = None,
 ) -> str:
     """Produit la page Zensical d'un projet à partir des accesseurs générés.
@@ -882,6 +884,8 @@ def _manifest_text(
     Args:
         types: Types compilés du projet.
         prefix: Préfixe commun des accesseurs.
+        loader_path: Chargeur commun du projet.
+        codegen_root: Racine des sorties, passée à ``codegen_load``.
         project_label: Libellé du projet, utilisé si aucun type n'est disponible.
 
     Returns:
@@ -889,6 +893,8 @@ def _manifest_text(
     """
     fallback = project_label if project_label not in {None, "", "."} else "code"
     root_type = types[0].name if types else identifier(fallback)
+    loader_name = project_relative(loader_path)
+    root_name = project_relative(codegen_root)
     lines = [
         "---",
         "icon: lucide/file-code-2",
@@ -899,10 +905,16 @@ def _manifest_text(
         "Ces fonctions et données peuvent être chargées via la commande :",
         "",
         "```lisp",
-        '(codegen_load_dir "chemin à écrire")',
+        ";;; Utilisation :",
+        f'(load "{loader_name}")',
+        f'(codegen_load "{root_name}")',
         "```",
         "",
         "## Fonctions pour lire les données",
+        "",
+        "Le plus simple pour retrouver des commandes de lecture de données",
+        f"est d'utiliser l'auto-complete vscode, écrivez `{root_type}->`",
+        f"ou `{root_type}:` pour trouver respectivement un accesseur ou un type.",
     ]
     groups = accessor_groups(types, prefix=prefix)
     if not groups:
@@ -914,7 +926,8 @@ def _manifest_text(
                 [
                     f"::: {name}",
                     "    options:",
-                    "        heading_level: 4",
+                    "        hide_heading: true",
+                    "        show_signature: true",
                     "",
                 ]
             )
@@ -1200,6 +1213,8 @@ def generate_project(  # noqa: PLR0913, PLR0915 - options de génération
             _manifest_text(
                 types=types,
                 prefix=prefix,
+                loader_path=resolved_loader_path,
+                codegen_root=codegen_root,
                 project_label=project_label,
             ),
             "utf-8",

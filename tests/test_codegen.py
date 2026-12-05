@@ -189,9 +189,13 @@ def test_generate_project_without_runtime(tmp_path: Path) -> None:
     manifest_text = result.manifest_path.read_text(encoding="utf-8")
     assert manifest_text.startswith("---\nicon: lucide/file-code-2\n---")
     assert "# Code autogénéré type `person`" in manifest_text
-    assert '(codegen_load_dir "chemin à écrire")' in manifest_text
+    assert ";;; Utilisation :" in manifest_text
+    assert "codegen_loader.lsp" in manifest_text
+    assert '(codegen_load "' in manifest_text
+    assert "écrivez `person->`" in manifest_text
     assert "::: person->name" in manifest_text
-    assert "heading_level: 4" in manifest_text
+    assert "hide_heading: true" in manifest_text
+    assert "show_signature: true" in manifest_text
 
 
 def test_generate_project_manifest_without_accessors(tmp_path: Path) -> None:

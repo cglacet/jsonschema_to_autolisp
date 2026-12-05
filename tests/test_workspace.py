@@ -106,7 +106,9 @@ def test_discover_workspace_ignores_excluded_directories(tmp_path: Path) -> None
     ]
 
 
-def test_generate_workspace_mirrors_outputs(tmp_path: Path) -> None:
+def test_generate_workspace_mirrors_outputs(  # noqa: PLR0915
+    tmp_path: Path,
+) -> None:
     root = write_workspace(tmp_path / "workspace")
     workspace = discover_workspace(root)
     schema_output = tmp_path / "out" / "schema"
@@ -158,8 +160,13 @@ def test_generate_workspace_mirrors_outputs(tmp_path: Path) -> None:
     assert not (docs_output / "clients").exists()
     client_manifest = (docs_output / "clients.md").read_text(encoding="utf-8")
     assert "# Code autogénéré type `client`" in client_manifest
+    assert ";;; Utilisation :" in client_manifest
+    assert f'(load "{project_relative(result.loader_path)}")' in client_manifest
+    assert f'(codegen_load "{project_relative(tmp_path / "out")}")' in client_manifest
+    assert "écrivez `client->`" in client_manifest
     assert "::: client->name" in client_manifest
-    assert "heading_level: 4" in client_manifest
+    assert "hide_heading: true" in client_manifest
+    assert "show_signature: true" in client_manifest
 
     loader = (schema_output / "codegen_loader.lsp").read_text(encoding="windows-1252")
     assert "(defun codegen_load_dir (dossier" in loader
