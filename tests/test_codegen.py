@@ -184,6 +184,11 @@ def test_generate_project_without_runtime(  # noqa: PLR0915
     assert "(active . true)" in data_text
     assert "(deletedAt . null)" in data_text
     assert "(defun jsc_get" not in data_text
+    data_index_text = (data_output / "index.lsp").read_text(encoding="windows-1252")
+    assert (
+        "(setq *liste_donnees:person* '(*donnee:data1* *donnee:data2*))"
+        in data_index_text
+    )
     loader_text = result.loader_path.read_text(encoding="windows-1252")
     assert "(defun codegen_load_dir (dossier" in loader_text
     assert "(defun codegen_load (dossier_codegen" in loader_text
@@ -264,6 +269,50 @@ def test_generate_project_manifest_without_accessors(tmp_path: Path) -> None:
     manifest_text = result.manifest_path.read_text(encoding="utf-8")
     assert "# Code autogénéré type `code`" in manifest_text
     assert "Aucun accesseur généré." in manifest_text
+
+
+def test_generate_project_data_list_without_global(tmp_path: Path) -> None:
+    project = discover_project(write_project(tmp_path / "project"))
+
+    generate_project(
+        project,
+        schema_output_dir=tmp_path / "schema",
+        data_output_dir=tmp_path / "data",
+        docs_output_dir=tmp_path / "docs",
+        global_data=False,
+    )
+
+    text = (tmp_path / "data" / "index.lsp").read_text(encoding="windows-1252")
+    assert "(setq liste_donnees:person '(donnee:data1 donnee:data2))" in text
+    assert "@Global" not in text
+
+
+def test_generate_project_rejects_data_index_collision(tmp_path: Path) -> None:
+    project_dir = tmp_path / "project"
+    project_dir.mkdir()
+    (project_dir / "schema.json").write_text(
+        json.dumps(
+            {
+                "title": "Person",
+                "type": "object",
+                "properties": {"name": {"type": "string"}},
+            }
+        ),
+        encoding="utf-8",
+    )
+    (project_dir / "index.json").write_text(
+        json.dumps({"name": "Alice"}),
+        encoding="utf-8",
+    )
+    project = discover_project(project_dir)
+
+    with pytest.raises(ProjectError, match="collision de fichiers de sortie"):
+        generate_project(
+            project,
+            schema_output_dir=tmp_path / "schema",
+            data_output_dir=tmp_path / "data",
+            docs_output_dir=tmp_path / "docs",
+        )
 
 
 def test_generate_project_with_separate_runtime(tmp_path: Path) -> None:

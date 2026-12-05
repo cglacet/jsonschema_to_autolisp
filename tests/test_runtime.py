@@ -264,8 +264,10 @@ def test_workspace_loaders_run_in_velisp(velisp: str, tmp_path: Path) -> None:
     script = f"""(load "{loader.as_posix()}")
 (codegen_load "{(tmp_path / "out").as_posix()}")
 (if (not (equal (client->name *donnee:client1*) "client1.json")) (exit 1))
+(if (not (member '*donnee:client1* *liste_donnees:client*)) (exit 1))
 (if (not (equal (invoice->amount *donnee:invoice1*) "invoice1.json"))
   (exit 1))
+(if (not (member '*donnee:invoice1* *liste_donnees:invoice*)) (exit 1))
 (exit 0)
 """
     assert result.root_manifest_path is not None

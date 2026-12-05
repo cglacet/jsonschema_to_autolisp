@@ -134,7 +134,9 @@ def test_generate_workspace_mirrors_outputs(  # noqa: PLR0915
     assert (schema_output / "clients" / "clients.schema.lsp").is_file()
     assert (schema_output / "invoices" / "invoices.schema.lsp").is_file()
     assert (data_output / "clients" / "client1.lsp").is_file()
+    assert (data_output / "clients" / "index.lsp").is_file()
     assert (data_output / "invoices" / "invoice1.lsp").is_file()
+    assert (data_output / "invoices" / "index.lsp").is_file()
     assert result.loader_path == schema_output / "codegen_loader.lsp"
     assert (schema_output / "codegen_loader.lsp").is_file()
     assert not (schema_output / "clients" / "codegen_loader.lsp").exists()
@@ -179,6 +181,10 @@ def test_generate_workspace_mirrors_outputs(  # noqa: PLR0915
     assert "::: *donnee:client1*" in client_manifest
     assert "| Variable | Fichier JSON |" in client_manifest
     assert "`client1.json`" in client_manifest
+    client_index = (data_output / "clients" / "index.lsp").read_text(
+        encoding="windows-1252"
+    )
+    assert "(setq *liste_donnees:client* '(*donnee:client1*))" in client_index
 
     loader = (schema_output / "codegen_loader.lsp").read_text(encoding="windows-1252")
     assert "(defun codegen_load_dir (dossier" in loader

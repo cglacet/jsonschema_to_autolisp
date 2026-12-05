@@ -27,6 +27,7 @@ from .emitters import (
 from .json_to_lisp import (
     DEFAULT_DATA_PREFIX,
     convert_json_data,
+    data_list_variable_name,
     data_variable_name,
     parse_json_data,
 )
@@ -39,6 +40,7 @@ from .version import __version__, repository_hash
 DEFAULT_RUNTIME_NAME = "codegen_runtime.lsp"
 LOADER_NAME = "codegen_loader.lsp"
 LOADER_FUNCTION = "codegen_load"
+DATA_INDEX_NAME = "index.lsp"
 ROOT_MANIFEST_NAME = "index.md"
 DEFAULT_CODEGEN_ENCODING = "windows-1252"
 
@@ -148,6 +150,7 @@ class ProjectPlan:
         data_outputs: Fichiers de données.
         data_variables: Variables de données indexées par fichier.
         data_variable_sources: Sources des variables, indexées par variable.
+        list_variable: Variable qui liste les données du type racine.
         codegen_root: Racine commune des sorties codegen.
         manifest_path: Manifeste du projet dans la documentation.
         type_names: Noms de types AutoLISP générés.
@@ -162,6 +165,7 @@ class ProjectPlan:
     data_outputs: tuple[Path, ...]
     data_variables: dict[Path, str]
     data_variable_sources: dict[str, Path]
+    list_variable: str
     codegen_root: Path
     manifest_path: Path
     type_names: frozenset[str]
@@ -605,6 +609,14 @@ def _plan_project(  # noqa: PLR0913 - contexte du projet
         variable_entries.append((variable, source.resolve()))
     _check_data_variable_collisions(variable_entries)
     data_variable_sources = dict(variable_entries)
+    fallback = label if label not in {"", "."} else "root"
+    root_type = types[0].name if types else identifier(fallback)
+    list_variable = data_list_variable_name(root_type, global_data=global_data)
+    if list_variable in data_variable_sources:
+        raise ProjectError(
+            f"{list_variable} : collision entre la liste de données et une "
+            "variable de données"
+        )
     resolved_manifest_path = manifest_path or _manifest_path(docs_output_dir, label)
     return ProjectPlan(
         project=project,
@@ -615,6 +627,7 @@ def _plan_project(  # noqa: PLR0913 - contexte du projet
         data_outputs=data_outputs,
         data_variables=data_variables,
         data_variable_sources=data_variable_sources,
+        list_variable=list_variable,
         codegen_root=codegen_root,
         manifest_path=resolved_manifest_path,
         type_names=frozenset(td.name for td in types),
@@ -656,6 +669,16 @@ def _check_project_collisions(plans: list[ProjectPlan]) -> None:
                     f"{previous.resolve(strict=False)} et "
                     f"{source.resolve(strict=False)}"
                 )
+        source = plan.project.schema_path.resolve(strict=False)
+        previous = variable_owners.get(plan.list_variable)
+        if previous is None:
+            variable_owners[plan.list_variable] = source
+        elif previous != source:
+            errors.append(
+                f"liste de données {plan.list_variable!r} définie dans "
+                f"{previous.resolve(strict=False)} et "
+                f"{source.resolve(strict=False)}"
+            )
 
     if errors:
         raise ProjectError("collisions entre projets :\n" + "\n".join(errors))
@@ -857,6 +880,72 @@ def _loader_text(
             ]
         )
     lines.extend(["  charge", ")"])
+    return "\n".join(lines).rstrip() + "\n"
+
+
+def _data_index_text(
+    *,
+    source_name: str,
+    command_line: str | None,
+    type_name: str,
+    variable: str,
+    variables: list[str],
+    global_data: bool,
+    generated_at: str | None,
+) -> str:
+    """Produit le fichier qui liste les variables de données d'un type.
+
+    Args:
+        source_name: Nom affiché du schéma source.
+        command_line: Commande à rappeler dans l'en-tête, ou ``None``.
+        type_name: Nom AutoLISP du type racine.
+        variable: Nom de la variable qui contient la liste.
+        variables: Variables de données à référencer.
+        global_data: Utiliser une variable globale étoilée.
+        generated_at: Date de génération, ou ``None``.
+
+    Returns:
+        Le contenu du fichier ``index.lsp``.
+    """
+    lines = [
+        ";;; Généré par jsonschema-to-autolisp. Ne pas modifier.",
+        f";;; Version : {__version__}",
+    ]
+    commit = repository_hash()
+    if commit:
+        lines.append(f";;; Commit jsc2lsp : {commit}")
+    lines.append(f";;; Source : {_inline_text(source_name)}")
+    if command_line:
+        lines.append(f";;; Commande : {_inline_text(command_line)}")
+    if generated_at:
+        lines.append(f";;; Date de génération : {_inline_text(generated_at)}")
+    lines.extend(
+        [
+            ";;; Liste des variables de données.",
+            f";;; Type : {_inline_text(type_name)}",
+            f";;; Variable : {variable}",
+            "",
+        ]
+    )
+    description = (
+        "Liste des variables de données générées pour le type "
+        f"`{_inline_text(type_name)}`."
+    )
+    if global_data:
+        lines.extend(
+            [
+                ";| @Global",
+                f"   {description}",
+                "|;",
+                f"(defun {variable} () nil)",
+                "",
+                "",
+            ]
+        )
+    else:
+        lines.extend([";|", f"   {description}", "|;"])
+    symbols = " ".join(variables)
+    lines.append(f"(setq {variable} '({symbols}))")
     return "\n".join(lines).rstrip() + "\n"
 
 
@@ -1191,6 +1280,31 @@ def generate_project(  # noqa: PLR0913, PLR0915 - options de génération
 
     _check_data_variable_collisions(variable_entries)
 
+    fallback = project_label if project_label not in {"", "."} else "root"
+    root_type = types[0].name if types else identifier(fallback)
+    list_variable = data_list_variable_name(root_type, global_data=global_data)
+    if list_variable in data_variables.values():
+        raise ProjectError(
+            f"{list_variable} : collision entre la liste de données et une "
+            "variable de données"
+        )
+    data_index_path = data_output_dir / DATA_INDEX_NAME
+    outputs.append(
+        OutputFile(
+            data_index_path,
+            _data_index_text(
+                source_name=schema_source,
+                command_line=header_command,
+                type_name=root_type,
+                variable=list_variable,
+                variables=[variable for variable, _ in data_variable_manifest],
+                global_data=global_data,
+                generated_at=generated_at_value,
+            ),
+            encoding,
+        )
+    )
+
     if runtime_path is not None:
         outputs.append(
             OutputFile(
@@ -1403,6 +1517,7 @@ def generate_workspace(  # noqa: PLR0913 - options du workspace
             [
                 OutputFile(plan.accessor_path, "", ""),
                 *(OutputFile(path, "", "") for path in plan.data_outputs),
+                OutputFile(plan.data_output_dir / DATA_INDEX_NAME, "", ""),
                 OutputFile(plan.manifest_path, "", ""),
             ]
         )
