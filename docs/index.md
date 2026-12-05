@@ -5,21 +5,17 @@ icon: lucide/home
 # jsonschema-to-autolisp
 
 Générez des accesseurs AutoLISP typés depuis un JSON Schema, convertissez des
-données JSON en variables AutoLISP et produisez un workspace complet en une
+données JSON en variables AutoLISP et préparez un projet complet en une
 commande.
 
-Avec un [`codegen.toml`](guide/configuration.md) dans le répertoire courant,
-la commande complète se réduit à :
+!!! tip "La commande la plus courte"
 
-```bash
-jsc2lsp codegen
-```
+    Avec un [`codegen.toml`](guide/configuration.md) dans le répertoire courant,
+    les entrées, sorties et préfixes sont déjà configurés :
 
-!!! tip "Documentation en ligne"
-
-    Pour une mise en page plus confortable, lisez cette documentation sur
-    <https://cglacet.github.io/jsonschema_to_autolisp/> plutôt que directement
-    dans le dépôt GitHub.
+    ```bash
+    jsc2lsp codegen
+    ```
 
 !!! warning "Avertissement IA"
 
@@ -47,6 +43,7 @@ jsc2lsp codegen
 - [Ligne de commande](guide/cli.md) : toutes les options.
 - [Internals](internals/index.md) : architecture et docstrings.
 - [Contribuer](contribuer.md) : tests, qualité et publication.
+- [FAQ](faq.md) : demandes de changement fréquentes et fichiers concernés.
 
 ## Développement
 
@@ -57,7 +54,7 @@ uv sync --group dev
 ./test.sh
 ```
 
-Le script exécute `pytest` avec couverture et les tests VeLisp lorsqu'un binaire
+Le script exécute `pytest` avec couverture et les tests VeLisp lorsqu’un binaire
 local est disponible. La CI ajoute Ruff, `ty`, `prek` et la construction
 Zensical. Les commandes détaillées sont dans [Contribuer](contribuer.md).
 

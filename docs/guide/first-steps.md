@@ -4,18 +4,17 @@ icon: lucide/footprints
 
 # Premiers pas
 
-Ce guide part du principe que vous savez écrire du JSON, mais pas forcément de
-l'AutoLISP. Le projet répond à une question simple : **comment lire des données
-JSON sans écrire `(cdr (assoc "nom" ...))` partout ?**
+Vous savez écrire du JSON, mais pas forcément de l’AutoLISP ? C’est exactement
+le problème que ce projet résout : lire des données JSON sans écrire
+`(cdr (assoc "nom" ...))` partout.
 
-La réponse est une petite bibliothèque d'accesseurs générée depuis votre JSON
-Schema.
+La réponse tient en une petite bibliothèque d’accesseurs générée depuis votre
+JSON Schema.
 
 ## Tout un projet en une commande
 
-Si votre répertoire contient déjà un schéma et des données, la commande
-`codegen` génère les accesseurs, les données AutoLISP et le runtime, sans
-installer le paquet :
+Si votre répertoire contient déjà un schéma et des données, `codegen` prépare
+les accesseurs, les données AutoLISP et le runtime :
 
 ```bash
 uvx --from "git+https://github.com/cglacet/jsonschema_to_autolisp.git" \
@@ -26,27 +25,31 @@ uvx --from "git+https://github.com/cglacet/jsonschema_to_autolisp.git" \
     --runtime-output ./autolisp/runtime
 ```
 
-Le schéma est validé, toutes les données sont vérifiées contre lui, puis les
-fichiers `.lsp` sont écrits. Voir
+Le schéma est validé, toutes les données sont vérifiées, puis les fichiers
+`.lsp` sont écrits. Pour aller plus loin :
 [Générer un projet complet](codegen.md).
+
+!!! tip "Encore plus court"
+
+    Avec un [`codegen.toml`](configuration.md) dans le répertoire courant, la
+    commande devient simplement `jsc2lsp codegen`.
 
 ## Le contrat de données
 
 La commande `jsc2lsp data` convertit le JSON en structures AutoLISP. Le
-générateur part d'un contrat simple :
+générateur part d’un contrat simple :
 
 - un objet devient une liste de paires : `((name . "Alice"))` ;
 - un tableau devient une liste : `("a" "b")` ;
 - `true`, `false` et `null` deviennent des symboles ;
 - une chaîne reste une chaîne, un nombre reste un entier ou un réel.
 
-Les clés peuvent être des symboles (recommandé) ou des chaînes. Les clés
-symboles sont comparées sans tenir compte de la casse. Les accesseurs retournent
+Les clés peuvent être des symboles (recommandé) ou des chaînes. Les symboles
+sont comparés sans tenir compte de la casse. Les accesseurs retournent
 `'missing` quand une clé ou un index manque, ou que la valeur ne peut pas être
 parcourue.
 
-Le contrat complet, les doublons et la propagation de `'null` et `'missing`
-sont détaillés dans
+Le contrat complet est détaillé dans
 [Convertir des données JSON](json-to-lisp.md#contrat-de-donnees).
 
 ## Votre premier schéma
@@ -81,7 +84,7 @@ Vous obtenez des fonctions comme :
 )
 ```
 
-Il ne reste plus qu'à lire les données :
+Il ne reste plus qu’à lire les données :
 
 ```lisp
 (setq person '((name . "Alice") (age . 42)))
@@ -92,7 +95,7 @@ Il ne reste plus qu'à lire les données :
 
 ## Et si la donnée est incomplète ?
 
-C'est là que les sentinelles sont utiles :
+C’est là que les sentinelles sont utiles :
 
 ```lisp
 (person->name '((age . 42))) ; 'missing
@@ -100,14 +103,16 @@ C'est là que les sentinelles sont utiles :
 (person->name '("a" "b"))    ; 'missing
 ```
 
-Vous pouvez donc tester explicitement `(eq valeur 'missing)` sans confondre une
-valeur absente, un `null`, un booléen et une liste vide.
+!!! tip "Tester sans confondre les cas"
 
-!!! tip "Essayez tout de suite"
+    `(eq valeur 'missing)` distingue une valeur absente d’un `null`, d’un
+    booléen ou d’une liste vide.
 
-    Le [bac à sable Schéma → AutoLISP](../sandbox.md) exécute le générateur
-    directement dans votre navigateur. Le
-    [bac à sable JSON → AutoLISP](../data-sandbox.md) convertit les données.
+## Essayez dans le navigateur
+
+Le [bac à sable Schéma → AutoLISP](../sandbox.md) exécute le générateur
+directement dans votre navigateur. Le
+[bac à sable JSON → AutoLISP](../data-sandbox.md) convertit les données.
 
 ## La suite
 

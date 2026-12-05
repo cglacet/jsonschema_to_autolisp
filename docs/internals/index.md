@@ -69,11 +69,11 @@ Le graphe sépare la compréhension du schéma de la mise en forme du code. Les
 émetteurs n'ont pas à connaître les détails de `$ref`, et un futur émetteur de
 validation pourra réutiliser exactement le même graphe.
 
-## Le paquet reste petit
+!!! note "Le paquet reste petit"
 
-Tout ce qui est spécifique à la documentation — Pyodide, la roue du bac à sable,
-le JavaScript, les styles — vit dans `docs/` et `scripts/`. Le paquet
-`jsonschema_to_autolisp/` ne contient que le générateur et son runtime.
+    Tout ce qui est spécifique à la documentation — Pyodide, la roue du bac à
+    sable, le JavaScript, les styles — vit dans `docs/` et `scripts/`. Le paquet
+    `jsonschema_to_autolisp/` ne contient que le générateur et son runtime.
 
 ## Continuer
 

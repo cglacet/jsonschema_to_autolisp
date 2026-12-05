@@ -4,11 +4,16 @@ icon: lucide/code
 
 # Comprendre le code généré
 
-Le générateur produit un accesseur AutoLISP par propriété d'objet. Un objet
-inline en produit deux : un pour son type et un pour son parent. Chaque
-fonction est un simple lecteur, jamais un mutateur.
+Le générateur produit un lecteur AutoLISP par propriété d’objet. Un objet inline
+en produit deux : un pour son type, un pour son parent. Aucune fonction
+n’écrit : tout est en lecture seule.
 
-## Anatomie d'un accesseur
+!!! info "Le code généré n’est pas du code à maintenir"
+
+    Les fichiers sont régénérés depuis le schéma. Modifiez le schéma ou la
+    configuration, pas les `.lsp`.
+
+## Anatomie d’un accesseur
 
 ```lisp
 ;| @Global
@@ -21,16 +26,15 @@ fonction est un simple lecteur, jamais un mutateur.
 )
 ```
 
-- `person->name` est le nom public de l'accesseur.
-- `donnee_person` est l'objet à lire. Son nom reprend le préfixe des données
-  et le type attendu.
+- `person->name` est le nom public de l’accesseur.
+- `donnee_person` est l’objet lu. Son nom reprend le préfixe des données et le
+  type attendu.
 - `jsc_get` gère les cas limites.
-- Le commentaire `;| ... |;` est compris par AutoLispExt pour l'aide et la
-  complétion.
+- Le bloc `;| ... |;` est compris par AutoLispExt pour l’aide et la complétion.
 
-## L'en-tête
+## En-tête
 
-Le fichier commence par un en-tête qui identifie précisément la source :
+Chaque fichier commence par un en-tête reproductible :
 
 ```lisp
 ;;; Généré par jsonschema-to-autolisp. Ne pas modifier.
@@ -43,43 +47,49 @@ Le fichier commence par un en-tête qui identifie précisément la source :
 ;;; Sentinelles : 'true 'false 'null 'missing
 ```
 
-Le chemin relatif au répertoire courant figure dans l'en-tête. La ligne
-`Commit jsc2lsp` apparaît lorsque le hash du dépôt est accessible. La commande
-`codegen` ajoute aussi une ligne `Commande` avec la commande complète, sauf
-avec `--no-command` (ou `include_command = false` dans `codegen.toml`).
-`--include-schema` ajoute le schéma JSON normalisé en commentaire.
-`--source-date` et `--generated-at` ajoutent des dates, mais rendent la sortie
-non reproductible ; ils sont donc désactivés par défaut.
+Le chemin est relatif au répertoire courant. La ligne `Commit jsc2lsp`
+apparaît lorsque le dépôt est accessible. `codegen` ajoute aussi la commande
+complète, sauf avec `--no-command`.
 
-## Les sentinelles
+!!! tip "Sortie reproductible"
+
+    `--source-date` et `--generated-at` ajoutent des dates, mais rendent la
+    sortie non reproductible. Ils sont désactivés par défaut.
+
+## Sentinelles
 
 | Valeur | Signification |
 |---|---|
 | `'missing` | clé ou index absent, ou valeur impossible à parcourir |
 | `'null` | valeur JSON `null` |
-| `'true` / `'false` | booléens JSON |
+| `'true` / `'false'` | booléens JSON |
 | `nil` | liste vide |
 
-Un accès imbriqué comme `person->address->city` prend directement l'objet
-racine et propage les sentinelles :
+Un accès imbriqué comme `person->address->city` part de l’objet racine et
+propage les sentinelles :
 
 ```lisp
 (person->address->city person)
 ; "Paris", 'null, ou 'missing
 ```
 
-La variante `person:address->city` prend directement l'objet adresse.
+La variante `person:address->city` part directement d’une adresse.
+
+!!! tip "Tester proprement"
+
+    Utilisez `(eq valeur 'missing)` pour distinguer une clé absente d’un `null`,
+    d’un booléen ou d’une liste vide.
 
 ## Listes de données par type
 
-`codegen` écrit un fichier `data/index.lsp` par projet. Il contient une liste
-des symboles de données du type racine :
+`codegen` écrit un `data/index.lsp` par projet. Il contient les symboles des
+variables de données du type racine :
 
 ```lisp
 (setq *liste_donnees:person* '(*donnee:data1* *donnee:data2*))
 ```
 
-Cette liste permet de parcourir les jeux de données sans connaître leurs noms :
+Pour parcourir les jeux de données sans connaître leurs noms :
 
 ```lisp
 (mapcar 'eval *liste_donnees:person*)
@@ -93,7 +103,7 @@ Avec `--no-global-data`, la variable perd ses étoiles :
 
 ## Clés symboles ou chaînes
 
-Les objets peuvent utiliser des clés symboles, recommandées :
+Les objets acceptent les deux formes :
 
 ```lisp
 ((name . "Alice")
@@ -101,25 +111,25 @@ Les objets peuvent utiliser des clés symboles, recommandées :
  (tags . ("lisp" "json")))
 ```
 
-Les clés chaînes sont aussi acceptées :
-
 ```lisp
 (("name" . "Alice")
  ("age" . 42))
 ```
 
-Deux objets différents peuvent utiliser l’une ou l’autre forme. Dans un même
-objet, le choix est homogène : dès qu’une clé ne peut pas être un symbole, tout
-l’objet passe en clés chaînes. Une clé symbole est comparée sans tenir compte de
-la casse ; les clés chaînes sont sensibles à la casse. Deux propriétés dont les
-noms ne diffèrent que par la casse ne peuvent donc pas être distinguées avec des
-symboles.
+!!! warning "Une forme par objet"
 
-Si une clé est présente plusieurs fois, la **première occurrence gagne** et les
-suivantes sont ignorées. C'est le comportement d'une recherche linéaire dans une
-liste de paires, comme `assoc`.
+    Deux objets différents peuvent choisir des formes différentes. Dans un même
+    objet, le choix est homogène : dès qu’une clé ne peut pas être un symbole,
+    tout l’objet passe en clés chaînes.
 
-## Les tableaux
+Une clé symbole est comparée sans tenir compte de la casse ; une clé chaîne y
+est sensible. Deux propriétés qui ne diffèrent que par la casse ne peuvent donc
+pas être distinguées avec des symboles.
+
+Si une clé apparaît plusieurs fois, la **première occurrence gagne**. C’est le
+comportement d’une recherche linéaire dans une liste de paires, comme `assoc`.
+
+## Tableaux
 
 Un tableau est une liste AutoLISP. Utilisez `jsc_nth` pour un accès sûr :
 
@@ -128,14 +138,14 @@ Un tableau est une liste AutoLISP. Utilisez `jsc_nth` pour un accès sûr :
 (jsc_nth (person->tags person) 10) ; 'missing
 ```
 
-`jsc_nth` est un `nth` protégé : il vérifie que la valeur est une liste, que
-l'index est entier et dans les bornes, puis propage `'missing` et `'null`.
+`jsc_nth` vérifie la liste, l’index entier et les bornes, puis propage
+`'missing` et `'null`.
 
 ## Les noms
 
-Un nom d'accesseur se lit comme un chemin :
+Un nom d’accesseur se lit comme un chemin :
 
-- `_` relie les mots d'un même nom ;
+- `_` relie les mots d’un même nom ;
 - `:` introduit un type synthétique ;
 - `->` sépare chaque lecture de propriété.
 
@@ -145,19 +155,20 @@ Un nom d'accesseur se lit comme un chemin :
 (person->address->city data)    ; lit l'adresse d'une personne, puis sa ville
 ```
 
-`person:address` est un nom de type, pas une fonction : c'est le type
-synthétique de l'adresse inline. `person:address->city` attend donc une adresse,
-alors que `person->address->city` attend une personne.
+!!! warning "Type ou fonction ?"
 
-La clé JSON d'origine est conservée telle quelle :
+    `person:address` est un type, pas une fonction. `person:address->city`
+    attend une adresse, tandis que `person->address->city` attend une personne.
+
+La clé JSON d’origine est conservée telle quelle :
 
 ```lisp
 (jsc_get donnee_person "deletedAt")
 ```
 
-Un préfixe optionnel s'applique aux accesseurs. Il est ajouté une seule fois au
-début du nom, y compris pour les types synthétiques. Le préfixe du runtime est
-aussi configurable :
+Un préfixe optionnel s’applique aux accesseurs. Il est ajouté une seule fois au
+début du nom, y compris pour les types synthétiques. Le préfixe du runtime se
+configure séparément :
 
 ```bash
 uv run jsc2lsp person.schema.json --prefix schme_ --runtime-prefix rt_
@@ -176,10 +187,11 @@ préfixé.
 
 ## Ce que le code ne fait pas
 
-Les accesseurs sont **en lecture seule** et ne valident pas les données par
-rapport au schéma. La validation est la responsabilité de l'étape Python qui
-convertit le JSON en AutoLISP. Cette séparation garde le code généré petit et
-prévisible.
+!!! danger "Aucune validation dans AutoLISP"
+
+    Les accesseurs ne valident pas les données par rapport au schéma. La
+    validation est faite en Python, avant la conversion. Le code généré reste
+    petit, prévisible et sans dépendance.
 
 ## Voir aussi
 

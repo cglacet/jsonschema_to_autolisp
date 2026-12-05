@@ -14,8 +14,16 @@
     avec `uv`, `pytest` et VeLisp.
 
 Génère des accesseurs AutoLISP en lecture seule depuis un JSON Schema, convertit
-des données JSON en variables AutoLISP et produit des projets complets avec
-un chargeur, des manifestes de documentation et un runtime optionnel.
+des données JSON en variables AutoLISP et prépare des projets complets avec
+chargeur, documentation et runtime optionnel.
+
+!!! tip "La commande la plus courte"
+
+    Avec un `codegen.toml` dans le répertoire courant, tout est déjà configuré :
+
+    ```bash
+    jsc2lsp codegen
+    ```
 
 ## Démarrage rapide
 

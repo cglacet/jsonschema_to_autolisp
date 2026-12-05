@@ -4,18 +4,19 @@ icon: lucide/folder-tree
 
 # Générer un projet complet
 
-`jsc2lsp codegen` traite un projet ou un workspace entier : schémas JSON,
-données, accesseurs, runtime, chargeur et documentation.
+`codegen` part d’un répertoire, valide le schéma et les données, puis prépare
+tout ce qu’il faut pour lire le JSON depuis AutoCAD : accesseurs, données,
+runtime, chargeur et pages de documentation.
 
 !!! tip "Quand utiliser `codegen`"
 
-    Utilisez `codegen` dès que vous avez plusieurs fichiers de données ou
-    plusieurs schémas. Pour générer un seul fichier d'accesseurs, la commande
-    directe `jsc2lsp schema.json -o schema.lsp` reste plus simple.
+    Prenez `codegen` dès que vous avez plusieurs fichiers de données, plusieurs
+    schémas, ou que vous voulez un projet prêt à charger. Pour un seul schéma,
+    la commande directe `jsc2lsp schema.json -o schema.lsp` reste plus simple.
 
 ## Démarrage rapide
 
-Prenons un workspace avec deux projets, chacun ayant son schéma et ses données :
+Imaginons un workspace avec deux projets indépendants :
 
 ```text
 workspace/
@@ -27,7 +28,7 @@ workspace/
     invoice1.json
 ```
 
-Sans installer le paquet, lancez :
+Sans rien installer :
 
 ```bash
 uvx --from "git+https://github.com/cglacet/jsonschema_to_autolisp.git" \
@@ -38,7 +39,7 @@ uvx --from "git+https://github.com/cglacet/jsonschema_to_autolisp.git" \
     --runtime-output ./autolisp/runtime
 ```
 
-Les données et la documentation reprennent l’arborescence du workspace. Les accesseurs, eux, sont aplatis à la racine de `schema/` :
+La commande écrit :
 
 ```text
 autolisp/
@@ -61,22 +62,29 @@ autolisp/
     codegen_runtime.lsp
 ```
 
-`--schema-output`, `--data-output` et `--docs-output` sont obligatoires.
-`--runtime-output` est optionnel : sans lui, aucun runtime n'est produit et le
-résumé CLI l'affiche en rouge.
+Les accesseurs sont volontairement aplatis : un schéma produit un fichier à la
+racine de `schema/`. Si deux schémas portent le même nom, le projet est ajouté
+en préfixe (`clients_schema.lsp`, `invoices_schema.lsp`).
 
-!!! tip "Injecter la documentation dans un projet existant"
+!!! warning "Ne modifiez pas les fichiers générés"
 
-    Utilisez directement `--docs-output ./docs/generated` pour que les
-    manifestes Zensical arrivent dans l'arborescence documentaire du projet.
+    Les sorties sont remplacées à chaque exécution. Modifiez le schéma, les
+    données ou la configuration, puis relancez `codegen`.
 
-## Validation des données
+!!! tip "Avec un fichier `codegen.toml`"
+
+    Placez les options dans un [`codegen.toml`](configuration.md) à la racine du
+    projet. La commande devient alors simplement :
+
+    ```bash
+    jsc2lsp codegen
+    ```
+
+## Validation avant écriture
 
 Chaque donnée est validée contre le schéma de son projet avec `jsonschema`
-**avant la première écriture**.
-
-Si un fichier ne respecte pas le schéma, la commande s'arrête et indique le
-fichier, le chemin JSON et la règle violée :
+**avant la première écriture**. Si un fichier ne respecte pas le schéma, la
+commande s’arrête en indiquant le fichier, le chemin JSON et la règle violée :
 
 ```text
 erreur : données invalides :
@@ -85,94 +93,87 @@ client1.json : #/age : 'old' is not of type 'integer'
 
 !!! danger "Aucune écriture partielle"
 
-    Les schémas, les données et les collisions sont tous vérifiés avant que le
-    premier fichier soit créé. Une erreur de validation ne laisse donc pas un
-    workspace à moitié généré.
+    Schémas, données et collisions sont vérifiés avant que le premier fichier
+    soit créé. Une erreur ne laisse donc pas un workspace à moitié généré.
 
-## Projet unique ou workspace
+## Comprendre les sorties
 
-- Si le répertoire d'entrée est lui-même un projet, les sorties restent à la
-  racine des répertoires demandés, sans sous-arborescence.
-- Si l'entrée contient plusieurs sous-projets, chaque projet est traité
-  indépendamment et son chemin relatif est conservé pour les données et les
-  manifestes.
-- Les accesseurs sont écrits à la racine de `--schema-output`. Si deux schémas
-  portent le même nom, le libellé du projet est ajouté en préfixe
-  (`clients_schema.lsp`, `invoices_schema.lsp`).
-- Un chargeur unique `codegen_load` est écrit à la racine des accesseurs.
-- Le runtime est partagé au niveau du workspace.
+| Répertoire | Contenu |
+|---|---|
+| `schema/` | un fichier d’accesseurs par schéma, plus `codegen_loader.lsp` |
+| `data/<projet>/` | les données converties et un `index.lsp` par type |
+| `docs/` | un `index.md` et une page plate par projet |
+| `runtime/` | le runtime AutoLISP partagé, si demandé |
 
-!!! warning "Collisions strictes"
+Le schéma est reconnu par son nom (`schema.json`, `json-schema.json`,
+`*.schema.json`). À défaut, `codegen` inspecte le contenu des fichiers JSON.
+Un projet doit contenir au moins un fichier de données. Les fichiers sont lus en
+UTF-8, avec ou sans BOM.
 
-    Les titres de schéma doivent produire des noms de types différents. Les
-    accesseurs et les variables de données doivent aussi être uniques entre les
-    projets. Deux fichiers `data1.json` dans deux projets nécessitent donc des
-    noms différents ou un préfixe adapté. Toute collision bloque la génération
-    avant écriture.
+!!! warning "Collisions"
 
-## Trouver le schéma
+    Les noms de types, d’accesseurs et de variables de données doivent rester
+    uniques dans un workspace. Deux fichiers `data1.json` dans deux projets
+    exigent donc des noms différents ou un préfixe adapté. Toute collision
+    bloque la génération avant écriture.
 
-Le schéma est reconnu de préférence par son nom :
+## Charger dans AutoCAD
 
-- `schema.json` ;
-- `json-schema.json` ;
-- `*.schema.json`.
-
-Si aucun nom ne correspond, la commande inspecte le contenu des fichiers JSON.
-Un fichier unique qui ressemble à un schéma (`$schema`, `properties`, `$defs`,
-etc.) est retenu. Les autres fichiers `.json` sont des données.
-
-En cas d'ambiguïté, renommez le schéma en `schema.json` ou `*.schema.json`.
-
-Le répertoire d'un projet doit contenir au moins un fichier de données. Les
-fichiers sont lus en UTF-8, avec ou sans BOM.
-
-## Chargeur AutoLISP
-
-Le chargeur ne s'exécute pas automatiquement : il définit une fonction qui
-reçoit le répertoire racine de codegen.
+`codegen_loader.lsp` est le point d’entrée. Chargez-le une fois, puis appelez
+`codegen_load` avec la racine des sorties :
 
 ```lisp
 (load "autolisp/schema/codegen_loader.lsp")
 (codegen_load "autolisp")
 ```
 
-Il fonctionne de la même façon pour un projet unique et pour un workspace :
+Le même appel fonctionne pour un projet unique et pour un workspace. Le
+chargeur :
 
-1. il charge les fichiers `.lsp` à la racine, dont le runtime ;
-2. il parcourt récursivement tous les dossiers sauf `data` ;
-3. il parcourt récursivement `data`.
+1. charge les fichiers `.lsp` à la racine, dont le runtime ;
+2. parcourt récursivement tous les dossiers sauf `data` ;
+3. parcourt récursivement `data`.
 
-Le chargeur se reconnaît et ne se recharge jamais lui-même. Seuls les fichiers
-`.lsp` sont chargés. Tous les chemins sont construits à partir du paramètre
-`dossier_codegen` : le chargeur n'utilise jamais de chemin relatif au fichier
-courant.
+Il ignore les fichiers non-`.lsp` et ne se recharge jamais lui-même. Le chemin
+passé à `codegen_load` peut être relatif au répertoire courant d’AutoCAD ou
+absolu :
 
-En workspace, un seul `codegen_load` charge donc tous les projets. Les types,
-accesseurs et variables de données restent uniques : `codegen` refuse les
-collisions avant écriture.
+```lisp
+(codegen_load "C:/Projets/mon-projet/autolisp")
+```
 
-## Manifestes et Zensical
+!!! tip "Un seul appel suffit"
+
+    Ne chargez pas les accesseurs ou les données un par un. Le chargeur s’en
+    occupe et renvoie `T` si au moins un fichier a été chargé.
+
+Le fichier `client1.lsp` définit la variable globale `*donnee:client1*`.
+Chaque projet reçoit aussi un `data/<projet>/index.lsp` qui liste les variables
+de son type :
+
+```lisp
+(setq *liste_donnees:client* '(*donnee:client1*))
+
+(mapcar 'eval *liste_donnees:client*)
+```
+
+Les accesseurs se lisent ensuite naturellement :
+
+```lisp
+(client->name *donnee:client1*)
+```
+
+## Documentation Zensical
 
 Les manifestes sont des pages Markdown UTF-8 avec un front matter Zensical. Ils
 restent dans `--docs-output`, jamais à côté des fichiers `.lsp`.
 
-- `index.md` est l'index du workspace : chemins depuis la racine du projet,
-  commande `uvx` complète et variables de données avec lien vers leur fichier
-  JSON source ;
-- les projets produisent des pages plates, par exemple `clients.md` ou
-  `regles_metier_page_de_garde.md` ;
-- chaque page projet utilise les docstrings AutoLISP via `::: fonction`, avec
-  `hide_heading: true` et `show_signature: true` ;
-- chaque page projet liste aussi ses variables de données, avec
-  `show_description: true` pour l'exemple, et lie chaque fichier JSON à sa
-  source dans le dépôt Git ;
-- chaque projet reçoit un `data/index.lsp` qui liste les variables de données de
-  son type racine ;
-- l'exemple de chargement de chaque page utilise le chemin réel du loader et de
-  la racine des sorties.
+- `index.md` résume le workspace, les chemins et les variables ;
+- chaque projet produit une page plate (`clients.md`) qui utilise les docstrings
+  AutoLISP via `::: fonction` ;
+- chaque fichier JSON listé renvoie vers sa source dans le dépôt Git.
 
-Le plus simple est d'écrire directement dans la documentation du projet :
+Pour intégrer ces pages à une documentation existante :
 
 ```bash
 uv run jsc2lsp codegen ./workspace \
@@ -182,17 +183,13 @@ uv run jsc2lsp codegen ./workspace \
   --runtime-output ./autolisp/runtime
 ```
 
-Puis ajoutez l'index à la navigation Zensical :
+Puis ajoutez l’index à la navigation :
 
 ```toml
 nav = [
   { "Code généré" = "generated/index.md" },
 ]
 ```
-
-Les pages projet sont des fichiers plats dans le même répertoire. Par exemple,
-`generated/index.md` peut être complété par `generated/clients.md` et
-`generated/invoices.md`.
 
 ## Options
 
@@ -211,56 +208,20 @@ Toutes ces options peuvent venir de la ligne de commande ou de
 | `--runtime-prefix rt_` | préfixe des helpers runtime |
 | `--encoding` | encodage des fichiers `.lsp` (`windows-1252` par défaut) |
 | `--no-command` | ne pas écrire la commande dans les en-têtes AutoLISP |
-| `--include-schema` | inclure le schéma dans le fichier d'accesseurs |
+| `--include-schema` | inclure le schéma dans le fichier d’accesseurs |
 | `--source-date` | inclure les dates de modification des sources |
 | `--generated-at` | inclure la date de génération |
 | `--quiet` | désactiver couleurs, progression et résumé |
 
-La sortie AutoLISP est en `windows-1252` par défaut. Utilisez `--encoding utf-8`
-pour des données contenant des caractères hors de cette page de code. Les
-manifestes restent toujours en UTF-8, et `data` comme les bacs à sable restent
-en UTF-8.
+!!! warning "Encodage"
 
-## Charger dans un projet
-
-`codegen_loader.lsp` est le point d'entrée. Chargez-le une fois, puis appelez
-`codegen_load` avec le répertoire racine des sorties :
-
-```lisp
-(load "autolisp/schema/codegen_loader.lsp")
-(codegen_load "autolisp")
-```
-
-Le même appel fonctionne pour un projet unique et pour un workspace. Le
-chargeur :
-
-- charge le runtime et tous les accesseurs ;
-- charge toutes les données ;
-- renvoie `T` si au moins un fichier a été chargé.
-
-Le chemin passé à `codegen_load` peut être relatif au répertoire courant
-d'AutoCAD ou absolu :
-
-```lisp
-(codegen_load "C:/Projets/mon-projet/autolisp")
-```
-
-Aucun chemin de fichier n'est codé en dur dans les accesseurs. Déplacer le
-dossier généré ne demande donc que de changer l'argument de `codegen_load`.
-
-Ne chargez pas les accesseurs ou les données individuellement : le chargeur
-parcourt récursivement les sorties et évite de se recharger lui-même.
-
-Le fichier `client1.lsp` définit la variable globale `*donnee:client1*`. Les
-accesseurs générés lisent ensuite cette valeur :
-
-```lisp
-(client->name *donnee:client1*)
-```
+    La sortie AutoLISP est en `windows-1252` par défaut. Utilisez
+    `--encoding utf-8` pour des données contenant des caractères hors de cette
+    page de code. Les manifestes restent toujours en UTF-8.
 
 ## Aller plus loin
 
 - [Premiers pas](first-steps.md)
-- [Code généré](generated-code.md)
+- [Comprendre le code généré](generated-code.md)
 - [Convertir des données JSON](json-to-lisp.md)
 - [Ligne de commande](cli.md)

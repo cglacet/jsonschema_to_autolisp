@@ -46,6 +46,12 @@ gagne.
 - Une liste vide vaut `nil`, comme un objet vide : le schéma est la source de
   vérité pour distinguer les deux.
 
+!!! warning "`nil` est ambigu"
+
+    AutoLISP ne distingue pas un objet vide d’un tableau vide. Si cette
+    différence compte pour votre application, gardez l’information dans le
+    schéma ou dans une donnée annexe.
+
 Le préfixe des helpers est configurable avec `--runtime-prefix` ; `jsc_` est la
 valeur par défaut.
 

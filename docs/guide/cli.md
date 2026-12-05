@@ -4,27 +4,44 @@ icon: lucide/terminal
 
 # Ligne de commande
 
-`jsc2lsp` affiche une progression, un résumé des fichiers produits et des
-erreurs lisibles sur un terminal. Le code généré va sur `stdout` ; les messages
-vont sur `stderr`.
+`jsc2lsp` fait trois choses : générer les accesseurs d’un schéma, traiter un
+projet complet, ou convertir un fichier JSON en données AutoLISP.
 
-## Générer un fichier
+Le code généré part sur `stdout`, les messages sur `stderr`. Vous pouvez donc
+rediriger la sortie sans polluer le fichier produit.
+
+!!! tip "Sans installation"
+
+    Pour un essai immédiat :
+
+    ```bash
+    uvx --from "git+https://github.com/cglacet/jsonschema_to_autolisp.git" \
+      jsc2lsp --help
+    ```
+
+## Générer un schéma seul
 
 ```bash
 uv run jsc2lsp person.schema.json -o person.lsp
 ```
 
-Sans `-o`, le code est écrit sur `stdout` :
+Sans `-o`, le code part sur `stdout` :
 
 ```bash
 uv run jsc2lsp person.schema.json > person.lsp
 ```
 
+L’entrée standard est aussi acceptée :
+
+```bash
+cat person.schema.json | uv run jsc2lsp - -o person.lsp
+```
+
 ## Générer un projet complet
 
-`codegen` traite un répertoire contenant un schéma et plusieurs fichiers de
-données. Toutes les données sont validées contre le schéma avant la première
-écriture.
+`codegen` valide le schéma et toutes les données avant d’écrire quoi que ce
+soit, puis produit les accesseurs, les données, le runtime, le chargeur et la
+documentation.
 
 ```bash
 uv run jsc2lsp codegen ./mon-projet \
@@ -34,42 +51,38 @@ uv run jsc2lsp codegen ./mon-projet \
   --runtime-output ./autolisp/runtime
 ```
 
-- `--schema-output`, `--data-output` et `--docs-output` sont obligatoires.
-- `--runtime-output` est optionnel. S'il reçoit un répertoire, le runtime
-  s'appelle `codegen_runtime.lsp`.
-- Les noms sont conservés : `data1.json` devient `data1.lsp`.
-- Chaque donnée devient une variable globale `*donnee:data1*` par défaut.
-  `--data-prefix` change le préfixe ; `--no-global-data` retire les étoiles et
-  `@Global`.
-- Le répertoire des accesseurs reçoit `codegen_loader.lsp` à sa racine. Les
-  manifestes restent dans `--docs-output`.
-- Les fichiers `.lsp` sont écrits en `windows-1252` par défaut. Utilisez
-  `--encoding utf-8` si nécessaire.
-- Chaque en-tête contient le chemin relatif au répertoire courant, la commande
-  complète (sauf avec `--no-command`) et le hash du dépôt `jsc2lsp` lorsqu'il
-  est disponible.
+Le détail des sorties et du chargeur est dans
+[Générer un projet complet](codegen.md).
 
-Un répertoire contenant plusieurs sous-projets est traité comme un workspace :
-les données et la documentation reprennent l'arborescence, les accesseurs sont
-aplatis dans `--schema-output`, et un `index.md` racine accompagne des pages
-projet plates dans `--docs-output`.
-Les collisions de types, d'accesseurs et de variables de données sont refusées.
+!!! tip "La commande la plus courte"
 
-Le détail est dans [Générer un projet complet](codegen.md).
+    Avec un [`codegen.toml`](configuration.md) dans le répertoire courant,
+    toutes les options sont déjà renseignées :
 
-## Configuration `codegen.toml`
+    ```bash
+    jsc2lsp codegen
+    ```
 
-`codegen` charge automatiquement `./codegen.toml` s'il existe, ou le fichier
-donné à `--config` (`-c`). La ligne de commande reste prioritaire sur le
-fichier.
+## Convertir des données JSON
 
-Le fichier complet, les valeurs par défaut et l'ordre de priorité sont décrits
-dans [Configuration du projet](configuration.md).
+La commande `data` transforme un document JSON en variable AutoLISP :
+
+```bash
+uv run jsc2lsp data person.json -o person-data.lsp
+cat person.json | uv run jsc2lsp data - > person-data.lsp
+```
+
+`person.json` devient `*donnee:person*` par défaut. Le contrat complet, les
+préfixes et les options sont dans
+[Convertir des données JSON](json-to-lisp.md).
 
 ## Options utiles
 
+### Génération directe
+
 | Option | Effet |
 |---|---|
+| `-o`, `--output` | fichier de sortie |
 | `--prefix schme_` | préfixe les accesseurs : `schme_person->name` |
 | `--runtime-prefix rt_` | renomme les helpers runtime : `rt_get`, `rt_nth`, etc. |
 | `--no-runtime` | ne pas inclure le runtime |
@@ -77,60 +90,32 @@ dans [Configuration du projet](configuration.md).
 | `--source-date` | inclure la date de modification du schéma |
 | `--generated-at` | inclure la date de génération |
 | `--runtime-at-end` | placer le runtime après les accesseurs |
-| `--command`, `--no-command` | `codegen` : inclure ou non la commande dans les en-têtes |
 | `--quiet` | désactiver couleurs, progression et résumé |
-| `-o`, `--output` | fichier de sortie |
 | `--help`, `--version` | aide et version |
 
-`--source-date` nécessite un fichier source. `--quiet` ne change pas le code
-généré.
+### Projet complet
 
-Un nom d'accesseur se lit comme un chemin : `_` relie les mots, `:` introduit
-un type synthétique et `->` sépare les lectures de propriété. Le préfixe
-s'applique une seule fois au début de chaque accesseur, y compris pour les types
-synthétiques (`schme_person:address->city`).
+Les options de `codegen` sont listées dans
+[Générer un projet complet](codegen.md#options). Elles acceptent toutes une
+valeur équivalente dans [`codegen.toml`](configuration.md).
 
-La sortie par défaut ne contient aucun timestamp : version du paquet, chemin
-relatif de la source et empreinte SHA-256 du schéma. Les dates sont opt-in. Le
-détail des noms est dans
-[Comprendre le code généré](generated-code.md#les-noms).
+`--command` et `--no-command` contrôlent uniquement la présence de la commande
+dans les en-têtes AutoLISP générés.
 
-## Entrée standard
+## Entrées et sorties
 
-```bash
-cat person.schema.json | uv run jsc2lsp - -o person.lsp
-```
-
-## Convertir des données JSON
-
-La sous-commande `data` convertit un document JSON en fichier AutoLISP qui
-définit une variable. Elle suit les mêmes conventions de flux : `stdout` par
-défaut, messages sur `stderr`.
-
-```bash
-uv run jsc2lsp data person.json -o person-data.lsp
-cat person.json | uv run jsc2lsp data - > person-data.lsp
-```
-
-`person.json` définit `*donnee:person*` par défaut. `--data-prefix app_` change
-le préfixe, et `--no-global-data` retire les étoiles et la ligne `@Global`.
-
-Le contrat de données et les options sont détaillés dans
-[Convertir des données JSON](json-to-lisp.md).
-
-## Aide et version
-
-```bash
-uv run jsc2lsp --help
-uv run jsc2lsp --version
-```
-
-## Redirection et scripts
-
-Quand `stdout` n'est pas un terminal, la progression et le résumé sont
-désactivés automatiquement : le code reste propre à rediriger. `--quiet` rend
-l'intention explicite.
+Quand `stdout` n’est pas un terminal, la progression et le résumé disparaissent
+automatiquement. Le code reste propre à rediriger.
 
 ```bash
 uv run jsc2lsp person.schema.json --quiet > person.lsp
 ```
+
+!!! note "Aucun timestamp par défaut"
+
+    La sortie contient la version du paquet, le chemin relatif de la source et
+    l’empreinte SHA-256 du schéma. Les dates sont optionnelles avec
+    `--source-date` et `--generated-at`.
+
+Le détail des noms d’accesseurs est dans
+[Comprendre le code généré](generated-code.md#les-noms).
