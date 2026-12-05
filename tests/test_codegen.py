@@ -205,6 +205,7 @@ def test_generate_project_without_runtime(  # noqa: PLR0915
     assert "show_signature: true" in manifest_text
     assert "## Variables de données générés" in manifest_text
     assert "::: *donnee:data1*" in manifest_text
+    assert "show_description: true" in manifest_text
     assert "### Liste complète" in manifest_text
     assert "| Variable | Fichier JSON |" in manifest_text
     assert (

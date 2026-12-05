@@ -157,8 +157,9 @@ restent dans `--docs-output`, jamais à côté des fichiers `.lsp`.
   `regles_metier_page_de_garde.md` ;
 - chaque page projet utilise les docstrings AutoLISP via `::: fonction`, avec
   `hide_heading: true` et `show_signature: true` ;
-- chaque page projet liste aussi ses variables de données et lie chaque fichier
-  JSON à sa source dans le dépôt Git ;
+- chaque page projet liste aussi ses variables de données, avec
+  `show_description: true` pour l'exemple, et lie chaque fichier JSON à sa
+  source dans le dépôt Git ;
 - l'exemple de chargement de chaque page utilise le chemin réel du loader et de
   la racine des sorties.
 

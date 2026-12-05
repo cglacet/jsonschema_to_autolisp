@@ -912,6 +912,7 @@ def _manifest_text(
                 f"::: {data_variables[0][0]}",
                 "    options:",
                 "        heading_level: 3",
+                "        show_description: true",
                 "",
                 "### Liste complète",
                 "",
