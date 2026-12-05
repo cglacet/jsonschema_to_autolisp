@@ -94,6 +94,7 @@ toc.permalink = true
 paths = ["."]
 inventories = ["https://docs.python.org/3/objects.inv"]
 options.docstring_style = "google"
+options.docstring_section_style = "list"
 options.inherited_members = true
 options.show_source = false
 options.filters = ["!^__"]
