@@ -280,7 +280,9 @@ Documentation statique avec Zensical, publique sur :
 
 <https://cglacet.github.io/jsonschema_to_autolisp/>
 
-Structure :
+La navigation du haut contient deux onglets.
+
+**Documentation**
 
 - Accueil ;
 - Vue d'ensemble ;
@@ -288,9 +290,19 @@ Structure :
 - Guide : premiers pas, projet complet, configuration, code généré, schémas
   avancés, CLI, conversion JSON ;
 - Bac à sable : Schéma → AutoLISP ;
-- Bac à sable : JSON → AutoLISP ;
-- Internals : architecture et composants, compilateur, émetteurs, runtime ;
+- Bac à sable : JSON → AutoLISP.
+
+**Développeurs**
+
+- Vue d'ensemble du code ;
+- Architecture ;
+- API Python : API publique, compilation, émission, projet et workspace,
+  configuration et CLI, conversion JSON ;
+- Référence complète générée par `mkdocstrings` ;
 - Contribuer et FAQ.
+
+Les pages API injectent manuellement les docstrings des fonctions clés. La page
+de référence complète est la seule à rendre tous les modules.
 
 La page `docs/index.md` est une page d'accueil courte. La page
 `docs/presentation.md` inclut `README.md` via `pymdownx.snippets`. Les pages

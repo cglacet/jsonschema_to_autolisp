@@ -2,12 +2,13 @@
 icon: lucide/cog
 ---
 
-# Internals
+# Architecture
 
 Documentation interne du générateur, du convertisseur et du mode projet.
 
 Le générateur tient en quelques modules Python et un petit runtime AutoLISP. Le
-bac à sable et la documentation vivent en dehors du paquet.
+bac à sable et la documentation vivent en dehors du paquet. Cette page décrit le
+flux général ; les pages API détaillent les fonctions clés.
 
 ```text
 JSON Schema
@@ -43,14 +44,10 @@ codegen.py ──► accesseurs + données + runtime
    AutoLispExt.
 6. **Conversion JSON** : `json_to_lisp.py` transforme les données JSON en
    littéraux AutoLISP, avec des clés symboles ou chaînes selon le contrat.
-7. **Projet complet** : `codegen.py` découvre un projet ou un workspace,
-   valide les données contre le schéma, vérifie les collisions entre projets et
-   répartit les accesseurs, les données, les manifestes Markdown et le runtime
-   optionnel. Un chargeur unique `codegen_load` reçoit le répertoire racine
-   `dossier_codegen` et utilise `vl-directory-files` pour charger récursivement
-   les `.lsp`, sans chemin relatif au fichier courant. Les manifestes sont
-   écrits dans `--docs-output`, séparément des `.lsp`, avec un `index.md`
-   racine et une page plate par projet. Ils restent en UTF-8 pour Zensical.
+7. **Projet complet** : `discovery.py` trouve les sources, `codegen.py`
+   valide les données, prépare les plans et écrit les accesseurs, les données,
+   les manifestes Markdown et le runtime optionnel. `loader.py` produit le
+   chargeur, `manifest.py` produit les pages Zensical.
 8. **Runtime** : fournit les helpers `jsc_*` utilisés par le code généré. Leur
    préfixe est configurable avec `--runtime-prefix`.
 9. **CLI** : lit le schéma ou les données, pilote la génération et affiche le
@@ -58,10 +55,9 @@ codegen.py ──► accesseurs + données + runtime
 
 ## Lire les docstrings
 
-Chaque fonction documentée indique son rôle, ses entrées/sorties et une ligne
-**Impact** qui précise ce qu'elle change dans le fichier AutoLISP final. Les
-références croisées entre fonctions sont cliquables et disposent d'un aperçu au
-survol.
+Les pages API injectent manuellement les docstrings des fonctions clés. La
+[documentation de référence](reference.md) rend tous les modules Python pour les
+recherches ponctuelles.
 
 ## Pourquoi un graphe intermédiaire ?
 
@@ -77,6 +73,10 @@ validation pourra réutiliser exactement le même graphe.
 
 ## Continuer
 
-- [Compilateur](compiler.md)
-- [Émetteurs](emitters.md)
-- [Runtime AutoLISP](runtime.md)
+- [API publique](api/public.md)
+- [Compilation](api/compiler.md)
+- [Émission](api/emitters.md)
+- [Projet et workspace](api/project.md)
+- [Configuration et CLI](api/config.md)
+- [Conversion JSON](api/json.md)
+- [Référence complète](reference.md)

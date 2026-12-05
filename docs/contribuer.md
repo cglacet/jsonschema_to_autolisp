@@ -195,7 +195,7 @@ Le style suit quelques règles simples :
 - un seul endroit canonique pour chaque information ; les autres pages
   renvoient vers lui ;
 - des exemples copiables et cohérents avec le code généré ;
-- pas de doublon entre le README, le guide et les pages Internals.
+- pas de doublon entre le README, le guide et les pages développeur.
 
 ```bash
 ./scripts/build_sandbox_wheel.sh
@@ -259,14 +259,14 @@ en plein écran via l'API Fullscreen ; le bouton est masqué si le navigateur ne
 la supporte pas. Après une régénération, l'exécution précédente est marquée
 obsolète et un bouton **Rafraîchir** apparaît jusqu'à la prochaine exécution.
 
-La documentation suit trois niveaux de lecture :
+La navigation du haut sépare deux publics :
 
-- **Guide** pour démarrer et comprendre le code généré ;
-- **Schéma → AutoLISP** et **JSON → AutoLISP** pour expérimenter ;
-- **Internals** pour les docstrings et les détails d'implémentation.
+- **Documentation** pour installer, apprendre et expérimenter ;
+- **Développeurs** pour l’architecture, l’API Python, la référence complète,
+  la contribution et la FAQ.
 
-Les pages internes utilisent `mkdocstrings` pour rendre automatiquement les
-docstrings Python.
+Les pages API injectent manuellement les docstrings des fonctions clés. La page
+`dev/reference.md` est la référence exhaustive générée par `mkdocstrings`.
 
 ## Publication GitHub Pages
 

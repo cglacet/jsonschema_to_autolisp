@@ -41,22 +41,6 @@ commande.
   limites.
 - [Convertir des données JSON](guide/json-to-lisp.md) : variables et préfixes.
 - [Ligne de commande](guide/cli.md) : toutes les options.
-- [Internals](internals/index.md) : architecture et docstrings.
-- [Contribuer](contribuer.md) : tests, qualité et publication.
-- [FAQ](faq.md) : demandes de changement fréquentes et fichiers concernés.
-
-## Développement
-
-Prérequis : Python 3.13+ et [uv](https://docs.astral.sh/uv/).
-
-```bash
-uv sync --group dev
-./test.sh
-```
-
-Le script exécute `pytest` avec couverture et les tests VeLisp lorsqu’un binaire
-local est disponible. La CI ajoute Ruff, `ty`, `prek` et la construction
-Zensical. Les commandes détaillées sont dans [Contribuer](contribuer.md).
 
 ## Licence
 
