@@ -1,0 +1,118 @@
+"""Tests du chargement de ``codegen.toml``."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from jsonschema_to_autolisp.config import (
+    CodegenConfig,
+    load_codegen_config,
+    resolve_config_path,
+)
+
+
+def write_config(path: Path, text: str) -> Path:
+    """Écrit un fichier de configuration de test."""
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def test_load_codegen_config_reads_all_fields(tmp_path: Path) -> None:
+    path = write_config(
+        tmp_path / "codegen.toml",
+        """
+source = "project"
+schema_output = "out/schema"
+data_output = "out/data"
+docs_output = "out/docs"
+runtime_output = "out/runtime"
+prefix = "schme_"
+runtime_prefix = "rt_"
+encoding = "utf-8"
+data_prefix = "app:"
+global_data = false
+include_schema = true
+source_date = true
+generated_at = true
+quiet = true
+""",
+    )
+
+    config = load_codegen_config(path)
+
+    assert config == CodegenConfig(
+        source="project",
+        schema_output="out/schema",
+        data_output="out/data",
+        docs_output="out/docs",
+        runtime_output="out/runtime",
+        prefix="schme_",
+        runtime_prefix="rt_",
+        encoding="utf-8",
+        data_prefix="app:",
+        global_data=False,
+        include_schema=True,
+        source_date=True,
+        generated_at=True,
+        quiet=True,
+    )
+
+
+def test_load_codegen_config_rejects_unknown_key(tmp_path: Path) -> None:
+    path = write_config(tmp_path / "codegen.toml", "unknown = 1\n")
+
+    with pytest.raises(ValueError, match="clé\\(s\\) inconnue\\(s\\) : unknown"):
+        load_codegen_config(path)
+
+
+def test_load_codegen_config_rejects_wrong_type(tmp_path: Path) -> None:
+    path = write_config(tmp_path / "codegen.toml", "include_schema = 'yes'\n")
+
+    with pytest.raises(ValueError, match="include_schema doit être un booléen"):
+        load_codegen_config(path)
+
+
+def test_load_codegen_config_rejects_empty_required_path(tmp_path: Path) -> None:
+    path = write_config(tmp_path / "codegen.toml", 'source = "  "\n')
+
+    with pytest.raises(ValueError, match="source ne peut pas être vide"):
+        load_codegen_config(path)
+
+
+def test_load_codegen_config_reports_invalid_toml(tmp_path: Path) -> None:
+    path = write_config(tmp_path / "codegen.toml", "source = [\n")
+
+    with pytest.raises(ValueError, match="TOML invalide"):
+        load_codegen_config(path)
+
+
+def test_resolve_config_path_prefers_explicit_file(tmp_path: Path) -> None:
+    path = write_config(tmp_path / "custom.toml", "")
+
+    assert resolve_config_path(str(path)) == path
+
+
+def test_resolve_config_path_rejects_missing_explicit_file(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="fichier de configuration introuvable"):
+        resolve_config_path(str(tmp_path / "missing.toml"))
+
+
+def test_resolve_config_path_uses_current_directory(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    write_config(tmp_path / "codegen.toml", "")
+    monkeypatch.chdir(tmp_path)
+
+    assert resolve_config_path(None) == Path("codegen.toml")
+
+
+def test_resolve_config_path_returns_none_without_default(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.chdir(tmp_path)
+
+    assert resolve_config_path(None) is None

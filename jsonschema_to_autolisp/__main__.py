@@ -36,6 +36,11 @@ from .codegen import (
     resolve_runtime_path,
 )
 from .compiler import SchemaCompiler
+from .config import (
+    CodegenConfig,
+    load_codegen_config,
+    resolve_config_path,
+)
 from .emitters import DEFAULT_RUNTIME_PREFIX, accessor_count, emit_document
 from .json_to_lisp import (
     DEFAULT_DATA_PREFIX,
@@ -553,37 +558,87 @@ def run(
     return 0
 
 
+def _choose_value[T](
+    command_line: T | None,
+    config_file: T | None,
+    default: T,
+) -> T:
+    """Choisit une valeur entre CLI, configuration et défaut.
+
+    Args:
+        command_line: Valeur fournie sur la ligne de commande.
+        config_file: Valeur lue dans ``codegen.toml``.
+        default: Valeur utilisée si les deux précédentes sont absentes.
+
+    Returns:
+        La première valeur définie, dans l'ordre CLI, configuration, défaut.
+    """
+    if command_line is not None:
+        return command_line
+    if config_file is not None:
+        return config_file
+    return default
+
+
+def _required_option(name: str, value: str | None) -> str:
+    """Vérifie qu'une option obligatoire est définie.
+
+    Args:
+        name: Nom affiché de l'option.
+        value: Valeur résolue, ou ``None``.
+
+    Returns:
+        La valeur non vide.
+
+    Raises:
+        ValueError: Si l'option manque.
+    """
+    if value is None:
+        raise ValueError(
+            f"option requise manquante : {name} (ligne de commande ou codegen.toml)"
+        )
+    return value
+
+
 @app.command(name="codegen")
-def codegen_project(  # noqa: PLR0913 - options de codegen
+def codegen_project(  # noqa: PLR0913, PLR0915 - options de codegen
     source: Annotated[
-        str,
+        str | None,
         Parameter(
             help="Répertoire contenant un schéma et des données JSON.",
             allow_leading_hyphen=True,
         ),
-    ],
+    ] = None,
     *,
+    config: Annotated[
+        str | None,
+        Parameter(
+            name=["-c", "--config"],
+            help="Fichier codegen.toml à charger (défaut : ./codegen.toml).",
+            allow_leading_hyphen=True,
+        ),
+    ] = None,
     schema_output: Annotated[
-        str,
+        str | None,
         Parameter(
             name=["--schema-output"],
             help="Répertoire où écrire les accesseurs AutoLISP.",
         ),
-    ],
+    ] = None,
     data_output: Annotated[
-        str,
+        str | None,
         Parameter(
             name=["--data-output"],
             help="Répertoire où écrire les données AutoLISP.",
         ),
-    ],
+    ] = None,
     docs_output: Annotated[
-        str,
+        str | None,
         Parameter(
             name=["--docs-output"],
             help="Répertoire où écrire les manifestes Markdown.",
         ),
-    ],
+    ] = None,
     runtime_output: Annotated[
         str | None,
         Parameter(
@@ -592,69 +647,75 @@ def codegen_project(  # noqa: PLR0913 - options de codegen
             allow_leading_hyphen=True,
         ),
     ] = None,
+    no_runtime_output: Annotated[
+        bool,
+        Parameter(
+            name=["--no-runtime-output"],
+            help="Ne pas produire de runtime, même si codegen.toml en définit un.",
+            negative="",
+        ),
+    ] = False,
     prefix: Annotated[
-        str,
+        str | None,
         Parameter(help="Préfixe commun des accesseurs (ex. schme_)."),
-    ] = "",
+    ] = None,
     runtime_prefix: Annotated[
-        str,
+        str | None,
         Parameter(help="Préfixe des helpers runtime (défaut : jsc_)."),
-    ] = DEFAULT_RUNTIME_PREFIX,
+    ] = None,
     encoding: Annotated[
-        str,
+        str | None,
         Parameter(help="Encodage des fichiers de sortie (windows-1252 par défaut)."),
-    ] = DEFAULT_CODEGEN_ENCODING,
+    ] = None,
     data_prefix: Annotated[
-        str,
+        str | None,
         Parameter(help="Préfixe des variables de données (défaut : donnee:)."),
-    ] = DEFAULT_DATA_PREFIX,
-    no_global_data: Annotated[
-        bool,
+    ] = None,
+    global_data: Annotated[
+        bool | None,
         Parameter(
-            help="Ne pas créer de variables globales étoilées ni de @Global.",
-            negative="",
+            name=["--global-data"],
+            negative="--no-global-data",
+            help="Créer des variables globales étoilées (défaut : oui).",
         ),
-    ] = False,
+    ] = None,
     include_schema: Annotated[
-        bool,
-        Parameter(
-            help="Inclure le schéma JSON dans le fichier d'accesseurs.",
-            negative="",
-        ),
-    ] = False,
+        bool | None,
+        Parameter(help="Inclure le schéma JSON dans le fichier d'accesseurs."),
+    ] = None,
     source_date: Annotated[
-        bool,
-        Parameter(
-            help="Inclure les dates de modification des fichiers source.",
-            negative="",
-        ),
-    ] = False,
+        bool | None,
+        Parameter(help="Inclure les dates de modification des fichiers source."),
+    ] = None,
     generated_at: Annotated[
-        bool,
-        Parameter(
-            help="Inclure la date de génération (sortie non reproductible).",
-            negative="",
-        ),
-    ] = False,
+        bool | None,
+        Parameter(help="Inclure la date de génération (sortie non reproductible)."),
+    ] = None,
     quiet: Annotated[
-        bool,
-        Parameter(help="Désactiver couleurs, progression et résumé.", negative=""),
-    ] = False,
+        bool | None,
+        Parameter(help="Désactiver couleurs, progression et résumé."),
+    ] = None,
 ) -> int:
     """Génère les accesseurs, les données et le runtime d'un projet.
 
+    Les options viennent d'abord de la ligne de commande, puis de
+    ``codegen.toml``, puis des valeurs par défaut.
+
     Args:
         source: Répertoire contenant un schéma et des données JSON.
+        config: Fichier ``codegen.toml`` à charger. Par défaut,
+            ``./codegen.toml`` est utilisé s'il existe.
         schema_output: Répertoire où écrire les accesseurs AutoLISP.
         data_output: Répertoire où écrire les données AutoLISP.
         docs_output: Répertoire où écrire les manifestes Markdown.
         runtime_output: Fichier runtime, ou répertoire qui recevra
             ``codegen_runtime.lsp``. Si omis, aucun runtime n'est produit.
+        no_runtime_output: Forcer l'absence de runtime.
         prefix: Préfixe commun des accesseurs.
         runtime_prefix: Préfixe des helpers runtime.
         encoding: Encodage des fichiers de sortie.
         data_prefix: Préfixe des variables de données.
-        no_global_data: Ne pas créer de variables globales étoilées.
+        global_data: Créer des variables globales étoilées.
         include_schema: Inclure le schéma dans le fichier d'accesseurs.
         source_date: Inclure les dates de modification des sources.
         generated_at: Inclure la date de génération.
@@ -663,6 +724,77 @@ def codegen_project(  # noqa: PLR0913 - options de codegen
     Returns:
         ``0`` en cas de succès, ``1`` en cas d'erreur.
     """
+    try:
+        config_path = resolve_config_path(config)
+        config_values = (
+            load_codegen_config(config_path)
+            if config_path is not None
+            else CodegenConfig()
+        )
+        source = _required_option(
+            "source",
+            _choose_value(source, config_values.source, None),
+        )
+        schema_output = _required_option(
+            "--schema-output",
+            _choose_value(schema_output, config_values.schema_output, None),
+        )
+        data_output = _required_option(
+            "--data-output",
+            _choose_value(data_output, config_values.data_output, None),
+        )
+        docs_output = _required_option(
+            "--docs-output",
+            _choose_value(docs_output, config_values.docs_output, None),
+        )
+        runtime_output = _choose_value(
+            runtime_output,
+            config_values.runtime_output,
+            None,
+        )
+        if no_runtime_output:
+            runtime_output = None
+        prefix = _choose_value(prefix, config_values.prefix, "")
+        runtime_prefix = _choose_value(
+            runtime_prefix,
+            config_values.runtime_prefix,
+            DEFAULT_RUNTIME_PREFIX,
+        )
+        encoding = _choose_value(
+            encoding,
+            config_values.encoding,
+            DEFAULT_CODEGEN_ENCODING,
+        )
+        data_prefix = _choose_value(
+            data_prefix,
+            config_values.data_prefix,
+            DEFAULT_DATA_PREFIX,
+        )
+        global_data = _choose_value(
+            global_data,
+            config_values.global_data,
+            True,
+        )
+        include_schema = _choose_value(
+            include_schema,
+            config_values.include_schema,
+            False,
+        )
+        source_date = _choose_value(
+            source_date,
+            config_values.source_date,
+            False,
+        )
+        generated_at = _choose_value(
+            generated_at,
+            config_values.generated_at,
+            False,
+        )
+        quiet = _choose_value(quiet, config_values.quiet, False)
+    except (OSError, ValueError) as exc:
+        _error(str(exc))
+        return 1
+
     _banner(
         quiet,
         subtitle="Projet complet → accesseurs, données et runtime AutoLISP",
@@ -693,7 +825,7 @@ def codegen_project(  # noqa: PLR0913 - options de codegen
                 source_date=source_date,
                 generated_at=generated_at,
                 data_prefix=data_prefix,
-                global_data=not no_global_data,
+                global_data=global_data,
                 quiet=quiet,
             )
             if workspace.single:
@@ -710,7 +842,7 @@ def codegen_project(  # noqa: PLR0913 - options de codegen
                     source_date=source_date,
                     generated_at=generated_at,
                     data_prefix=data_prefix,
-                    global_data=not no_global_data,
+                    global_data=global_data,
                     command_line=command_line,
                 )
                 workspace_result = None
@@ -728,7 +860,7 @@ def codegen_project(  # noqa: PLR0913 - options de codegen
                     source_date=source_date,
                     generated_at=generated_at,
                     data_prefix=data_prefix,
-                    global_data=not no_global_data,
+                    global_data=global_data,
                     command_line=command_line,
                 )
                 result = None

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -17,16 +18,20 @@ FIXTURE = ROOT / "tests" / "fixtures" / "person.schema.json"
 def run_cli(
     *args: str,
     input: str | None = None,
+    cwd: Path = ROOT,
 ) -> subprocess.CompletedProcess[str]:
     """Lance la CLI dans un processus séparé."""
+    env = os.environ.copy()
+    env["PYTHONPATH"] = str(ROOT)
     return subprocess.run(
         [sys.executable, "-m", "jsonschema_to_autolisp", *args],
-        cwd=ROOT,
+        cwd=cwd,
         capture_output=True,
         text=True,
         input=input,
         timeout=30,
         check=False,
+        env=env,
     )
 
 
@@ -458,7 +463,9 @@ def test_codegen_command_help_lists_options() -> None:
         "--data-output",
         "--docs-output",
         "--runtime-output",
-        "--prefix",
+        "--config",
+        "--no-runtime-output",
+        "--global-data",
         "--runtime-prefix",
         "--encoding",
         "--data-prefix",
@@ -469,6 +476,174 @@ def test_codegen_command_help_lists_options() -> None:
         "--quiet",
     ):
         assert option in result.stdout
+
+
+def write_codegen_config(directory: Path, **values: object) -> Path:
+    """Écrit un ``codegen.toml`` minimal pour les tests CLI."""
+    lines = []
+    for key, value in values.items():
+        if isinstance(value, bool):
+            rendered = "true" if value else "false"
+        else:
+            rendered = json.dumps(value)
+        lines.append(f"{key} = {rendered}")
+    path = directory / "codegen.toml"
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return path
+
+
+def test_codegen_uses_codegen_toml_from_current_directory(tmp_path: Path) -> None:
+    write_codegen_project(tmp_path / "project")
+    write_codegen_config(
+        tmp_path,
+        source="project",
+        schema_output="out/schema",
+        data_output="out/data",
+        docs_output="out/docs",
+        runtime_output="out/runtime",
+        prefix="cfg_",
+        data_prefix="app:",
+        global_data=False,
+    )
+
+    result = run_cli("codegen", cwd=tmp_path)
+
+    assert result.returncode == 0, result.stderr
+    accessor_text = (tmp_path / "out/schema/person.schema.lsp").read_text(
+        encoding="windows-1252"
+    )
+    data_text = (tmp_path / "out/data/data1.lsp").read_text(encoding="windows-1252")
+    assert "(defun cfg_person->name" in accessor_text
+    assert ";;; Variable : app:data1" in data_text
+    assert "@Global" not in data_text
+    assert (tmp_path / "out/runtime/codegen_runtime.lsp").is_file()
+
+
+def test_codegen_cli_overrides_codegen_toml(tmp_path: Path) -> None:
+    write_codegen_project(tmp_path / "project")
+    write_codegen_config(
+        tmp_path,
+        source="project",
+        schema_output="out/schema",
+        data_output="out/data",
+        docs_output="out/docs",
+        runtime_output="out/runtime",
+        prefix="cfg_",
+        data_prefix="app:",
+        global_data=False,
+    )
+
+    result = run_cli(
+        "codegen",
+        "--prefix",
+        "cli_",
+        "--data-prefix",
+        "cli:",
+        "--global-data",
+        "--no-runtime-output",
+        cwd=tmp_path,
+    )
+
+    assert result.returncode == 0, result.stderr
+    accessor_text = (tmp_path / "out/schema/person.schema.lsp").read_text(
+        encoding="windows-1252"
+    )
+    data_text = (tmp_path / "out/data/data1.lsp").read_text(encoding="windows-1252")
+    assert "(defun cli_person->name" in accessor_text
+    assert ";;; Variable : *cli:data1*" in data_text
+    assert not (tmp_path / "out/runtime/codegen_runtime.lsp").exists()
+
+
+def test_codegen_loads_an_explicit_config_path(tmp_path: Path) -> None:
+    write_codegen_project(tmp_path / "project")
+    config_dir = tmp_path / "config"
+    config_dir.mkdir()
+    config = write_codegen_config(
+        config_dir,
+        source="project",
+        schema_output="out/schema",
+        data_output="out/data",
+        docs_output="out/docs",
+    )
+
+    result = run_cli("codegen", "--config", str(config), cwd=tmp_path)
+
+    assert result.returncode == 0, result.stderr
+    assert (tmp_path / "out/schema/person.schema.lsp").is_file()
+
+
+def test_codegen_cli_source_overrides_config(tmp_path: Path) -> None:
+    write_codegen_project(tmp_path / "project")
+    write_codegen_config(
+        tmp_path,
+        source="missing-project",
+        schema_output="out/schema",
+        data_output="out/data",
+        docs_output="out/docs",
+    )
+
+    result = run_cli("codegen", "project", cwd=tmp_path)
+
+    assert result.returncode == 0, result.stderr
+    assert (tmp_path / "out/schema/person.schema.lsp").is_file()
+
+
+def test_codegen_reports_a_missing_config_file(tmp_path: Path) -> None:
+    result = run_cli(
+        "codegen",
+        "--config",
+        str(tmp_path / "missing.toml"),
+        cwd=tmp_path,
+    )
+
+    assert result.returncode == 1
+    assert "fichier de configuration introuvable" in result.stderr
+
+
+def test_codegen_reports_unknown_config_key(tmp_path: Path) -> None:
+    write_codegen_project(tmp_path / "project")
+    write_codegen_config(
+        tmp_path,
+        source="project",
+        schema_output="out/schema",
+        data_output="out/data",
+        docs_output="out/docs",
+        typo=True,
+    )
+
+    result = run_cli("codegen", cwd=tmp_path)
+
+    assert result.returncode == 1
+    assert "clé(s) inconnue(s) : typo" in result.stderr
+
+
+def test_codegen_config_can_leave_outputs_to_the_cli(tmp_path: Path) -> None:
+    write_codegen_project(tmp_path / "project")
+    write_codegen_config(tmp_path, source="project")
+
+    result = run_cli(
+        "codegen",
+        "--schema-output",
+        "out/schema",
+        "--data-output",
+        "out/data",
+        "--docs-output",
+        "out/docs",
+        cwd=tmp_path,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert (tmp_path / "out/data/data1.lsp").is_file()
+
+
+def test_codegen_reports_missing_required_option(tmp_path: Path) -> None:
+    write_codegen_project(tmp_path / "project")
+    write_codegen_config(tmp_path, source="project")
+
+    result = run_cli("codegen", cwd=tmp_path)
+
+    assert result.returncode == 1
+    assert "option requise manquante : --schema-output" in result.stderr
 
 
 def test_data_command_keeps_utf8_as_default(tmp_path: Path) -> None:
