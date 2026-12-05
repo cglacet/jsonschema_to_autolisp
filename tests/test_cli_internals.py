@@ -87,7 +87,7 @@ def test_generate_writes_file_with_optional_dates(tmp_path: Path) -> None:
     )
     text = output.read_text(encoding="utf-8")
 
-    assert generation.source_name == "person.json"
+    assert generation.source_name == str(schema_path.resolve())
     assert generation.text == text
     assert "(defun person->name (x)" in text
     assert ";;; Date du schéma :" in text
@@ -236,6 +236,7 @@ def test_convert_data_writes_file(
         == 0
     )
     text = output.read_text(encoding="utf-8")
+    assert f";;; Source : {source.resolve()}" in text
     assert '(name . "Alice")' in text
     assert "(active . true)" in text
     assert "(deletedAt . null)" in text

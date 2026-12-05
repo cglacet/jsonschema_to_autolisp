@@ -33,7 +33,8 @@ Les noms sont conservés : `data1.json` devient `data1.lsp`. `--runtime` accepte
 un fichier ou un répertoire ; dans ce dernier cas, le runtime s'appelle
 `codegen_runtime.lsp`. Sans `--runtime`, il reste inclus dans le fichier
 d'accesseurs. Les fichiers sont écrits en `windows-1252` par défaut ; utilisez
-`--encoding utf-8` pour changer d'encodage.
+`--encoding utf-8` pour changer d'encodage. Chaque en-tête contient le chemin
+complet de la source.
 
 Sans installer le paquet :
 
@@ -70,8 +71,8 @@ Le préfixe s'applique une seule fois au début de chaque accesseur, y compris
 pour les types synthétiques (`schme_person:address->city`). Le préfixe du
 runtime est configurable (`jsc_` par défaut).
 
-La sortie par défaut est reproductible : version du paquet et empreinte SHA-256
-du schéma, sans timestamp. Les dates sont opt-in.
+La sortie par défaut ne contient aucun timestamp : version du paquet, chemin
+complet de la source et empreinte SHA-256 du schéma. Les dates sont opt-in.
 
 ## Entrée standard
 

@@ -146,9 +146,11 @@ def test_generate_project_without_separate_runtime(tmp_path: Path) -> None:
     assert result.runtime_path is None
     assert result.accessors > 0
     accessor_text = result.accessor_path.read_text(encoding="windows-1252")
+    assert f";;; Source : {project.schema_path.resolve()}" in accessor_text
     assert "(defun jsc_get" in accessor_text
     assert "(defun person->name" in accessor_text
     data_text = (output / "data1.lsp").read_text(encoding="windows-1252")
+    assert f";;; Source : {project.data_paths[0].resolve()}" in data_text
     assert '(name . "Person 1")' in data_text
     assert "(active . true)" in data_text
     assert "(deletedAt . null)" in data_text
@@ -170,6 +172,9 @@ def test_generate_project_with_separate_runtime(tmp_path: Path) -> None:
     assert result.runtime_path == runtime_dir / DEFAULT_RUNTIME_NAME
     accessor_text = result.accessor_path.read_text(encoding="windows-1252")
     runtime_text = result.runtime_path.read_text(encoding="windows-1252")
+    schema_source = f";;; Source : {project.schema_path.resolve()}"
+    assert schema_source in accessor_text
+    assert schema_source in runtime_text
     assert "(defun jsc_get" not in accessor_text
     assert "(rt_get x" in accessor_text
     assert "(defun rt_get" in runtime_text

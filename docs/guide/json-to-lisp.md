@@ -45,7 +45,7 @@ la sortie contient un en-tête en commentaires, puis une expression de données 
 ```lisp
 ;;; Généré par jsonschema-to-autolisp. Ne pas modifier.
 ;;; Version : 0.1.0
-;;; Source : data.json
+;;; Source : /chemin/vers/data.json
 ;;; Données JSON converties en AutoLISP.
 ;;; Lire l'expression avec read.
 
@@ -92,8 +92,8 @@ Les accesseurs générés peuvent ensuite lire cette valeur :
 | `--quiet` | désactiver couleurs, progression et résumé |
 | `--help`, `--version` | aide et version |
 
-La sortie par défaut est reproductible : elle contient la version du paquet et
-le nom de la source, mais aucun timestamp. Les dates sont optionnelles.
+La sortie par défaut ne contient aucun timestamp. Elle inclut la version du
+paquet et le chemin complet de la source. Les dates sont optionnelles.
 `--source-date` nécessite un fichier source.
 
 Le fichier JSON est lu en UTF-8, avec ou sans BOM. La sortie est écrite en UTF-8

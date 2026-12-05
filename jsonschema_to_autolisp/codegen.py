@@ -337,10 +337,11 @@ def generate_project(
     runtime_path = resolve_runtime_path(runtime) if runtime is not None else None
 
     accessor_path = _output_path(output_dir, project.schema_path)
+    schema_source = str(project.schema_path.resolve())
     accessor_text = emit_document(
         types,
         schema=schema,
-        source_name=project.schema_path.name,
+        source_name=schema_source,
         include_runtime=runtime_path is None,
         include_schema=include_schema,
         generated_at=generated_at_value,
@@ -357,7 +358,7 @@ def generate_project(
         try:
             data_text = convert_json_data(
                 values[path],
-                source_name=path.name,
+                source_name=str(path.resolve()),
                 source_modified_at=_modified_at(path, source_date),
                 generated_at=generated_at_value,
             )
@@ -370,7 +371,7 @@ def generate_project(
             (
                 runtime_path,
                 emit_runtime(
-                    source_name=project.schema_path.name,
+                    source_name=schema_source,
                     runtime_prefix=runtime_prefix,
                     generated_at=generated_at_value,
                 ),

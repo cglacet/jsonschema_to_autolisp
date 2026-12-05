@@ -53,6 +53,7 @@ uv run jsc2lsp codegen ./mon-projet -o ./autolisp \
    séparé si `--runtime` est fourni.
 4. Les noms de fichiers sont conservés : `data1.json` devient `data1.lsp`, et
    `person.schema.json` devient `person.schema.lsp`.
+5. L'en-tête de chaque fichier contient le chemin complet de sa source.
 
 Rien n'est écrit si une donnée est invalide. Le message d'erreur indique le
 fichier, le chemin JSON et la règle violée :

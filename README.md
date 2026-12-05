@@ -94,8 +94,9 @@ des types générés et des messages colorés.
 Le préfixe s'applique aux accesseurs générés (`schme_person->name`). Le préfixe
 du runtime est configurable avec `--runtime-prefix` (`jsc_` par défaut).
 
-Par défaut, la sortie est reproductible : elle contient la version du paquet et
-l'empreinte SHA-256 du schéma, mais aucun timestamp. Les dates sont optionnelles.
+Par défaut, la sortie ne contient aucun timestamp : elle inclut la version du
+paquet, le chemin complet de la source et l'empreinte SHA-256 du schéma. Les
+dates sont optionnelles.
 
 ## Générer un projet complet
 
@@ -109,7 +110,8 @@ données, puis écrit `person.schema.lsp`, `data1.lsp`, `data2.lsp` et
 `data1.json` devient `data1.lsp`. `--runtime` accepte un fichier `.lsp` ou un
 répertoire ; dans ce dernier cas, le runtime s'appelle `codegen_runtime.lsp`.
 Les fichiers générés sont encodés en `windows-1252` par défaut ; utilisez
-`--encoding utf-8` si nécessaire.
+`--encoding utf-8` si nécessaire. L'en-tête de chaque fichier contient le chemin
+complet de sa source.
 
 ## Convertir des données JSON
 

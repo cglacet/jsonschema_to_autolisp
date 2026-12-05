@@ -82,11 +82,11 @@ def _read_schema(path: str) -> tuple[Schema, str, str]:
     if path == "-":
         return json.load(sys.stdin), "<stdin>", "urn:root"
 
-    schema_path = Path(path)
+    schema_path = Path(path).resolve()
     with schema_path.open(encoding="utf-8") as handle:
         schema = json.load(handle)
 
-    return schema, schema_path.name, schema_path.resolve().as_uri()
+    return schema, str(schema_path), schema_path.as_uri()
 
 
 def _progress(quiet: bool) -> Progress:
@@ -645,9 +645,9 @@ def convert_data(
                 source_name = "<stdin>"
                 source_modified_at = None
             else:
-                path = Path(source)
+                path = Path(source).resolve()
                 raw = path.read_text(encoding="utf-8-sig")
-                source_name = path.name
+                source_name = str(path)
                 source_modified_at = (
                     datetime.fromtimestamp(path.stat().st_mtime, tz=UTC).isoformat(
                         timespec="seconds"

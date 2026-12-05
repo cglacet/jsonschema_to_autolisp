@@ -30,21 +30,22 @@ fonction est un simple lecteur, jamais un mutateur.
 
 ## L'en-tête
 
-Le fichier commence par un en-tête stable :
+Le fichier commence par un en-tête qui identifie précisément la source :
 
 ```lisp
 ;;; Généré par jsonschema-to-autolisp. Ne pas modifier.
 ;;; Version : 0.1.0
-;;; Source : person.schema.json
+;;; Source : /chemin/vers/person.schema.json
 ;;; Préfixe : (aucun)
 ;;; Préfixe runtime : jsc_
 ;;; Schéma SHA-256 : ...
 ;;; Sentinelles : 'true 'false 'null 'missing
 ```
 
-`--include-schema` ajoute le schéma JSON normalisé en commentaire.
-`--source-date` et `--generated-at` ajoutent des dates, mais rendent la sortie
-non reproductible ; ils sont donc désactivés par défaut.
+Le chemin complet de la source figure dans l'en-tête. `--include-schema` ajoute
+le schéma JSON normalisé en commentaire. `--source-date` et `--generated-at`
+ajoutent des dates, mais rendent la sortie non reproductible ; ils sont donc
+désactivés par défaut.
 
 ## Les sentinelles
 

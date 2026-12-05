@@ -127,6 +127,7 @@ Flux d'un projet complet :
 4. `generate_project` produit les accesseurs, les données et le runtime séparé.
 5. Les sorties sont encodées en `windows-1252` par défaut, puis écrites dans le
    répertoire de destination. `data` et les bacs à sable restent en UTF-8.
+6. Chaque en-tête référence le chemin complet de sa source.
 
 ## Ajouter une fonctionnalité
 
