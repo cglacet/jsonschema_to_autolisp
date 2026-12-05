@@ -232,7 +232,8 @@ pas. Un chargeur `codegen_loader.lsp` reste à la racine des accesseurs ; il dé
 sorties, puis charge récursivement runtime, accesseurs et données sans chemin
 relatif au fichier courant. Les manifestes sont écrits dans `--docs-output`,
 jamais à côté des fichiers `.lsp` : `index.md` pour l'index racine et un fichier
-plat `<projet>.md` par projet. Les sorties sont encodées en
+plat `<projet>.md` par projet. Les pages projet listent les variables de données
+et lient chaque fichier JSON à sa source Git. Les sorties sont encodées en
 `windows-1252` par défaut ; `data` et les bacs à sable restent en UTF-8. Le
 résumé CLI rappelle les options et affiche en rouge l'absence de runtime.
 

@@ -143,7 +143,8 @@ Flux d'un projet complet :
    sorties, puis parcourt récursivement les dossiers et les fichiers `.lsp`.
 8. Les manifestes sont écrits dans `--docs-output` : `index.md` pour l'index
    racine et un fichier plat `<projet>.md` pour chaque projet. Les pages projet
-   utilisent les docstrings AutoLISP via `::: fonction`.
+   utilisent les docstrings AutoLISP via `::: fonction` et listent les variables
+   de données avec un lien vers leur fichier JSON source.
 9. Les fichiers AutoLISP sont encodés en `windows-1252` par défaut ; les
    manifestes sont toujours en UTF-8 pour Zensical. `data` et les bacs à sable
    restent en UTF-8.
@@ -321,6 +322,13 @@ fonctions à cibler lorsque le point d'entrée est précis.
     `_output_path` dans `codegen.py` construit le chemin de sortie. Il est
     appelé par `generate_project` et `generate_workspace` ; `_common_root`
     intervient pour les chemins de workspace.
+
+??? question "Je veux lier chaque fichier JSON source depuis les pages projet."
+
+    `_manifest_text` (`codegen.py`) reçoit les variables et leurs sources ;
+    `repository_file_url` (`paths.py`) déduit l'URL GitHub ou GitLab depuis le
+    remote `origin` du dépôt. Sans dépôt Git détectable, seul le nom du fichier
+    est affiché.
 
 ??? question "Je veux remettre les manifestes à côté des fichiers `.lsp`."
 
