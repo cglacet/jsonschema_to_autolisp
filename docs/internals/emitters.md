@@ -70,7 +70,7 @@ et le chemin depuis son parent (`person->address`). `_emit_accessor` produit les
 accesseurs correspondants : `person:address->city` lit une adresse, tandis que
 `person->address->city` lit une personne puis son adresse, avec des appels
 chaînés à `jsc_get`. Le point de vue utilisateur est détaillé dans
-[Noms imbriqués : les cas subtils](../index.md#noms-imbriques).
+[Les noms](../guide/generated-code.md#les-noms).
 
 `accessor_count` compte ces deux points de vue pour le résumé de la CLI.
 

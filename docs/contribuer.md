@@ -2,7 +2,7 @@
 icon: lucide/wrench
 ---
 
-# Maintenance
+# Contribuer
 
 Petit guide pour modifier, tester et publier le projet.
 
@@ -74,7 +74,7 @@ ty/pytest en tâches, Pylance en mode strict et SonarLint.
 Le cahier des charges destiné aux agents IA est dans
 [`AGENTS.md`](https://github.com/cglacet/jsonschema_to_autolisp/blob/master/AGENTS.md).
 
-## Architecture
+## Structure du code
 
 ```text
 jsonschema_to_autolisp/
@@ -183,8 +183,8 @@ La page d'accueil `docs/index.md` inclut directement `README.md` via
 `pymdownx.snippets` : modifier le README, pas la page d'accueil, pour éviter les
 divergences.
 
-Les pages [Bac à sable](sandbox.md) et
-[Bac à sable JSON](data-sandbox.md) chargent Pyodide et la roue générée par
+Les pages [JSON Schema → AutoLISP](sandbox.md) et
+[JSON → AutoLISP](data-sandbox.md) chargent Pyodide et la roue générée par
 `scripts/build_sandbox_wheel.sh`. Le workflow de documentation construit cette
 roue automatiquement. Le manifeste inclut un hash SHA-256 dans l'URL pour
 éviter qu'un navigateur réutilise une ancienne version en cache.
@@ -228,7 +228,7 @@ la supporte pas. Après une régénération, l'exécution précédente est marqu
 obsolète et un bouton **Rafraîchir** apparaît jusqu'à la prochaine exécution.
 
 La documentation suit trois niveaux de lecture : **Guide** pour démarrer,
-**Bac à sable** pour expérimenter, **Internals** pour les docstrings et les
+**JSON Schema → AutoLISP** et **JSON → AutoLISP** pour expérimenter, **Internals** pour les docstrings et les
 détails d'implémentation. Les pages internes utilisent `mkdocstrings` pour
 rendre automatiquement les docstrings Python.
 

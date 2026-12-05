@@ -255,15 +255,17 @@ Documentation statique avec Zensical, publique sur :
 Structure :
 
 - Accueil ;
+- Vue d'ensemble ;
 - Guide : premiers pas, projet complet, code généré, schémas avancés, CLI,
   conversion JSON ;
-- Bac à sable : générateur ;
-- Bac à sable : conversion JSON → AutoLISP ;
-- Internals : architecture, compilateur, émetteurs, runtime ;
-- Maintenance.
+- Bac à sable : JSON Schema → AutoLISP ;
+- Bac à sable : JSON → AutoLISP ;
+- Internals : architecture et composants, compilateur, émetteurs, runtime ;
+- Contribuer.
 
-La page d'accueil `docs/index.md` inclut `README.md` via `pymdownx.snippets`.
-Les pages Internals utilisent `mkdocstrings` et les docstrings Google-style.
+La page `docs/index.md` est une page d'accueil courte. La page
+`docs/presentation.md` inclut `README.md` via `pymdownx.snippets`. Les pages
+Internals utilisent `mkdocstrings` et les docstrings Google-style.
 
 Le bac à sable est une page Pyodide avec un interpréteur VeLisp optionnel
 exécuté dans un Web Worker. Son code vit dans :

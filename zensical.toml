@@ -13,9 +13,10 @@ extra_javascript = ["assets/sandbox.js", "assets/json-sandbox.js"]
 
 nav = [
   { "Accueil" = "index.md" },
+  { "Vue d'ensemble" = "presentation.md" },
   { "Bac à sable" = [
-      "sandbox.md",
-      { "Conversion JSON" = "data-sandbox.md" },
+      { "JSON Schema → AutoLISP" = "sandbox.md" },
+      { "JSON → AutoLISP" = "data-sandbox.md" },
   ] },
   { "Guide" = [
       "guide/index.md",
@@ -28,12 +29,11 @@ nav = [
   ] },
   { "Internals" = [
       "internals/index.md",
-      { "Architecture" = "internals/architecture.md" },
       { "Compilateur" = "internals/compiler.md" },
       { "Émetteurs" = "internals/emitters.md" },
       { "Runtime" = "internals/runtime.md" },
   ] },
-  { "Maintenance" = "maintenance.md" },
+  { "Contribuer" = "contribuer.md" },
 ]
 
 [project.theme]

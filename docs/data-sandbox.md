@@ -2,7 +2,7 @@
 icon: lucide/braces
 ---
 
-# Bac à sable JSON → AutoLISP
+# JSON → AutoLISP
 
 Convertissez un document JSON en donnée AutoLISP directement dans le
 navigateur. Le JSON reste local : il est traité par Python compilé en

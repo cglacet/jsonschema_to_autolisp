@@ -69,7 +69,7 @@ racine et propage les sentinelles :
 
 La variante `person:address->city` prend directement l'objet adresse. Cette
 différence de signature est expliquée dans
-[Noms imbriqués : les cas subtils](../index.md#noms-imbriques).
+[Les noms](#les-noms).
 
 ## Clés symboles ou chaînes
 
@@ -109,7 +109,7 @@ Un tableau est une liste AutoLISP. Utilisez `jsc_nth` pour un accès sûr :
 `jsc_nth` est un `nth` protégé : il vérifie que la valeur est une liste, que
 l’index est entier et dans les bornes, puis propage `'missing` et `'null`. Le
 cas d’un index absent est détaillé dans
-[Noms imbriqués : les cas subtils](../index.md#noms-imbriques).
+[Les noms](#les-noms).
 
 ## Les noms
 
@@ -128,7 +128,7 @@ Un nom d'accesseur se lit comme un chemin :
 `person:address` est un nom de type, pas une fonction : c'est le type
 synthétique de l'adresse inline. `person:address->city` attend donc une adresse,
 alors que `person->address->city` attend une personne. Ce cas est détaillé dans
-[Noms imbriqués : les cas subtils](../index.md#noms-imbriques).
+[Les noms](#les-noms).
 
 La clé JSON d'origine est conservée telle quelle :
 
@@ -165,4 +165,4 @@ prévisible.
 ## Voir aussi
 
 - [Schémas avancés](advanced-schemas.md)
-- [Bac à sable](../sandbox.md)
+- [JSON Schema → AutoLISP](../sandbox.md)

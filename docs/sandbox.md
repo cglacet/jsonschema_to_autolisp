@@ -2,7 +2,7 @@
 icon: lucide/flask-conical
 ---
 
-# Bac à sable
+# JSON Schema → AutoLISP
 
 Testez le générateur directement dans le navigateur. Le schéma reste local :
 il est traité par Python compilé en WebAssembly via Pyodide.

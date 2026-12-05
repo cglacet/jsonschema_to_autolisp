@@ -66,7 +66,7 @@ l'accès depuis ce type et l'accès depuis la personne :
 
 Les deux derniers appels ne prennent pas le même objet. Le cas complet est
 expliqué dans
-[Noms imbriqués : les cas subtils](../index.md#noms-imbriques).
+[Les noms](generated-code.md#les-noms).
 
 ## Références récursives
 
@@ -104,7 +104,7 @@ JSON concernés.
 - les `$ref` externes ne sont pas récupérés ;
 - la validation n'est pas générée.
 
-La liste à jour se trouve dans le [guide de maintenance](../maintenance.md).
+La liste à jour se trouve dans le [guide de contribution](../contribuer.md).
 
 ## À vous de jouer
 
