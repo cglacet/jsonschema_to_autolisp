@@ -230,8 +230,9 @@ noms sont conservés : `data1.json` devient `data1.lsp`. Sans
 pas. Un chargeur `codegen_loader.lsp` reste à la racine des accesseurs ; il définit
 `codegen_load`, dont le paramètre `dossier_codegen` est le répertoire racine des
 sorties, puis charge récursivement runtime, accesseurs et données sans chemin
-relatif au fichier courant. Les manifestes `codegen_manifest.md` sont écrits dans
-`--docs-output`, jamais à côté des fichiers `.lsp`. Les sorties sont encodées en
+relatif au fichier courant. Les manifestes sont écrits dans `--docs-output`,
+jamais à côté des fichiers `.lsp` : `index.md` pour l'index racine et un fichier
+plat `<projet>.md` par projet. Les sorties sont encodées en
 `windows-1252` par défaut ; `data` et les bacs à sable restent en UTF-8. Le
 résumé CLI rappelle les options et affiche en rouge l'absence de runtime.
 
@@ -243,8 +244,8 @@ relatifs au répertoire courant.
 
 Un workspace peut contenir plusieurs sous-projets. Les sorties reproduisent
 l'arborescence, un chargeur unique `codegen_load` est écrit à la racine des
-accesseurs, le runtime est partagé et l'arborescence des manifestes est
-reproduite dans `--docs-output` avec un manifeste racine. Les
+accesseurs, le runtime est partagé et les manifestes sont écrits dans
+`--docs-output` avec un `index.md` racine et des pages plates par projet. Les
 collisions de types, d'accesseurs et de variables de données sont bloquantes. Si
 la racine est elle-même un projet, la sortie reste celle d'un projet unique, sans
 sous-arborescence. Les manifestes sont des pages Markdown UTF-8 avec front matter

@@ -49,7 +49,8 @@ uv run jsc2lsp codegen ./mon-projet \
   complète et le hash du dépôt `jsc2lsp` lorsqu'il est disponible.
 
 Un répertoire contenant plusieurs sous-projets est traité comme un workspace :
-les sorties reprennent l'arborescence et un manifeste racine indexe les projets.
+les sorties reprennent l'arborescence, et un `index.md` racine accompagne des
+pages projet plates dans `--docs-output`.
 Les collisions de types, d'accesseurs et de variables de données sont refusées.
 
 Le détail est dans [Générer un projet complet](codegen.md).

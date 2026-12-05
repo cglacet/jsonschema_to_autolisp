@@ -62,9 +62,9 @@ out/
     clients/client1.lsp
     invoices/invoice1.lsp
   docs/
-    clients/codegen_manifest.md
-    invoices/codegen_manifest.md
-    codegen_manifest.md
+    index.md
+    clients.md
+    invoices.md
   runtime/
     codegen_runtime.lsp
 ```

@@ -49,8 +49,8 @@ codegen.py ──► accesseurs + données + runtime
    optionnel. Un chargeur unique `codegen_load` reçoit le répertoire racine
    `dossier_codegen` et utilise `vl-directory-files` pour charger récursivement
    les `.lsp`, sans chemin relatif au fichier courant. Les manifestes sont
-   écrits dans `--docs-output`, séparément des `.lsp`, et restent en UTF-8 pour
-   Zensical.
+   écrits dans `--docs-output`, séparément des `.lsp`, avec un `index.md`
+   racine et une page plate par projet. Ils restent en UTF-8 pour Zensical.
 8. **Runtime** : fournit les helpers `jsc_*` utilisés par le code généré. Leur
    préfixe est configurable avec `--runtime-prefix`.
 9. **CLI** : lit le schéma ou les données, pilote la génération et affiche le

@@ -52,9 +52,9 @@ autolisp/
     clients/client1.lsp
     invoices/invoice1.lsp
   docs/
-    clients/codegen_manifest.md
-    invoices/codegen_manifest.md
-    codegen_manifest.md
+    index.md
+    clients.md
+    invoices.md
   runtime/
     codegen_runtime.lsp
 ```
@@ -149,9 +149,14 @@ collisions avant écriture.
 ## Manifestes et Zensical
 
 Les manifestes sont des pages Markdown UTF-8 avec un front matter Zensical. Ils
-listent les fichiers, les variables de données, la fonction de chargement, la
-commande, l'encodage et le hash du dépôt. Ils restent dans `--docs-output`,
-jamais à côté des fichiers `.lsp`.
+restent dans `--docs-output`, jamais à côté des fichiers `.lsp`.
+
+- `index.md` est l'index du workspace : chemins depuis la racine du projet,
+  commande `uvx` complète et variables de données ;
+- les projets produisent des pages plates, par exemple `clients.md` ou
+  `regles_metier_page_de_garde.md` ;
+- chaque page projet utilise les docstrings AutoLISP via `::: fonction` et
+  `heading_level: 4`.
 
 Le plus simple est d'écrire directement dans la documentation du projet :
 
@@ -167,12 +172,13 @@ Puis ajoutez l'index à la navigation Zensical :
 
 ```toml
 nav = [
-  { "Code généré" = "generated/codegen_manifest.md" },
+  { "Code généré" = "generated/index.md" },
 ]
 ```
 
-Le manifeste racine pointe vers les manifestes des projets. Les liens relatifs
-restent valides tant que l'arborescence `generated/` est conservée.
+Les pages projet sont des fichiers plats dans le même répertoire. Par exemple,
+`generated/index.md` peut être complété par `generated/clients.md` et
+`generated/invoices.md`.
 
 ## Options
 

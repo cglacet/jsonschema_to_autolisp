@@ -139,9 +139,9 @@ Flux d'un projet complet :
 7. Un seul `codegen_loader.lsp` est écrit à la racine de `--schema-output`. Il
    définit `codegen_load`, dont le paramètre `dossier_codegen` est la racine des
    sorties, puis parcourt récursivement les dossiers et les fichiers `.lsp`.
-8. Les manifestes sont écrits dans `--docs-output`, en reproduisant
-   l'arborescence des projets ; un manifeste racine indexe les projets d'un
-   workspace.
+8. Les manifestes sont écrits dans `--docs-output` : `index.md` pour l'index
+   racine et un fichier plat `<projet>.md` pour chaque projet. Les pages projet
+   utilisent les docstrings AutoLISP via `::: fonction`.
 9. Les fichiers AutoLISP sont encodés en `windows-1252` par défaut ; les
    manifestes sont toujours en UTF-8 pour Zensical. `data` et les bacs à sable
    restent en UTF-8.
@@ -323,10 +323,10 @@ fonctions à cibler lorsque le point d'entrée est précis.
 ??? question "Je veux remettre les manifestes à côté des fichiers `.lsp`."
 
     `_manifest_text` et `_workspace_manifest_text` (`codegen.py`) produisent le
-    contenu. `generate_project` décide de l'emplacement, et
-    `_ensure_docs_separate` refuse un répertoire de documentation mélangé aux
-    sorties AutoLISP. Modifier ce garde-fou est un changement de contrat, pas
-    un simple détail de rendu.
+    contenu. `_manifest_path` et `_project_manifest_name` décident du nom plat
+    des pages projet, et `_ensure_docs_separate` refuse un répertoire de
+    documentation mélangé aux sorties AutoLISP. Modifier ce garde-fou est un
+    changement de contrat, pas un simple détail de rendu.
 
 ??? question "Je veux changer le chargeur généré, par exemple charger uniquement un projet."
 
