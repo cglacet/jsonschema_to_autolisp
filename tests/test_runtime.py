@@ -11,7 +11,7 @@ from typing import Any
 
 import pytest
 
-from jsonschema_to_autolisp import generate
+from jsonschema_to_autolisp import convert_json_data, generate
 
 FIXTURES = Path(__file__).parent / "fixtures"
 SCHEMA_FIXTURE = FIXTURES / "person.schema.json"
@@ -134,4 +134,31 @@ def test_runtime_prefix_executes(velisp: str, tmp_path: Path) -> None:
         + "\n"
         + load_lisp("prefixed_runtime_assertions.lsp")
     )
+    assert_lisp_ok(velisp, script, tmp_path)
+
+
+def test_converted_data_runs_in_velisp(velisp: str, tmp_path: Path) -> None:
+    value = {
+        "name": "Alice",
+        "active": True,
+        "deletedAt": None,
+        "tags": ["lisp", "json"],
+        "location": {"city": "Paris"},
+        "previousAddresses": [{"city": "Lyon"}],
+    }
+    text = convert_json_data(value, source_name="data.json")
+    literal = text.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
+    script = f"""(setq data (read "{literal}"))
+(if (not (equal (cdr (assoc 'name data)) "Alice")) (exit 1))
+(if (not (eq (cdr (assoc 'active data)) 'true)) (exit 1))
+(if (not (eq (cdr (assoc 'deletedAt data)) 'null)) (exit 1))
+(if (not (equal (nth 0 (cdr (assoc 'tags data))) "lisp")) (exit 1))
+(if (not (equal (cdr (assoc 'city (cdr (assoc 'location data)))) "Paris"))
+  (exit 1))
+(if (not (equal (cdr (assoc 'city
+                             (nth 0 (cdr (assoc 'previousAddresses data)))))
+                "Lyon"))
+  (exit 1))
+(exit 0)
+"""
     assert_lisp_ok(velisp, script, tmp_path)

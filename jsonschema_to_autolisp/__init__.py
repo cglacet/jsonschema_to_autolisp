@@ -1,13 +1,21 @@
-"""Génération d'accesseurs AutoLISP en lecture seule depuis un JSON Schema."""
+"""Génération d'accesseurs et conversion de données JSON en AutoLISP."""
 
 from __future__ import annotations
 
 from .compiler import SchemaCompiler
 from .emitters import DEFAULT_RUNTIME_PREFIX, emit_document
+from .json_to_lisp import convert_json_data, parse_json_data, to_lisp
 from .schema import Schema
 from .version import __version__
 
-__all__ = ["SchemaCompiler", "__version__", "generate"]
+__all__ = [
+    "SchemaCompiler",
+    "__version__",
+    "convert_json_data",
+    "generate",
+    "parse_json_data",
+    "to_lisp",
+]
 
 
 def generate(
