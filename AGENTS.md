@@ -79,11 +79,11 @@ produire :
 Les commentaires suivent le format AutoLispExt et sont placés juste avant chaque
 `defun`.
 
-L'en-tête généré contient toujours la version du paquet, le chemin complet de
-la source, la commande complète pour `codegen`, les préfixes d'accesseurs et de
-runtime, et une empreinte SHA-256 stable. Il inclut aussi le hash du commit du
-dépôt `jsc2lsp` lorsque celui-ci est accessible. Il ne contient pas de timestamp
-par défaut.
+L'en-tête généré contient toujours la version du paquet, le chemin de la source
+relatif à la racine du projet, la commande complète pour `codegen`, les préfixes
+d'accesseurs et de runtime, et une empreinte SHA-256 stable. Il inclut aussi le
+hash du commit du dépôt `jsc2lsp` lorsque celui-ci est accessible. Il ne contient
+pas de timestamp par défaut.
 
 ## Architecture
 
@@ -191,9 +191,12 @@ La sortie `data` définit une variable, par exemple :
 
 ```lisp
 ;|
-  @Description Données JSON issues de x.json.
-  @Global *donnee:x*
+  @Global
+  Données JSON issues de `x.json`.
 |;
+(defun *donnee:x* () nil)
+
+
 (setq *donnee:x* '((nom . "nom")))
 ```
 
@@ -238,9 +241,9 @@ sous-arborescence. Les manifestes sont des pages Markdown UTF-8 avec front matte
 Zensical, même quand les fichiers AutoLISP utilisent `windows-1252`.
 
 La sortie par défaut ne contient aucun timestamp : version du paquet, chemin
-complet de la source et empreinte SHA-256 du schéma. Les dates et le schéma
+relatif de la source et empreinte SHA-256 du schéma. Les dates et le schéma
 embarqué sont opt-in. La conversion de données suit les mêmes règles de flux
-`stdout`/`stderr` et inclut aussi le chemin complet de la source.
+`stdout`/`stderr` et inclut aussi le chemin relatif de la source.
 
 Le code généré va sur `stdout` si `--output` est absent. Les messages, couleurs,
 la progression et le résumé Rich vont sur `stderr`. Sur un terminal, afficher
@@ -256,6 +259,7 @@ Structure :
 
 - Accueil ;
 - Vue d'ensemble ;
+- Installer définitivement ;
 - Guide : premiers pas, projet complet, code généré, schémas avancés, CLI,
   conversion JSON ;
 - Bac à sable : JSON Schema → AutoLISP ;

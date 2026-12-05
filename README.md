@@ -85,43 +85,10 @@ client1.json : #/age : 'old' is not of type 'integer'
 Le détail du workspace, des collisions et des manifestes est dans
 [Générer un projet complet](https://cglacet.github.io/jsonschema_to_autolisp/guide/codegen/).
 
-## Installation
+!!! note "Installation permanente"
 
-```bash
-uv tool install jsonschema-to-autolisp
-# ou
-pip install jsonschema-to-autolisp
-```
-
-Depuis GitHub, tant que la première release PyPI n'est pas publiée :
-
-```bash
-uv tool install "git+https://github.com/cglacet/jsonschema_to_autolisp.git"
-```
-
-Pour l'ajouter comme dépendance d'un projet :
-
-```bash
-uv add "jsonschema-to-autolisp @ git+https://github.com/cglacet/jsonschema_to_autolisp.git"
-```
-
-## CLI
-
-```bash
-uv run jsc2lsp --help
-uv run jsc2lsp codegen ./workspace \
-  --schema-output ./out/schema \
-  --data-output ./out/data \
-  --docs-output ./out/docs \
-  --runtime-output ./out/runtime
-uv run jsc2lsp person.schema.json -o person.lsp
-uv run jsc2lsp data person.json -o person-data.lsp
-```
-
-La génération directe d'accesseurs utilise notamment `--prefix`,
-`--runtime-prefix`, `--no-runtime`, `--include-schema`, `--source-date`,
-`--generated-at`, `--runtime-at-end` et `--quiet`. Toutes ces options sont
-détaillées dans le [guide CLI](https://cglacet.github.io/jsonschema_to_autolisp/guide/cli/).
+    Pour installer `jsc2lsp` durablement et utiliser toutes les commandes,
+    consultez [Installer définitivement](https://cglacet.github.io/jsonschema_to_autolisp/installer/).
 
 ## Contrat de données
 
@@ -141,62 +108,34 @@ clé ou un index manque, ou que la valeur ne peut pas être parcourue.
 Le contrat complet et les cas imbriqués sont expliqués dans
 [Comprendre le code généré](https://cglacet.github.io/jsonschema_to_autolisp/guide/generated-code/).
 
-## Exemple d'accesseur
+## Utiliser le code généré
+
+Chaque fichier de données est chargé dans une variable globale :
+
+| Fichier source | Variable générée |
+|---|---|
+| `clients/client1.json` | `*donnee:client1*` |
+| `invoices/invoice1.json` | `*donnee:invoice1*` |
+
+Le chargeur généré importe le runtime, les accesseurs et toutes les données :
 
 ```lisp
-;|
-  @Description Full name.
-  @Param x Person object (list of pairs), 'null, or 'missing.
-  @Returns String, 'null, or 'missing.
-  @Remark Propriété JSON "name" de Person.
-|;
-(defun person->name (x)
-  (jsc_get x "name")
-)
+(load "out/schema/clients/codegen_loader.lsp")
+(codegen_load_clients "out")
 ```
 
-Un nom se lit comme un chemin : `_` relie les mots, `:` introduit un type
-synthétique et `->` sépare les lectures de propriété.
+Pour un projet unique, la fonction s'appelle simplement `codegen_load`.
+
+Les accesseurs se lisent ensuite comme des chemins :
 
 ```lisp
-(person->name data)
-(person->address->city data)
+(client->name *donnee:client1*)
+(invoice->amount *donnee:invoice1*)
 ```
 
-## Documentation
+`_` relie les mots, `:` introduit un type synthétique et `->` sépare les
+lectures de propriété. Le préfixe des variables est configurable avec
+`--data-prefix`, et `--no-global-data` retire les étoiles et `@Global`.
 
-- [Vue d'ensemble](https://cglacet.github.io/jsonschema_to_autolisp/presentation/) : cette page dans la documentation.
-- [Premiers pas](https://cglacet.github.io/jsonschema_to_autolisp/guide/first-steps/)
-- [Générer un projet complet](https://cglacet.github.io/jsonschema_to_autolisp/guide/codegen/)
-- [Code généré](https://cglacet.github.io/jsonschema_to_autolisp/guide/generated-code/)
-- [Schémas avancés](https://cglacet.github.io/jsonschema_to_autolisp/guide/advanced-schemas/)
-- [Ligne de commande](https://cglacet.github.io/jsonschema_to_autolisp/guide/cli/)
-- [Convertir des données JSON](https://cglacet.github.io/jsonschema_to_autolisp/guide/json-to-lisp/)
-- [Bac à sable JSON Schema → AutoLISP](https://cglacet.github.io/jsonschema_to_autolisp/sandbox/)
-- [Bac à sable JSON → AutoLISP](https://cglacet.github.io/jsonschema_to_autolisp/data-sandbox/)
-- [Internals](https://cglacet.github.io/jsonschema_to_autolisp/internals/)
-- [Contribuer](https://cglacet.github.io/jsonschema_to_autolisp/contribuer/)
-
-## Développement
-
-Prérequis : Python 3.13+ et [uv](https://docs.astral.sh/uv/).
-
-```bash
-uv sync --group dev
-./test.sh
-```
-
-Le script exécute `pytest` avec couverture et les tests VeLisp lorsqu'un binaire
-local est disponible. La CI ajoute Ruff, `ty`, `prek` et la construction
-Zensical. Les commandes de contribution sont détaillées dans
-[Contribuer](https://cglacet.github.io/jsonschema_to_autolisp/contribuer/).
-
-## Licence
-
-Distribué sous **GNU General Public License v3.0 seulement**
-(`GPL-3.0-only`). Voir [LICENSE](LICENSE).
-
-Le bundle VeLisp du bac à sable provient du fork
-[`cglacet/velisp`](https://github.com/cglacet/velisp), lui-même fork de
-[`ten0s/velisp`](https://github.com/ten0s/velisp). Il est distribué sous
-GPL-3.0-or-later ; voir [`docs/assets/velisp.LICENSE.txt`](docs/assets/velisp.LICENSE.txt).
+Pour aller plus loin : [Générer un projet complet](https://cglacet.github.io/jsonschema_to_autolisp/guide/codegen/)
+et [Comprendre le code généré](https://cglacet.github.io/jsonschema_to_autolisp/guide/generated-code/).

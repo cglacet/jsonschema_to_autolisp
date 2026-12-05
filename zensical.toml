@@ -14,6 +14,7 @@ extra_javascript = ["assets/sandbox.js", "assets/json-sandbox.js"]
 nav = [
   { "Accueil" = "index.md" },
   { "Vue d'ensemble" = "presentation.md" },
+  { "Installer définitivement" = "installer.md" },
   { "Bac à sable" = [
       { "JSON Schema → AutoLISP" = "sandbox.md" },
       { "JSON → AutoLISP" = "data-sandbox.md" },
