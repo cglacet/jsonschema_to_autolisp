@@ -116,3 +116,26 @@ def test_resolve_config_path_returns_none_without_default(
     monkeypatch.chdir(tmp_path)
 
     assert resolve_config_path(None) is None
+
+
+def test_example_configuration_is_complete() -> None:
+    path = Path(__file__).resolve().parents[1] / "examples" / "codegen.toml"
+
+    config = load_codegen_config(path)
+
+    assert config == CodegenConfig(
+        source="workspace",
+        schema_output="autolisp/schema",
+        data_output="autolisp/data",
+        docs_output="autolisp/docs",
+        runtime_output="autolisp/runtime",
+        prefix="schme_",
+        runtime_prefix="jsc_",
+        encoding="windows-1252",
+        data_prefix="donnee:",
+        global_data=True,
+        include_schema=False,
+        source_date=False,
+        generated_at=False,
+        quiet=False,
+    )

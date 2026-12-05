@@ -56,43 +56,12 @@ Le détail est dans [Générer un projet complet](codegen.md).
 
 ## Configuration `codegen.toml`
 
-Si un fichier `codegen.toml` existe dans le répertoire courant, `codegen` le
-charge automatiquement. Utilisez `--config` (`-c`) pour choisir un autre
-fichier. Les chemins du fichier sont interprétés comme les arguments de la
-ligne de commande : relativement au répertoire courant.
+`codegen` charge automatiquement `./codegen.toml` s'il existe, ou le fichier
+donné à `--config` (`-c`). La ligne de commande reste prioritaire sur le
+fichier.
 
-```toml
-source = "workspace"
-schema_output = "autolisp/schema"
-data_output = "autolisp/data"
-docs_output = "autolisp/docs"
-runtime_output = "autolisp/runtime"
-
-prefix = "schme_"
-runtime_prefix = "jsc_"
-encoding = "windows-1252"
-data_prefix = "donnee:"
-global_data = true
-include_schema = false
-source_date = false
-generated_at = false
-quiet = false
-```
-
-L'ordre de priorité est simple :
-
-1. argument passé sur la ligne de commande ;
-2. valeur du fichier `codegen.toml` ;
-3. valeur par défaut de la CLI.
-
-Ainsi, `--prefix cli_` remplace le préfixe du fichier, et `--global-data` ou
-`--no-global-data` remplace `global_data`. Pour désactiver un runtime défini
-dans le fichier, utilisez `--no-runtime-output`.
-
-Les clés inconnues sont refusées pour éviter les fautes de frappe. Les clés
-acceptées sont `source`, `schema_output`, `data_output`, `docs_output`,
-`runtime_output`, `prefix`, `runtime_prefix`, `encoding`, `data_prefix`,
-`global_data`, `include_schema`, `source_date`, `generated_at` et `quiet`.
+Le fichier complet, les valeurs par défaut et l'ordre de priorité sont décrits
+dans [Configuration du projet](configuration.md).
 
 ## Options utiles
 

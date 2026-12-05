@@ -1,0 +1,59 @@
+# Exemple complet de configuration pour `jsc2lsp codegen`.
+# Toutes les clés sont optionnelles : la ligne de commande reste prioritaire.
+# Les chemins sont relatifs au répertoire depuis lequel la commande est lancée.
+
+# Répertoire du projet ou du workspace à générer.
+# Défaut : requis si absent de la ligne de commande.
+source = "workspace"
+
+# Répertoire des accesseurs et des chargeurs AutoLISP.
+# Défaut : requis si absent de la ligne de commande.
+schema_output = "autolisp/schema"
+
+# Répertoire des données AutoLISP.
+# Défaut : requis si absent de la ligne de commande.
+data_output = "autolisp/data"
+
+# Répertoire des manifestes Markdown.
+# Défaut : requis si absent de la ligne de commande.
+docs_output = "autolisp/docs"
+
+# Fichier runtime, ou répertoire qui recevra codegen_runtime.lsp.
+# Défaut : aucun runtime.
+runtime_output = "autolisp/runtime"
+
+# Préfixe commun des accesseurs.
+# Défaut : "" (aucun préfixe).
+prefix = "schme_"
+
+# Préfixe des helpers du runtime.
+# Défaut : "jsc_".
+runtime_prefix = "jsc_"
+
+# Encodage des fichiers AutoLISP générés.
+# Défaut : "windows-1252".
+encoding = "windows-1252"
+
+# Préfixe des variables de données.
+# Défaut : "donnee:".
+data_prefix = "donnee:"
+
+# Créer des variables globales étoilées, par exemple *donnee:data1*.
+# Défaut : true.
+global_data = true
+
+# Inclure le schéma JSON dans le fichier des accesseurs.
+# Défaut : false.
+include_schema = false
+
+# Inclure la date de modification des fichiers source.
+# Défaut : false.
+source_date = false
+
+# Inclure la date de génération. La sortie n'est alors plus reproductible.
+# Défaut : false.
+generated_at = false
+
+# Désactiver couleurs, progression et résumé.
+# Défaut : false.
+quiet = false

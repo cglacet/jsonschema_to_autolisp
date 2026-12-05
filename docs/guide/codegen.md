@@ -179,7 +179,7 @@ restent valides tant que l'arborescence `generated/` est conservée.
 ## Options
 
 Toutes ces options peuvent venir de la ligne de commande ou de
-[`codegen.toml`](cli.md#configuration-codegentoml).
+[`codegen.toml`](configuration.md).
 
 | Option | Effet |
 |---|---|

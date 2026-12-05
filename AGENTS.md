@@ -270,8 +270,8 @@ Structure :
 - Accueil ;
 - Vue d'ensemble ;
 - Installer définitivement ;
-- Guide : premiers pas, projet complet, code généré, schémas avancés, CLI,
-  conversion JSON ;
+- Guide : premiers pas, projet complet, configuration, code généré, schémas
+  avancés, CLI, conversion JSON ;
 - Bac à sable : Schéma → AutoLISP ;
 - Bac à sable : JSON → AutoLISP ;
 - Internals : architecture et composants, compilateur, émetteurs, runtime ;

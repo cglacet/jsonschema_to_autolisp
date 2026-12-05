@@ -44,7 +44,9 @@ uvx --from "git+https://github.com/cglacet/jsonschema_to_autolisp.git" \
 
 La même configuration peut vivre dans un `codegen.toml` chargé depuis le
 répertoire courant, ou dans un fichier choisi avec `--config`. Les arguments de
-la ligne de commande restent prioritaires.
+la ligne de commande restent prioritaires. Le fichier d'exemple complet est
+décrit dans
+[Configuration du projet](https://cglacet.github.io/jsonschema_to_autolisp/guide/configuration/).
 
 La commande écrit :
 

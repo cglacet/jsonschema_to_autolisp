@@ -23,6 +23,7 @@ nav = [
       "guide/index.md",
       { "Premiers pas" = "guide/first-steps.md" },
       { "Projet complet" = "guide/codegen.md" },
+      { "Configuration du projet" = "guide/configuration.md" },
       { "Code généré" = "guide/generated-code.md" },
       { "Schémas avancés" = "guide/advanced-schemas.md" },
       { "Ligne de commande" = "guide/cli.md" },
