@@ -774,9 +774,9 @@ def emit_document(  # noqa: PLR0913 - options d'en-tete
 ) -> str:
     """Assemble le fichier AutoLISP final.
 
-    Impact : assemble l'en-tête, le runtime et tous les accesseurs via
-    [`_emit_type`][jsonschema_to_autolisp.emitters._emit_type] ; c'est
-    la sortie finale.
+    La fonction réunit l'en-tête, le runtime optionnel et les groupes
+    d'accesseurs produits par
+    [`_emit_type`][jsonschema_to_autolisp.emitters._emit_type].
 
     Args:
         types: Types à émettre.

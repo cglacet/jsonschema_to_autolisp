@@ -25,12 +25,11 @@ from .schema import (
 
 
 class SchemaCompiler:
-    """Construit le graphe de types à partir d'un document JSON Schema.
+    """Compile un JSON Schema en graphe de ``TypeDef`` et ``Field``.
 
-    Impact : le graphe produit décide de tous les accesseurs et de leur ordre.
-
-    Le compilateur valide le schéma, résout les ``$ref`` et produit des
-    ``TypeDef`` et ``Field`` prêts à être émis.
+    Le compilateur valide le schéma, résout les ``$ref`` et produit des types
+    prêts à être émis. L'ordre du graphe décide de l'ordre des accesseurs dans
+    le fichier AutoLISP final.
 
     Attributes:
         schema: Schéma racine.
@@ -47,9 +46,6 @@ class SchemaCompiler:
         base_uri: str = "urn:root",
     ) -> None:
         """Valide le schéma et prépare la résolution des références.
-
-        Impact : valide le document et prépare les références utilisées par
-        tous les accesseurs.
 
         Args:
             schema: Schéma JSON à compiler.
@@ -74,9 +70,7 @@ class SchemaCompiler:
         self.used_type_names: dict[str, str] = {}
 
     def build(self) -> list[TypeDef]:
-        """Retourne les types dans l'ordre d'émission.
-
-        Impact : fixe l'ordre des blocs dans le fichier généré.
+        """Construit le graphe et retourne les types dans l'ordre d'émission.
 
         Returns:
             La liste des types découverts, racine en premier.
