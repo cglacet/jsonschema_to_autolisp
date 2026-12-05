@@ -152,7 +152,8 @@ Les manifestes sont des pages Markdown UTF-8 avec un front matter Zensical. Ils
 restent dans `--docs-output`, jamais à côté des fichiers `.lsp`.
 
 - `index.md` est l'index du workspace : chemins depuis la racine du projet,
-  commande `uvx` complète et variables de données ;
+  commande `uvx` complète et variables de données avec lien vers leur fichier
+  JSON source ;
 - les projets produisent des pages plates, par exemple `clients.md` ou
   `regles_metier_page_de_garde.md` ;
 - chaque page projet utilise les docstrings AutoLISP via `::: fonction`, avec
