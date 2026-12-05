@@ -14,6 +14,7 @@ from jsonschema_to_autolisp.codegen import (
     generate_project,
     resolve_runtime_path,
 )
+from jsonschema_to_autolisp.paths import project_relative
 
 SCHEMA = {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -162,7 +163,7 @@ def test_generate_project_without_runtime(tmp_path: Path) -> None:
     assert result.command_line.startswith("jsc2lsp codegen ")
     assert result.accessors > 0
     accessor_text = result.accessor_path.read_text(encoding="windows-1252")
-    assert f";;; Source : {project.schema_path.resolve()}" in accessor_text
+    assert f";;; Source : {project_relative(project.schema_path)}" in accessor_text
     assert ";;; Commande : jsc2lsp codegen " in accessor_text
     assert "--schema-output" in accessor_text
     assert "--data-output" in accessor_text
@@ -170,7 +171,7 @@ def test_generate_project_without_runtime(tmp_path: Path) -> None:
     assert "(defun jsc_get" not in accessor_text
     assert "(defun person->name" in accessor_text
     data_text = result.data_outputs[0].read_text(encoding="windows-1252")
-    assert f";;; Source : {project.data_paths[0].resolve()}" in data_text
+    assert f";;; Source : {project_relative(project.data_paths[0])}" in data_text
     assert ";;; Commande : jsc2lsp codegen " in data_text
     assert '(name . "Person 1")' in data_text
     assert "(active . true)" in data_text
@@ -209,7 +210,7 @@ def test_generate_project_with_separate_runtime(tmp_path: Path) -> None:
     assert result.runtime_path == runtime_dir / DEFAULT_RUNTIME_NAME
     accessor_text = result.accessor_path.read_text(encoding="windows-1252")
     runtime_text = result.runtime_path.read_text(encoding="windows-1252")
-    schema_source = f";;; Source : {project.schema_path.resolve()}"
+    schema_source = f";;; Source : {project_relative(project.schema_path)}"
     assert schema_source in accessor_text
     assert schema_source in runtime_text
     assert "--runtime-output" in accessor_text
@@ -495,8 +496,10 @@ def test_generate_project_uses_global_data_variable(tmp_path: Path) -> None:
 
     data_text = result.data_outputs[0].read_text(encoding="windows-1252")
     assert ";;; Variable : *donnee:data1*" in data_text
-    assert "@Global *donnee:data1*" in data_text
+    assert "\n  @Global\n" in data_text
+    assert "(defun *donnee:data1* () nil)" in data_text
     assert "(setq *donnee:data1* '(" in data_text
+    assert "{@link person->name}" in data_text
     assert "--data-prefix" in data_text
 
 

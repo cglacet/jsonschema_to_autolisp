@@ -30,6 +30,7 @@ from .json_to_lisp import (
     parse_json_data,
 )
 from .names import identifier
+from .paths import project_relative
 from .schema import Schema
 from .version import __version__, repository_hash
 
@@ -727,8 +728,8 @@ def _loader_text(
     """Produit une fonction snake_case qui charge le code et les données."""
     schema_suffix = _lisp_string("/" + _relative_path(schema_dir, codegen_root))
     data_suffix = _lisp_string("/" + _relative_path(data_dir, codegen_root))
-    loader_abs = loader_path.resolve(strict=False).as_posix()
-    root_abs = codegen_root.resolve(strict=False).as_posix()
+    loader_abs = project_relative(loader_path)
+    root_abs = project_relative(codegen_root)
     signature = (
         f"(defun {function_name} "
         "(dossier_codegen / base repertoire sous_dossier fichiers fichier charge)"
@@ -877,11 +878,11 @@ def _manifest_text(  # noqa: PLR0913 - contexte du manifeste
             "",
             "## Chargement",
             "",
-            "Avec des chemins absolus :",
+            "Depuis la racine du projet :",
             "",
             "```lisp",
-            f'(load "{loader_path.resolve(strict=False).as_posix()}")',
-            f'({loader_function} "{codegen_root.resolve(strict=False).as_posix()}")',
+            f'(load "{project_relative(loader_path)}")',
+            f'({loader_function} "{project_relative(codegen_root)}")',
             "```",
             "",
             "## Fichiers",
@@ -924,7 +925,6 @@ def _workspace_manifest_text(
     """Produit l'index Markdown racine d'un workspace Zensical."""
     accessors = sum(plan.accessors for plan in plans)
     data_files = sum(len(plan.data_outputs) for plan in plans)
-    codegen_root = plans[0].codegen_root.resolve(strict=False).as_posix()
     lines = [
         "---",
         "icon: lucide/folder-tree",
@@ -932,7 +932,7 @@ def _workspace_manifest_text(
         "",
         "# Workspace AutoLISP généré",
         "",
-        f"- Workspace source : `{workspace.root}`",
+        f"- Workspace source : `{project_relative(workspace.root)}`",
         f"- Commande : `{command_line}`",
     ]
     commit = repository_hash()
@@ -942,7 +942,7 @@ def _workspace_manifest_text(
         [
             f"- Encodage des fichiers AutoLISP : `{encoding}`",
             "- Encodage des manifestes : `utf-8`",
-            f"- Répertoire codegen : `{codegen_root}`",
+            f"- Répertoire codegen : `{project_relative(plans[0].codegen_root)}`",
             f"- Projets : {len(plans)}",
             f"- Accesseurs : {accessors}",
             f"- Fichiers de données : {data_files}",
@@ -1085,7 +1085,7 @@ def generate_project(  # noqa: PLR0913, PLR0915 - options de génération
     )
 
     accessor_path = _output_path(schema_output_dir, project.schema_path)
-    schema_source = str(project.schema_path.resolve())
+    schema_source = project_relative(project.schema_path)
     accessor_text = emit_document(
         types,
         schema=schema,
@@ -1099,6 +1099,8 @@ def generate_project(  # noqa: PLR0913, PLR0915 - options de génération
         command_line=command,
     )
 
+    accessor_candidates = re.findall(r"(?m)^\(defun\s+([^\s()]+)", accessor_text)
+    link_target = accessor_candidates[0] if accessor_candidates else None
     outputs: list[OutputFile] = [OutputFile(accessor_path, accessor_text, encoding)]
     data_outputs = []
     data_variables: dict[Path, str] = {}
@@ -1109,12 +1111,13 @@ def generate_project(  # noqa: PLR0913, PLR0915 - options de génération
         try:
             data_text = convert_json_data(
                 values[path],
-                source_name=str(path.resolve()),
+                source_name=project_relative(path),
                 source_modified_at=_modified_at(path, source_date),
                 generated_at=generated_at_value,
                 command_line=command,
                 data_prefix=data_prefix,
                 global_data=global_data,
+                link_target=link_target,
             )
             variable = data_variable_name(
                 str(path.resolve()),

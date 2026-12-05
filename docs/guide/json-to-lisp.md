@@ -47,14 +47,17 @@ la sortie contient un en-tête, une docstring et une affectation :
 ;;; Généré par jsonschema-to-autolisp. Ne pas modifier.
 ;;; Version : 0.1.0
 ;;; Commit jsc2lsp : a1b2c3d4e5f6...
-;;; Source : /chemin/vers/data.json
+;;; Source : mon-projet/data.json
 ;;; Données JSON converties en AutoLISP.
 ;;; Variable : *donnee:data*
 
 ;|
-  @Description Données JSON issues de /chemin/vers/data.json.
-  @Global *donnee:data*
+  @Global
+  Données JSON issues de `mon-projet/data.json`.
 |;
+(defun *donnee:data* () nil)
+
+
 (setq *donnee:data* '(
   (name . "Alice")
   (active . true)
@@ -68,6 +71,10 @@ la sortie contient un en-tête, une docstring et une affectation :
 
 Le nom de variable est construit à partir du nom du fichier :
 `data.json` donne `*donnee:data*`, `person.json` donne `*donnee:person*`.
+
+Lorsque le fichier est produit par `codegen`, la docstring ajoute aussi un lien
+`{@link accesseur}` vers un accesseur du projet, pour rendre la variable
+découvrable dans l'outil de documentation AutoLISP.
 
 Le fichier produit peut être chargé directement :
 
@@ -112,7 +119,7 @@ La variable devient `donnee:data`, sans `@Global`.
 | `--help`, `--version` | aide et version |
 
 La sortie par défaut ne contient aucun timestamp. Elle inclut la version du
-paquet, le chemin complet de la source et, lorsque disponible, le hash du dépôt
+paquet, le chemin relatif de la source et, lorsque disponible, le hash du dépôt
 `jsc2lsp`. Les dates sont optionnelles. `--source-date` nécessite un fichier
 source.
 

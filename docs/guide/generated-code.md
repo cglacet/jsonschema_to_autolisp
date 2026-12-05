@@ -36,14 +36,14 @@ Le fichier commence par un en-tête qui identifie précisément la source :
 ;;; Généré par jsonschema-to-autolisp. Ne pas modifier.
 ;;; Version : 0.1.0
 ;;; Commit jsc2lsp : a1b2c3d4e5f6...
-;;; Source : /chemin/vers/person.schema.json
+;;; Source : mon-projet/person.schema.json
 ;;; Préfixe : (aucun)
 ;;; Préfixe runtime : jsc_
 ;;; Schéma SHA-256 : ...
 ;;; Sentinelles : 'true 'false 'null 'missing
 ```
 
-Le chemin complet de la source figure dans l'en-tête. La ligne
+Le chemin relatif à la racine du projet figure dans l'en-tête. La ligne
 `Commit jsc2lsp` apparaît lorsque le hash du dépôt est accessible. La commande
 `codegen` ajoute aussi une ligne `Commande` avec la commande complète.
 `--include-schema` ajoute le schéma JSON normalisé en commentaire.

@@ -46,6 +46,7 @@ from .json_to_lisp import (
     DEFAULT_ENCODING as DEFAULT_DATA_ENCODING,
 )
 from .model import TypeDef
+from .paths import project_relative
 from .schema import Schema
 from .version import __version__
 
@@ -96,7 +97,7 @@ def _read_schema(path: str) -> tuple[Schema, str, str]:
     with schema_path.open(encoding="utf-8") as handle:
         schema = json.load(handle)
 
-    return schema, str(schema_path), schema_path.as_uri()
+    return schema, project_relative(schema_path), schema_path.as_uri()
 
 
 def _progress(quiet: bool) -> Progress:
@@ -809,7 +810,7 @@ def convert_data(
             else:
                 path = Path(source).resolve()
                 raw = path.read_text(encoding="utf-8-sig")
-                source_name = str(path)
+                source_name = project_relative(path)
                 source_modified_at = (
                     datetime.fromtimestamp(path.stat().st_mtime, tz=UTC).isoformat(
                         timespec="seconds"

@@ -183,9 +183,12 @@ Le résultat commence par un en-tête, puis une docstring et une affectation :
 
 ```lisp
 ;|
-  @Description Données JSON issues de data.json.
-  @Global *donnee:data*
+  @Global
+  Données JSON issues de `data.json`.
 |;
+(defun *donnee:data* () nil)
+
+
 (setq *donnee:data* '(
   (name . "Alice")
   (active . true)

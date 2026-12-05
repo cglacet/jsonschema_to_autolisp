@@ -15,6 +15,7 @@ from jsonschema_to_autolisp.codegen import (
     discover_workspace,
     generate_workspace,
 )
+from jsonschema_to_autolisp.paths import project_relative
 
 SCHEMA = {
     "title": "Person",
@@ -91,7 +92,7 @@ def test_generate_writes_file_with_optional_dates(tmp_path: Path) -> None:
     )
     text = output.read_text(encoding="utf-8")
 
-    assert generation.source_name == str(schema_path.resolve())
+    assert generation.source_name == project_relative(schema_path)
     assert generation.text == text
     assert "(defun person->name (x)" in text
     assert ";;; Date du schéma :" in text
@@ -240,7 +241,7 @@ def test_convert_data_writes_file(
         == 0
     )
     text = output.read_text(encoding="utf-8")
-    assert f";;; Source : {source.resolve()}" in text
+    assert f";;; Source : {project_relative(source)}" in text
     assert '(name . "Alice")' in text
     assert "(active . true)" in text
     assert "(deletedAt . null)" in text

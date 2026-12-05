@@ -154,7 +154,6 @@ def test_generate_workspace_mirrors_outputs(tmp_path: Path) -> None:
     assert '(strcat base "/schema/clients")' in loader
     assert '(strcat base "/data/clients")' in loader
     assert "CODEGEN_LOADER.LSP" in loader
-    assert '"../' not in loader
 
 
 def test_generate_workspace_without_runtime(tmp_path: Path) -> None:

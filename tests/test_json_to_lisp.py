@@ -166,7 +166,8 @@ def test_data_is_assigned_to_a_global_variable() -> None:
     text = convert_json_data({"nom": "Alice", "age": 42}, source_name="/tmp/x.json")
 
     assert ";;; Variable : *donnee:x*" in text
-    assert "@Global *donnee:x*" in text
+    assert "\n  @Global\n" in text
+    assert "(defun *donnee:x* () nil)" in text
     assert "(setq *donnee:x* '(" in text
 
 
@@ -182,6 +183,16 @@ def test_non_global_data_has_no_stars_or_global_docstring() -> None:
     assert "(setq donnee:x '(" in text
 
 
+def test_docstring_can_link_to_an_accessor() -> None:
+    text = convert_json_data(
+        {"nom": "Alice"},
+        source_name="data1.json",
+        link_target="page_de_garde->nom",
+    )
+
+    assert "{@link page_de_garde->nom}" in text
+
+
 def test_data_prefix_is_configurable() -> None:
     text = convert_json_data(
         {"nom": "Alice"},
@@ -190,7 +201,7 @@ def test_data_prefix_is_configurable() -> None:
     )
 
     assert "(setq *app_data1* '(" in text
-    assert "@Global *app_data1*" in text
+    assert "(defun *app_data1* () nil)" in text
 
 
 def test_invalid_data_prefix_is_rejected() -> None:

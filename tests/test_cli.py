@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 from jsonschema_to_autolisp.__main__ import VERSION
+from jsonschema_to_autolisp.paths import project_relative
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "tests" / "fixtures" / "person.schema.json"
@@ -48,7 +49,7 @@ def test_writes_output_file(tmp_path: Path) -> None:
     result = run_cli(str(FIXTURE), "-o", str(output))
     assert result.returncode == 0, result.stderr
     text = output.read_text(encoding="utf-8")
-    assert f";;; Source : {FIXTURE.resolve()}" in text
+    assert f";;; Source : {project_relative(FIXTURE)}" in text
     assert "(defun person->name (x)" in text
     assert "(defun jsc_get" in text
 
@@ -150,7 +151,7 @@ def test_data_command_writes_stdout_by_default(tmp_path: Path) -> None:
     result = run_cli("data", str(source))
 
     assert result.returncode == 0, result.stderr
-    assert f";;; Source : {source.resolve()}" in result.stdout
+    assert f";;; Source : {project_relative(source)}" in result.stdout
     assert '(name . "Alice")' in result.stdout
     assert "(active . true)" in result.stdout
     assert "(deletedAt . null)" in result.stdout
@@ -168,7 +169,7 @@ def test_data_command_writes_output_file(tmp_path: Path) -> None:
     assert result.returncode == 0, result.stderr
     assert result.stdout == ""
     text = output.read_text(encoding="utf-8")
-    assert f";;; Source : {source.resolve()}" in text
+    assert f";;; Source : {project_relative(source)}" in text
     assert '(name . "Alice")' in text
 
 
@@ -381,11 +382,11 @@ def test_codegen_command_generates_project(tmp_path: Path) -> None:
     )
     runtime_text = (runtime / "codegen_runtime.lsp").read_text(encoding="windows-1252")
     data_text = (data_output / "data1.lsp").read_text(encoding="windows-1252")
-    schema_path = (project / "person.schema.json").resolve()
-    data_path = (project / "data1.json").resolve()
-    assert f";;; Source : {schema_path}" in accessor_text
-    assert f";;; Source : {schema_path}" in runtime_text
-    assert f";;; Source : {data_path}" in data_text
+    schema_path = project / "person.schema.json"
+    data_path = project / "data1.json"
+    assert f";;; Source : {project_relative(schema_path)}" in accessor_text
+    assert f";;; Source : {project_relative(schema_path)}" in runtime_text
+    assert f";;; Source : {project_relative(data_path)}" in data_text
     for text in (accessor_text, runtime_text, data_text):
         assert ";;; Commande : jsc2lsp codegen " in text
         assert "--schema-output" in text
@@ -543,7 +544,8 @@ def test_data_command_writes_a_global_variable(tmp_path: Path) -> None:
     assert result.returncode == 0, result.stderr
     text = output.read_text(encoding="utf-8")
     assert ";;; Variable : *donnee:person*" in text
-    assert "@Global *donnee:person*" in text
+    assert "\n  @Global\n" in text
+    assert "(defun *donnee:person* () nil)" in text
     assert "(setq *donnee:person* '(" in text
 
 

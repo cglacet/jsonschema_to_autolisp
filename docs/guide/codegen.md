@@ -142,8 +142,8 @@ Le chargeur ne s'exécute pas automatiquement : il définit une fonction qui
 reçoit le répertoire racine de codegen.
 
 ```lisp
-(load "C:/chemin/absolu/vers/autolisp/schema/codegen_loader.lsp")
-(codegen_load "C:/chemin/absolu/vers/autolisp")
+(load "autolisp/schema/codegen_loader.lsp")
+(codegen_load "autolisp")
 ```
 
 `dossier_codegen` doit contenir les sous-répertoires `schema`, `data` et
@@ -154,8 +154,8 @@ dossier `data`.
 En workspace, chaque projet a sa fonction :
 
 ```lisp
-(load "C:/chemin/absolu/vers/autolisp/schema/clients/codegen_loader.lsp")
-(codegen_load_clients "C:/chemin/absolu/vers/autolisp")
+(load "autolisp/schema/clients/codegen_loader.lsp")
+(codegen_load_clients "autolisp")
 ```
 
 !!! info "Pas de chemins relatifs"
@@ -218,8 +218,8 @@ en UTF-8.
 Chargez le runtime, les accesseurs et les données avec la fonction générée :
 
 ```lisp
-(load "C:/chemin/absolu/vers/autolisp/schema/clients/codegen_loader.lsp")
-(codegen_load_clients "C:/chemin/absolu/vers/autolisp")
+(load "autolisp/schema/clients/codegen_loader.lsp")
+(codegen_load_clients "autolisp")
 ```
 
 Le fichier `client1.lsp` définit la variable globale `*donnee:client1*`. Les

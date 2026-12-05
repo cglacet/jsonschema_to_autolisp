@@ -141,7 +141,7 @@ Flux d'un projet complet :
 9. Les fichiers AutoLISP sont encodés en `windows-1252` par défaut ; les
    manifestes sont toujours en UTF-8 pour Zensical. `data` et les bacs à sable
    restent en UTF-8.
-10. Chaque en-tête référence le chemin complet de sa source, la commande
+10. Chaque en-tête référence le chemin relatif de sa source, la commande
     complète et le hash du dépôt lorsqu'il est accessible.
 
 ## Ajouter une fonctionnalité

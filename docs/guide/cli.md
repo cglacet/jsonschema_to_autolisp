@@ -42,7 +42,7 @@ configurable avec `--data-prefix` ; `--no-global-data` retire les étoiles et
 `@Global`. Le répertoire des accesseurs reçoit `codegen_loader.lsp` ; les
 manifestes sont écrits séparément dans `--docs-output`. Les fichiers sont écrits
 en `windows-1252` par défaut ; utilisez `--encoding utf-8` pour changer
-d'encodage. Chaque en-tête contient le chemin complet de la source, la commande
+d'encodage. Chaque en-tête contient le chemin relatif de la source, la commande
 complète et le hash du dépôt `jsc2lsp` lorsqu'il est disponible.
 
 Sans installer le paquet :

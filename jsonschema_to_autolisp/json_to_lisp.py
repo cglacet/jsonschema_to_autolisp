@@ -255,6 +255,7 @@ def convert_json_data(
     command_line: str | None = None,
     data_prefix: str = DEFAULT_DATA_PREFIX,
     global_data: bool = True,
+    link_target: str | None = None,
 ) -> str:
     """Convertit une valeur JSON en fichier AutoLISP complet.
 
@@ -266,6 +267,7 @@ def convert_json_data(
         command_line: Commande complète à rappeler dans l'en-tête.
         data_prefix: Préfixe de la variable générée.
         global_data: Ajouter les étoiles et la ligne ``@Global``.
+        link_target: Fonction exemple à référencer avec ``{@link ...}``.
 
     Returns:
         Le contenu du fichier AutoLISP, en-tête compris.
@@ -301,12 +303,20 @@ def convert_json_data(
         lines.append(f";;; Date du JSON : {_inline_text(source_modified_at)}")
     if generated_at:
         lines.append(f";;; Date de génération : {_inline_text(generated_at)}")
-    docstring = [
-        ";|",
-        f"  @Description Données JSON issues de {_inline_text(source_name)}.",
-    ]
+    source = _inline_text(source_name)
+    description = f"Données JSON issues de `{source}`."
+    if link_target:
+        description += (
+            " Vous pouvez lire le contenu de cette variable grâce aux "
+            f"fonctions de la forme {{@link {_inline_text(link_target)}}}"
+        )
     if global_data:
-        docstring.append(f"  @Global {variable}")
-    docstring.append("|;")
-    assignment = f"(setq {variable} '{to_lisp(value)})"
-    return "\n".join([*lines, "", *docstring, assignment]) + "\n"
+        docstring = [";|", "  @Global", f"  {description}", "|;"]
+        definition = f"(defun {variable} () nil)"
+        assignment = f"(setq {variable} '{to_lisp(value)})"
+        body = [*docstring, definition, "", "", assignment]
+    else:
+        docstring = [";|", f"  @Description {description}", "|;"]
+        assignment = f"(setq {variable} '{to_lisp(value)})"
+        body = [*docstring, assignment]
+    return "\n".join([*lines, "", *body]) + "\n"
