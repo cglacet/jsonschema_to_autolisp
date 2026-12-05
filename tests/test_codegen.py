@@ -155,8 +155,8 @@ def test_generate_project_without_runtime(tmp_path: Path) -> None:
     )
     assert result.runtime_path is None
     assert result.loader_path == schema_output / "codegen_loader.lsp"
-    assert result.manifest_path == tmp_path / "docs" / "codegen_manifest.md"
-    assert not (schema_output / "codegen_manifest.md").exists()
+    assert result.manifest_path == tmp_path / "docs" / "index.md"
+    assert not (schema_output / "index.md").exists()
     assert result.schema_output_dir == schema_output
     assert result.data_output_dir == data_output
     assert result.docs_output_dir == tmp_path / "docs"
@@ -188,11 +188,35 @@ def test_generate_project_without_runtime(tmp_path: Path) -> None:
     assert "CODEGEN_LOADER.LSP" in loader_text
     manifest_text = result.manifest_path.read_text(encoding="utf-8")
     assert manifest_text.startswith("---\nicon: lucide/file-code-2\n---")
-    assert "codegen_loader.lsp" in manifest_text
-    assert '(codegen_load "' in manifest_text
-    assert "*donnee:data1*" in manifest_text
-    assert "*donnee:data2*" in manifest_text
-    assert "Runtime : non généré" in manifest_text
+    assert "# Code autogénéré type `person`" in manifest_text
+    assert '(codegen_load_dir "chemin à écrire")' in manifest_text
+    assert "::: person->name" in manifest_text
+    assert "heading_level: 4" in manifest_text
+
+
+def test_generate_project_manifest_without_accessors(tmp_path: Path) -> None:
+    project_dir = tmp_path / "project"
+    project_dir.mkdir()
+    (project_dir / "schema.json").write_text(
+        json.dumps({"title": "Code", "type": "string"}),
+        encoding="utf-8",
+    )
+    (project_dir / "data.json").write_text(
+        json.dumps("value"),
+        encoding="utf-8",
+    )
+    project = discover_project(project_dir)
+
+    result = generate_project(
+        project,
+        schema_output_dir=tmp_path / "schema",
+        data_output_dir=tmp_path / "data",
+        docs_output_dir=tmp_path / "docs",
+    )
+
+    manifest_text = result.manifest_path.read_text(encoding="utf-8")
+    assert "# Code autogénéré type `code`" in manifest_text
+    assert "Aucun accesseur généré." in manifest_text
 
 
 def test_generate_project_with_separate_runtime(tmp_path: Path) -> None:
@@ -223,7 +247,7 @@ def test_generate_project_with_separate_runtime(tmp_path: Path) -> None:
     assert "(foreach sous_dossier (vl-directory-files base nil -1)" in loader_text
     assert '(strcat base "/output")' in loader_text
     manifest_text = result.manifest_path.read_text(encoding="utf-8")
-    assert "../runtime/codegen_runtime.lsp" in manifest_text
+    assert "# Code autogénéré type `person`" in manifest_text
     assert "(defun jsc_get" not in accessor_text
     assert "(rt_get donnee_person" in accessor_text
     assert "(defun rt_get" in runtime_text

@@ -497,6 +497,52 @@ def accessor_count(td: TypeDef) -> int:
     return len(td.fields) * (2 if has_parent_accessors else 1)
 
 
+def accessor_groups(
+    types: list[TypeDef],
+    *,
+    prefix: str = "",
+) -> list[tuple[TypeDef, list[str]]]:
+    """Regroupe les accesseurs générés par type.
+
+    Impact : fournit les fonctions utilisées par les pages de documentation
+    générées, sans reparcourir le texte AutoLISP.
+
+    Args:
+        types: Types compilés dans l'ordre d'émission.
+        prefix: Préfixe commun des accesseurs.
+
+    Returns:
+        Les types objet avec la liste de leurs noms d'accesseurs, alias de
+        parent compris.
+    """
+    groups: list[tuple[TypeDef, list[str]]] = []
+    by_name: dict[str, list[str]] = {}
+    for td in types:
+        if not td.is_object or not td.fields:
+            continue
+        names = [
+            f"{prefix}{td.name}{ACCESS_SEPARATOR}{field.name}" for field in td.fields
+        ]
+        groups.append((td, names))
+        by_name[td.name] = names
+
+    for td in types:
+        if not td.is_object or not td.fields:
+            continue
+        parent_prefix = _parent_accessor_prefix(td)
+        if parent_prefix is None:
+            continue
+        parent_name = _parent_type_name(td)
+        target = by_name.get(parent_name) if parent_name is not None else None
+        if target is None:
+            target = by_name[td.name]
+        target.extend(
+            f"{prefix}{parent_prefix}{ACCESS_SEPARATOR}{field.name}"
+            for field in td.fields
+        )
+    return groups
+
+
 def _emit_type(
     td: TypeDef,
     used_names: dict[str, str],

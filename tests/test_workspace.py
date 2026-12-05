@@ -132,23 +132,34 @@ def test_generate_workspace_mirrors_outputs(tmp_path: Path) -> None:
     assert (schema_output / "codegen_loader.lsp").is_file()
     assert not (schema_output / "clients" / "codegen_loader.lsp").exists()
     assert not (schema_output / "invoices" / "codegen_loader.lsp").exists()
-    assert not (schema_output / "codegen_manifest.md").exists()
-    assert not (schema_output / "clients" / "codegen_manifest.md").exists()
+    assert not (schema_output / "index.md").exists()
 
-    root_manifest = docs_output / "codegen_manifest.md"
+    root_manifest = docs_output / "index.md"
     assert result.root_manifest_path == root_manifest
     manifest = root_manifest.read_text(encoding="utf-8")
     assert manifest.startswith("---\nicon: lucide/folder-tree\n---")
-    assert "[manifeste](clients/codegen_manifest.md)" in manifest
-    assert "[manifeste](invoices/codegen_manifest.md)" in manifest
+    assert "| Élément | Chemin |" in manifest
+    assert f"| Workspace source | `{project_relative(root)}` |" in manifest
+    assert f"| Accesseurs | `{project_relative(schema_output)}` |" in manifest
+    assert f"| Données | `{project_relative(data_output)}` |" in manifest
+    assert f"| Documentation | `{project_relative(docs_output)}` |" in manifest
+    assert (
+        'uvx --from "git+https://github.com/cglacet/jsonschema_to_autolisp.git" '
+        "jsc2lsp codegen"
+    ) in manifest
+    assert "| Projet | Variable |" in manifest
     assert "*donnee:client1*" in manifest
     assert "*donnee:invoice1*" in manifest
-    assert "Runtime : `../runtime/codegen_runtime.lsp`" in manifest
-    assert "Fonction de chargement : `codegen_load`" in manifest
-    loader_path = schema_output / "codegen_loader.lsp"
-    root_path = tmp_path / "out"
-    assert f'(load "{project_relative(loader_path)}")' in manifest
-    assert f'(codegen_load "{project_relative(root_path)}")' in manifest
+    assert "## Projets" not in manifest
+    assert "Fonction de chargement" not in manifest
+    assert "Encodage" not in manifest
+    assert (docs_output / "clients.md").is_file()
+    assert (docs_output / "invoices.md").is_file()
+    assert not (docs_output / "clients").exists()
+    client_manifest = (docs_output / "clients.md").read_text(encoding="utf-8")
+    assert "# Code autogénéré type `client`" in client_manifest
+    assert "::: client->name" in client_manifest
+    assert "heading_level: 4" in client_manifest
 
     loader = (schema_output / "codegen_loader.lsp").read_text(encoding="windows-1252")
     assert "(defun codegen_load_dir (dossier" in loader
@@ -178,8 +189,8 @@ def test_generate_workspace_without_runtime(tmp_path: Path) -> None:
     loader = (schema_output / "codegen_loader.lsp").read_text(encoding="windows-1252")
     assert "(defun codegen_load (dossier_codegen" in loader
     assert "codegen_runtime.lsp" not in loader
-    manifest = (docs_output / "codegen_manifest.md").read_text(encoding="utf-8")
-    assert "Runtime : non généré" in manifest
+    manifest = (docs_output / "index.md").read_text(encoding="utf-8")
+    assert "| Runtime | non généré |" in manifest
 
 
 def test_workspace_rejects_type_collisions(tmp_path: Path) -> None:

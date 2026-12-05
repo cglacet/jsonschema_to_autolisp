@@ -11,7 +11,11 @@ from jsonschema.exceptions import SchemaError
 
 from jsonschema_to_autolisp import __version__, generate
 from jsonschema_to_autolisp.compiler import SchemaCompiler
-from jsonschema_to_autolisp.emitters import _schema_digest, accessor_count
+from jsonschema_to_autolisp.emitters import (
+    _schema_digest,
+    accessor_count,
+    accessor_groups,
+)
 
 FIXTURE = Path(__file__).parent / "fixtures" / "person.schema.json"
 
@@ -120,6 +124,16 @@ def test_nested_inline_object_in_array_item_uses_item_relative_alias() -> None:
         in output
     )
     assert "(defun person->previous_addresses->geo->lat (donnee_person)" not in output
+
+
+def test_accessor_groups_include_parent_aliases(schema: dict[str, Any]) -> None:
+    groups = {
+        td.name: names for td, names in accessor_groups(SchemaCompiler(schema).build())
+    }
+
+    assert "person->name" in groups["person"]
+    assert "person->address->city" in groups["person"]
+    assert "person:address->city" in groups["person:address"]
 
 
 def test_accessor_count_matches_generated_defuns(schema: dict[str, Any]) -> None:

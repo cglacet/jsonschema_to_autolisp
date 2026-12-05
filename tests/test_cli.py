@@ -378,8 +378,8 @@ def test_codegen_command_generates_project(tmp_path: Path) -> None:
     assert result.returncode == 0, result.stderr
     assert (schema_output / "person.schema.lsp").is_file()
     assert (schema_output / "codegen_loader.lsp").is_file()
-    assert (docs_output / "codegen_manifest.md").is_file()
-    assert not (schema_output / "codegen_manifest.md").exists()
+    assert (docs_output / "index.md").is_file()
+    assert not (schema_output / "index.md").exists()
     assert (data_output / "data1.lsp").is_file()
     assert (data_output / "data2.lsp").is_file()
     accessor_text = (schema_output / "person.schema.lsp").read_text(
@@ -830,6 +830,8 @@ def test_codegen_command_generates_a_workspace(tmp_path: Path) -> None:
     assert (data_output / "clients" / "client1.lsp").is_file()
     assert (data_output / "invoices" / "invoice1.lsp").is_file()
     assert (runtime / "codegen_runtime.lsp").is_file()
-    assert (docs_output / "codegen_manifest.md").is_file()
-    assert (docs_output / "clients" / "codegen_manifest.md").is_file()
-    assert not (schema_output / "codegen_manifest.md").exists()
+    assert (docs_output / "index.md").is_file()
+    assert (docs_output / "clients.md").is_file()
+    assert (docs_output / "invoices.md").is_file()
+    assert not (docs_output / "clients").exists()
+    assert not (schema_output / "index.md").exists()

@@ -20,6 +20,7 @@ from .emitters import (
     _inline_text,
     _lisp_string,
     accessor_count,
+    accessor_groups,
     emit_document,
     emit_runtime,
 )
@@ -29,13 +30,15 @@ from .json_to_lisp import (
     data_variable_name,
     parse_json_data,
 )
+from .model import TypeDef
+from .names import identifier
 from .paths import project_relative
 from .schema import Schema
 from .version import __version__, repository_hash
 
 DEFAULT_RUNTIME_NAME = "codegen_runtime.lsp"
 LOADER_NAME = "codegen_loader.lsp"
-MANIFEST_NAME = "codegen_manifest.md"
+MANIFEST_NAME = "index.md"
 DEFAULT_CODEGEN_ENCODING = "windows-1252"
 
 _SCHEMA_NAMES = {"schema.json", "json-schema.json"}
@@ -549,6 +552,7 @@ def _plan_project(  # noqa: PLR0913 - contexte du projet
     docs_output_dir: Path,
     codegen_root: Path,
     loader_path: Path | None = None,
+    manifest_path: Path | None = None,
     prefix: str,
     runtime_prefix: str,
     include_schema: bool,
@@ -607,6 +611,7 @@ def _plan_project(  # noqa: PLR0913 - contexte du projet
     data_variable_sources = dict(variable_entries)
     accessors = sum(accessor_count(td) for td in types if td.is_object and td.fields)
     resolved_loader_path = loader_path or schema_output_dir / LOADER_NAME
+    resolved_manifest_path = manifest_path or _manifest_path(docs_output_dir, label)
     return ProjectPlan(
         project=project,
         label=label,
@@ -620,7 +625,7 @@ def _plan_project(  # noqa: PLR0913 - contexte du projet
         loader_path=resolved_loader_path,
         loader_function="codegen_load",
         codegen_root=codegen_root,
-        manifest_path=docs_output_dir / MANIFEST_NAME,
+        manifest_path=resolved_manifest_path,
         type_names=frozenset(td.name for td in types),
         accessor_names=accessor_names,
         accessors=accessors,
@@ -696,6 +701,24 @@ def _common_root(paths: list[Path]) -> Path:
             "les sorties doivent partager une racine commune pour le chargeur"
         ) from exc
     return Path(common)
+
+
+def _project_manifest_name(label: str) -> str:
+    """Construit le nom plat du manifeste d'un projet.
+
+    Args:
+        label: Chemin relatif du projet dans le workspace.
+
+    Returns:
+        Un nom de fichier Markdown sans sous-répertoire.
+    """
+    return identifier(label) + ".md"
+
+
+def _manifest_path(docs_output_dir: Path, label: str) -> Path:
+    """Retourne le manifeste racine ou le manifeste plat d'un projet."""
+    name = MANIFEST_NAME if label in {"", "."} else _project_manifest_name(label)
+    return docs_output_dir / name
 
 
 def _relative_path(target: Path, base: Path) -> str:
@@ -848,99 +871,86 @@ def _loader_text(
     return "\n".join(lines).rstrip() + "\n"
 
 
-def _manifest_text(  # noqa: PLR0913 - contexte du manifeste
+def _manifest_text(
     *,
-    source_name: str,
-    command_line: str,
-    accessor_path: Path,
-    data_paths: tuple[Path, ...],
-    data_variables: dict[Path, str],
-    runtime_path: Path | None,
-    loader_path: Path,
-    manifest_path: Path,
-    docs_output_dir: Path,
-    encoding: str,
-    accessors: int,
-    loader_function: str,
-    codegen_root: Path,
+    types: list[TypeDef],
+    prefix: str,
     project_label: str | None = None,
 ) -> str:
-    """Produit l'index Markdown des fichiers et variables générés."""
-    title = "# Projet AutoLISP généré"
-    if project_label and project_label != ".":
-        title += f" : {project_label}"
+    """Produit la page Zensical d'un projet à partir des accesseurs générés.
+
+    Args:
+        types: Types compilés du projet.
+        prefix: Préfixe commun des accesseurs.
+        project_label: Libellé du projet, utilisé si aucun type n'est disponible.
+
+    Returns:
+        Le contenu Markdown du manifeste du projet.
+    """
+    fallback = project_label if project_label not in {None, "", "."} else "code"
+    root_type = types[0].name if types else identifier(fallback)
     lines = [
         "---",
         "icon: lucide/file-code-2",
         "---",
         "",
-        title,
+        f"# Code autogénéré type `{root_type}`",
         "",
-        f"- Schéma source : `{source_name}`",
-        f"- Commande : `{command_line}`",
+        "Ces fonctions et données peuvent être chargées via la commande :",
+        "",
+        "```lisp",
+        '(codegen_load_dir "chemin à écrire")',
+        "```",
+        "",
+        "## Fonctions pour lire les données",
     ]
-    commit = repository_hash()
-    if commit:
-        lines.append(f"- Commit jsc2lsp : `{commit}`")
-    lines.extend(
-        [
-            f"- Encodage des fichiers AutoLISP : `{encoding}`",
-            "- Encodage du manifeste : `utf-8`",
-            f"- Accesseurs : {accessors}",
-            f"- Fonction de chargement : `{loader_function}`",
-            f"- Runtime : `{_relative_path(runtime_path, docs_output_dir)}`"
-            if runtime_path is not None
-            else "- Runtime : non généré",
-            "",
-            "## Chargement",
-            "",
-            "Depuis la racine du projet :",
-            "",
-            "```lisp",
-            f'(load "{project_relative(loader_path)}")',
-            f'({loader_function} "{project_relative(codegen_root)}")',
-            "```",
-            "",
-            "## Fichiers",
-            "",
-            "| Fichier | Rôle |",
-            "|---|---|",
-            f"| `{_relative_path(accessor_path, docs_output_dir)}` | accesseurs |",
-        ]
-    )
-    for path in data_paths:
-        lines.append(f"| `{_relative_path(path, docs_output_dir)}` | données |")
-    if runtime_path is not None:
-        lines.append(f"| `{_relative_path(runtime_path, docs_output_dir)}` | runtime |")
-    lines.append(f"| `{_relative_path(loader_path, docs_output_dir)}` | chargeur |")
-    lines.append(f"| `{manifest_path.name}` | manifeste |")
-    lines.extend(
-        [
-            "",
-            "## Variables de données",
-            "",
-            "| Fichier | Variable |",
-            "|---|---|",
-        ]
-    )
-    for path in data_paths:
-        variable = data_variables[path]
-        lines.append(f"| `{_relative_path(path, docs_output_dir)}` | `{variable}` |")
-    return "\n".join(lines).rstrip() + "\n"
+    groups = accessor_groups(types, prefix=prefix)
+    if not groups:
+        lines.extend(["", "Aucun accesseur généré."])
+    for td, names in groups:
+        lines.extend(["", f"### Type `{td.name}`", ""])
+        for name in names:
+            lines.extend(
+                [
+                    f"::: {name}",
+                    "    options:",
+                    "        heading_level: 4",
+                    "",
+                ]
+            )
+    return "\n".join(lines).replace("\n\n\n", "\n\n").rstrip() + "\n"
 
 
 def _workspace_manifest_text(
     workspace: Workspace,
     plans: list[ProjectPlan],
     *,
-    runtime_path: Path | None,
+    schema_output_dir: Path,
+    data_output_dir: Path,
     docs_output_dir: Path,
+    runtime_path: Path | None,
     command_line: str,
-    encoding: str,
 ) -> str:
-    """Produit l'index Markdown racine d'un workspace Zensical."""
-    accessors = sum(plan.accessors for plan in plans)
-    data_files = sum(len(plan.data_outputs) for plan in plans)
+    """Produit l'index Markdown racine d'un workspace Zensical.
+
+    Args:
+        workspace: Workspace traité.
+        plans: Plans des projets générés.
+        schema_output_dir: Racine des accesseurs.
+        data_output_dir: Racine des données.
+        docs_output_dir: Racine des manifestes.
+        runtime_path: Runtime partagé, ou ``None``.
+        command_line: Commande complète de génération.
+
+    Returns:
+        Le contenu Markdown de l'index du workspace.
+    """
+    uvx_command = command_line.replace(
+        "jsc2lsp",
+        'uvx --from "git+https://github.com/cglacet/jsonschema_to_autolisp.git" '
+        "jsc2lsp",
+        1,
+    )
     lines = [
         "---",
         "icon: lucide/folder-tree",
@@ -948,59 +958,32 @@ def _workspace_manifest_text(
         "",
         "# Workspace AutoLISP généré",
         "",
-        f"- Workspace source : `{project_relative(workspace.root)}`",
-        f"- Commande : `{command_line}`",
-    ]
-    commit = repository_hash()
-    if commit:
-        lines.append(f"- Commit jsc2lsp : `{commit}`")
-    lines.extend(
-        [
-            f"- Encodage des fichiers AutoLISP : `{encoding}`",
-            "- Encodage des manifestes : `utf-8`",
-            f"- Répertoire codegen : `{project_relative(plans[0].codegen_root)}`",
-            f"- Projets : {len(plans)}",
-            f"- Accesseurs : {accessors}",
-            f"- Fichiers de données : {data_files}",
-            "- Fonction de chargement : `codegen_load`",
-            f"- Runtime : `{_relative_path(runtime_path, docs_output_dir)}`"
+        "| Élément | Chemin |",
+        "|---|---|",
+        f"| Workspace source | `{project_relative(workspace.root)}` |",
+        f"| Accesseurs | `{project_relative(schema_output_dir)}` |",
+        f"| Données | `{project_relative(data_output_dir)}` |",
+        f"| Documentation | `{project_relative(docs_output_dir)}` |",
+        (
+            f"| Runtime | `{project_relative(runtime_path)}` |"
             if runtime_path is not None
-            else "- Runtime : non généré",
-            "",
-            "## Chargement",
-            "",
-            "Depuis la racine du projet :",
-            "",
-            "```lisp",
-            f'(load "{project_relative(plans[0].loader_path)}")',
-            f'(codegen_load "{project_relative(plans[0].codegen_root)}")',
-            "```",
-            "",
-            "## Projets",
-            "",
-            "| Projet | Schéma | Manifeste |",
-            "|---|---|---|",
-        ]
-    )
+            else "| Runtime | non généré |"
+        ),
+        "",
+        "## Commande",
+        "",
+        "```bash",
+        uvx_command,
+        "```",
+        "",
+        "## Variables de données",
+        "",
+        "| Projet | Variable |",
+        "|---|---|",
+    ]
     for plan in plans:
-        manifest = _relative_path(plan.manifest_path, docs_output_dir)
-        accessor = _relative_path(plan.accessor_path, docs_output_dir)
-        lines.append(f"| `{plan.label}` | `{accessor}` | [manifeste]({manifest}) |")
-    lines.extend(
-        [
-            "",
-            "## Variables de données",
-            "",
-            "| Projet | Fichier | Variable |",
-            "|---|---|---|",
-        ]
-    )
-    for plan in plans:
-        for path, variable in plan.data_variables.items():
-            lines.append(
-                f"| `{plan.label}` | `{_relative_path(path, docs_output_dir)}` "
-                f"| `{variable}` |"
-            )
+        for variable in plan.data_variables.values():
+            lines.append(f"| `{plan.label}` | `{variable}` |")
     return "\n".join(lines).rstrip() + "\n"
 
 
@@ -1022,6 +1005,7 @@ def generate_project(  # noqa: PLR0913, PLR0915 - options de génération
     command_line: str | None = None,
     project_label: str = ".",
     loader_path: str | Path | None = None,
+    manifest_path: str | Path | None = None,
     write_loader: bool = True,
 ) -> CodegenResult:
     """Génère les accesseurs, les données et le runtime d'un projet.
@@ -1051,6 +1035,8 @@ def generate_project(  # noqa: PLR0913, PLR0915 - options de génération
         project_label: Libellé du projet dans le manifeste.
         loader_path: Chemin du chargeur commun, ou ``None`` pour le placer
             dans le répertoire des accesseurs.
+        manifest_path: Chemin du manifeste, ou ``None`` pour le nommer d'après
+            le projet.
         write_loader: Écrire le chargeur. Un workspace écrit un seul chargeur
             racine et désactive celui de chaque projet.
 
@@ -1187,7 +1173,11 @@ def generate_project(  # noqa: PLR0913, PLR0915 - options de génération
         if loader_path is not None
         else schema_output_dir / LOADER_NAME
     )
-    manifest_path = docs_output_dir / MANIFEST_NAME
+    resolved_manifest_path = (
+        Path(manifest_path).expanduser()
+        if manifest_path is not None
+        else _manifest_path(docs_output_dir, project_label)
+    )
     if write_loader:
         outputs.append(
             OutputFile(
@@ -1206,21 +1196,10 @@ def generate_project(  # noqa: PLR0913, PLR0915 - options de génération
         )
     outputs.append(
         OutputFile(
-            manifest_path,
+            resolved_manifest_path,
             _manifest_text(
-                source_name=schema_source,
-                command_line=command,
-                accessor_path=accessor_path,
-                data_paths=tuple(data_outputs),
-                data_variables=data_variables,
-                runtime_path=runtime_path,
-                loader_path=resolved_loader_path,
-                manifest_path=manifest_path,
-                docs_output_dir=docs_output_dir,
-                encoding=encoding,
-                accessors=accessors,
-                loader_function=loader_function,
-                codegen_root=codegen_root,
+                types=types,
+                prefix=prefix,
                 project_label=project_label,
             ),
             "utf-8",
@@ -1243,7 +1222,7 @@ def generate_project(  # noqa: PLR0913, PLR0915 - options de génération
         data_outputs=tuple(data_outputs),
         runtime_path=runtime_path,
         loader_path=resolved_loader_path,
-        manifest_path=manifest_path,
+        manifest_path=resolved_manifest_path,
         accessors=accessors,
         schema_output_dir=schema_output_dir,
         data_output_dir=data_output_dir,
@@ -1348,15 +1327,17 @@ def generate_workspace(  # noqa: PLR0913 - options du workspace
     plans = []
     for project in workspace.projects:
         relative = project.directory.relative_to(workspace.root)
+        label = relative.as_posix()
         plans.append(
             _plan_project(
                 project,
-                label=relative.as_posix(),
+                label=label,
                 schema_output_dir=schema_root / relative,
                 data_output_dir=data_root / relative,
-                docs_output_dir=docs_root / relative,
+                docs_output_dir=docs_root,
                 codegen_root=codegen_root,
                 loader_path=root_loader_path,
+                manifest_path=docs_root / _project_manifest_name(label),
                 prefix=prefix,
                 runtime_prefix=runtime_prefix,
                 include_schema=include_schema,
@@ -1402,7 +1383,7 @@ def generate_workspace(  # noqa: PLR0913 - options du workspace
                 plan.project,
                 schema_output_dir=plan.schema_output_dir,
                 data_output_dir=plan.data_output_dir,
-                docs_output_dir=plan.docs_output_dir,
+                docs_output_dir=docs_root,
                 runtime_output=runtime_path,
                 prefix=prefix,
                 runtime_prefix=runtime_prefix,
@@ -1415,6 +1396,7 @@ def generate_workspace(  # noqa: PLR0913 - options du workspace
                 command_line=command,
                 project_label=plan.label,
                 loader_path=root_loader_path,
+                manifest_path=plan.manifest_path,
                 write_loader=False,
             )
         )
@@ -1427,10 +1409,11 @@ def generate_workspace(  # noqa: PLR0913 - options du workspace
         _workspace_manifest_text(
             workspace,
             plans,
-            runtime_path=runtime_path,
+            schema_output_dir=schema_root,
+            data_output_dir=data_root,
             docs_output_dir=docs_root,
+            runtime_path=runtime_path,
             command_line=command,
-            encoding=encoding,
         ),
         encoding="utf-8",
     )

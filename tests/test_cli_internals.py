@@ -272,7 +272,7 @@ def test_codegen_summary_reports_files(output_stream: io.StringIO) -> None:
         ),
         runtime_path=Path("runtime/codegen_runtime.lsp"),
         loader_path=Path("schema-out/codegen_loader.lsp"),
-        manifest_path=Path("docs-out/codegen_manifest.md"),
+        manifest_path=Path("docs-out/index.md"),
         accessors=8,
         schema_output_dir=Path("schema-out"),
         data_output_dir=Path("data-out"),
@@ -291,7 +291,7 @@ def test_codegen_summary_reports_files(output_stream: io.StringIO) -> None:
     assert "data1.lsp" in rendered
     assert "codegen_runtime.lsp" in rendered
     assert "codegen_loader.lsp" in rendered
-    assert "codegen_manifest.md" in rendered
+    assert "index.md" in rendered
     assert "8 accesseurs" in rendered
     assert "Sorties et options" in rendered
     assert "Sortie schéma" in rendered
@@ -309,7 +309,7 @@ def test_codegen_summary_reports_missing_runtime(
         data_outputs=(Path("data-out/data1.lsp"),),
         runtime_path=None,
         loader_path=Path("schema-out/codegen_loader.lsp"),
-        manifest_path=Path("docs-out/codegen_manifest.md"),
+        manifest_path=Path("docs-out/index.md"),
         accessors=2,
         schema_output_dir=Path("schema-out"),
         data_output_dir=Path("data-out"),
@@ -363,7 +363,7 @@ def test_codegen_project_direct(
     )
     assert (output / "schema.lsp").is_file()
     assert (output / "data1.lsp").is_file()
-    assert (tmp_path / "docs" / "codegen_manifest.md").is_file()
+    assert (tmp_path / "docs" / "index.md").is_file()
     assert (runtime / "codegen_runtime.lsp").is_file()
 
 
