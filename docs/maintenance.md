@@ -125,7 +125,8 @@ Flux d'un projet complet :
 2. `SchemaCompiler` valide le schéma et construit le graphe.
 3. `jsonschema` valide toutes les données avant la première écriture.
 4. `generate_project` produit les accesseurs, les données et le runtime séparé.
-5. Les sorties sont encodées puis écrites dans le répertoire de destination.
+5. Les sorties sont encodées en `windows-1252` par défaut, puis écrites dans le
+   répertoire de destination. `data` et les bacs à sable restent en UTF-8.
 
 ## Ajouter une fonctionnalité
 

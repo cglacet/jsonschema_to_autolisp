@@ -365,11 +365,13 @@ def test_codegen_command_generates_project(tmp_path: Path) -> None:
     assert (output / "person.schema.lsp").is_file()
     assert (output / "data1.lsp").is_file()
     assert (output / "data2.lsp").is_file()
-    accessor_text = (output / "person.schema.lsp").read_text(encoding="utf-8")
-    runtime_text = (runtime / "codegen_runtime.lsp").read_text(encoding="utf-8")
+    accessor_text = (output / "person.schema.lsp").read_text(encoding="windows-1252")
+    runtime_text = (runtime / "codegen_runtime.lsp").read_text(encoding="windows-1252")
     assert "(defun jsc_get" not in accessor_text
     assert "(defun jsc_get" in runtime_text
-    assert '(name . "Alice")' in (output / "data1.lsp").read_text(encoding="utf-8")
+    assert '(name . "Alice")' in (output / "data1.lsp").read_text(
+        encoding="windows-1252"
+    )
 
 
 def test_codegen_command_reports_invalid_data(tmp_path: Path) -> None:
@@ -402,3 +404,50 @@ def test_codegen_command_help_lists_options() -> None:
         "--quiet",
     ):
         assert option in result.stdout
+
+
+def test_data_command_keeps_utf8_as_default(tmp_path: Path) -> None:
+    source = tmp_path / "data.json"
+    source.write_text(json.dumps({"city": "Besançon"}), encoding="utf-8")
+    output = tmp_path / "data.lsp"
+
+    result = run_cli("data", str(source), "-o", str(output))
+
+    assert result.returncode == 0, result.stderr
+    assert "Besançon" in output.read_text(encoding="utf-8")
+
+
+def test_codegen_command_uses_windows_1252_by_default(tmp_path: Path) -> None:
+    project = write_codegen_project(
+        tmp_path / "project",
+        {"name": "Café €", "age": 42, "active": True},
+    )
+    output = tmp_path / "output"
+
+    result = run_cli("codegen", str(project), "-o", str(output), "--quiet")
+
+    assert result.returncode == 0, result.stderr
+    assert '(name . "Café €")' in (output / "data1.lsp").read_text(
+        encoding="windows-1252"
+    )
+
+
+def test_codegen_command_supports_explicit_utf8(tmp_path: Path) -> None:
+    project = write_codegen_project(
+        tmp_path / "project",
+        {"name": "Café €", "age": 42, "active": True},
+    )
+    output = tmp_path / "output"
+
+    result = run_cli(
+        "codegen",
+        str(project),
+        "-o",
+        str(output),
+        "--encoding",
+        "utf-8",
+        "--quiet",
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert '(name . "Café €")' in (output / "data1.lsp").read_text(encoding="utf-8")

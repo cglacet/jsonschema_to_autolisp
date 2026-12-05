@@ -145,10 +145,10 @@ def test_generate_project_without_separate_runtime(tmp_path: Path) -> None:
     assert result.data_outputs == (output / "data1.lsp", output / "data2.lsp")
     assert result.runtime_path is None
     assert result.accessors > 0
-    accessor_text = result.accessor_path.read_text(encoding="utf-8")
+    accessor_text = result.accessor_path.read_text(encoding="windows-1252")
     assert "(defun jsc_get" in accessor_text
     assert "(defun person->name" in accessor_text
-    data_text = (output / "data1.lsp").read_text(encoding="utf-8")
+    data_text = (output / "data1.lsp").read_text(encoding="windows-1252")
     assert '(name . "Person 1")' in data_text
     assert "(active . true)" in data_text
     assert "(deletedAt . null)" in data_text
@@ -168,8 +168,8 @@ def test_generate_project_with_separate_runtime(tmp_path: Path) -> None:
     )
 
     assert result.runtime_path == runtime_dir / DEFAULT_RUNTIME_NAME
-    accessor_text = result.accessor_path.read_text(encoding="utf-8")
-    runtime_text = result.runtime_path.read_text(encoding="utf-8")
+    accessor_text = result.accessor_path.read_text(encoding="windows-1252")
+    runtime_text = result.runtime_path.read_text(encoding="windows-1252")
     assert "(defun jsc_get" not in accessor_text
     assert "(rt_get x" in accessor_text
     assert "(defun rt_get" in runtime_text
@@ -200,8 +200,8 @@ def test_generate_project_adds_optional_dates(tmp_path: Path) -> None:
         generated_at=True,
     )
 
-    accessor_text = result.accessor_path.read_text(encoding="utf-8")
-    data_text = result.data_outputs[0].read_text(encoding="utf-8")
+    accessor_text = result.accessor_path.read_text(encoding="windows-1252")
+    data_text = result.data_outputs[0].read_text(encoding="windows-1252")
     assert ";;; Date du schéma : " in accessor_text
     assert ";;; Date de génération : " in accessor_text
     assert ";;; Date du JSON : " in data_text
@@ -278,8 +278,8 @@ def test_generate_project_validates_local_refs(tmp_path: Path) -> None:
     project = discover_project(directory)
     result = generate_project(project, output_dir=tmp_path / "output")
 
-    accessor_text = result.accessor_path.read_text(encoding="utf-8")
-    data_text = result.data_outputs[0].read_text(encoding="utf-8")
+    accessor_text = result.accessor_path.read_text(encoding="windows-1252")
+    data_text = result.data_outputs[0].read_text(encoding="windows-1252")
     assert "(defun address->city (x)" in accessor_text
     assert '(city . "Paris")' in data_text
 
@@ -333,3 +333,37 @@ def test_generate_project_reports_unrepresentable_data(tmp_path: Path) -> None:
 
     with pytest.raises(ProjectError, match=r"data1\.json : une chaîne"):
         generate_project(project, output_dir=tmp_path / "output")
+
+
+def test_generate_project_uses_windows_1252_by_default(tmp_path: Path) -> None:
+    project = discover_project(
+        write_project(tmp_path / "project", data_names=("data1.json",))
+    )
+    write_json(
+        project.directory / "data1.json",
+        {"name": "Café €", "age": 42, "active": True},
+    )
+
+    result = generate_project(project, output_dir=tmp_path / "output")
+
+    data_text = result.data_outputs[0].read_text(encoding="windows-1252")
+    assert '(name . "Café €")' in data_text
+
+
+def test_generate_project_supports_explicit_utf8(tmp_path: Path) -> None:
+    project = discover_project(
+        write_project(tmp_path / "project", data_names=("data1.json",))
+    )
+    write_json(
+        project.directory / "data1.json",
+        {"name": "Café €", "age": 42, "active": True},
+    )
+
+    result = generate_project(
+        project,
+        output_dir=tmp_path / "output",
+        encoding="utf-8",
+    )
+
+    data_text = result.data_outputs[0].read_text(encoding="utf-8")
+    assert '(name . "Café €")' in data_text

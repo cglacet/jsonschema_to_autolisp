@@ -108,6 +108,8 @@ données, puis écrit `person.schema.lsp`, `data1.lsp`, `data2.lsp` et
 éventuellement `codegen_runtime.lsp`. Les noms de fichiers sont conservés :
 `data1.json` devient `data1.lsp`. `--runtime` accepte un fichier `.lsp` ou un
 répertoire ; dans ce dernier cas, le runtime s'appelle `codegen_runtime.lsp`.
+Les fichiers générés sont encodés en `windows-1252` par défaut ; utilisez
+`--encoding utf-8` si nécessaire.
 
 ## Convertir des données JSON
 

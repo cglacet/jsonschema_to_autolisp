@@ -184,7 +184,7 @@ Options du projet `codegen` :
 - `-o`, `--output` : répertoire de sortie obligatoire ;
 - `--runtime` : fichier runtime, ou répertoire pour `codegen_runtime.lsp` ;
 - `--prefix`, `--runtime-prefix` ;
-- `--encoding` ;
+- `--encoding` : encodage des sorties, `windows-1252` par défaut ;
 - `--include-schema` ;
 - `--source-date`, `--generated-at` ;
 - `--quiet`.
@@ -193,7 +193,8 @@ Options du projet `codegen` :
 `*.schema.json`, sinon détection par contenu) et au moins un fichier de données.
 Il valide toutes les données avec `jsonschema` avant la première écriture. Les
 noms sont conservés : `data1.json` devient `data1.lsp`. Sans `--runtime`, le
-runtime reste inclus dans le fichier d'accesseurs.
+runtime reste inclus dans le fichier d'accesseurs. Les sorties sont encodées en
+`windows-1252` par défaut ; `data` et les bacs à sable restent en UTF-8.
 
 La sortie par défaut doit être reproductible : version du paquet, nom de
 source et empreinte SHA-256 du schéma. Aucun timestamp n'est inclus

@@ -19,10 +19,11 @@ from .emitters import (
     emit_document,
     emit_runtime,
 )
-from .json_to_lisp import DEFAULT_ENCODING, convert_json_data, parse_json_data
+from .json_to_lisp import convert_json_data, parse_json_data
 from .schema import Schema
 
 DEFAULT_RUNTIME_NAME = "codegen_runtime.lsp"
+DEFAULT_CODEGEN_ENCODING = "windows-1252"
 
 _SCHEMA_NAMES = {"schema.json", "json-schema.json"}
 _SCHEMA_HINTS = {
@@ -280,7 +281,7 @@ def generate_project(
     runtime: str | Path | None = None,
     prefix: str = "",
     runtime_prefix: str = DEFAULT_RUNTIME_PREFIX,
-    encoding: str = DEFAULT_ENCODING,
+    encoding: str = DEFAULT_CODEGEN_ENCODING,
     include_schema: bool = False,
     source_date: bool = False,
     generated_at: bool = False,
@@ -297,7 +298,8 @@ def generate_project(
         runtime: Fichier runtime ou répertoire qui le contiendra.
         prefix: Préfixe commun des accesseurs.
         runtime_prefix: Préfixe des helpers runtime.
-        encoding: Encodage de tous les fichiers de sortie.
+        encoding: Encodage de tous les fichiers de sortie (windows-1252 par
+            défaut).
         include_schema: Inclure le schéma dans le fichier d'accesseurs.
         source_date: Inclure les dates de modification des sources.
         generated_at: Inclure la date de génération.

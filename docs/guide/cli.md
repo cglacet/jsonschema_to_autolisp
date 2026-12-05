@@ -32,7 +32,8 @@ uv run jsc2lsp codegen ./mon-projet -o ./autolisp --runtime ./autolisp
 Les noms sont conservés : `data1.json` devient `data1.lsp`. `--runtime` accepte
 un fichier ou un répertoire ; dans ce dernier cas, le runtime s'appelle
 `codegen_runtime.lsp`. Sans `--runtime`, il reste inclus dans le fichier
-d'accesseurs.
+d'accesseurs. Les fichiers sont écrits en `windows-1252` par défaut ; utilisez
+`--encoding utf-8` pour changer d'encodage.
 
 Sans installer le paquet :
 

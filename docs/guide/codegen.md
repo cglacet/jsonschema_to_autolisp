@@ -104,16 +104,20 @@ fichier est toujours conservé.
 | `--runtime` | fichier runtime, ou répertoire pour `codegen_runtime.lsp` |
 | `--prefix schme_` | préfixe commun des accesseurs |
 | `--runtime-prefix rt_` | préfixe des helpers runtime |
-| `--encoding` | encodage de tous les fichiers de sortie |
+| `--encoding` | encodage des sorties (`windows-1252` par défaut) |
 | `--include-schema` | inclure le schéma dans le fichier d'accesseurs |
 | `--source-date` | inclure les dates de modification des sources |
 | `--generated-at` | inclure la date de génération |
 | `--quiet` | désactiver couleurs, progression et résumé |
 | `--help`, `--version` | aide et version |
 
-La sortie est UTF-8 par défaut. Pour une page de code locale, utilisez par
-exemple `--encoding cp1252`. Les textes sont encodés avant la création des
-fichiers : une erreur d'encodage ne laisse donc pas de sortie partielle.
+La sortie est en **windows-1252** par défaut, la page de code attendue par de
+nombreux environnements AutoCAD. Utilisez `--encoding utf-8` pour des données
+contenant des caractères hors de cette page de code. Les bacs à sable et la
+commande `data` restent en UTF-8.
+
+Les textes sont encodés avant la création des fichiers : une erreur d'encodage
+ne laisse donc pas de sortie partielle.
 
 ## Utiliser le résultat
 

@@ -25,7 +25,12 @@ from rich.progress import (
 )
 from rich.table import Table
 
-from .codegen import CodegenResult, discover_project, generate_project
+from .codegen import (
+    DEFAULT_CODEGEN_ENCODING,
+    CodegenResult,
+    discover_project,
+    generate_project,
+)
 from .compiler import SchemaCompiler
 from .emitters import DEFAULT_RUNTIME_PREFIX, accessor_count, emit_document
 from .json_to_lisp import DEFAULT_ENCODING as DEFAULT_DATA_ENCODING
@@ -483,8 +488,8 @@ def codegen_project(
     ] = DEFAULT_RUNTIME_PREFIX,
     encoding: Annotated[
         str,
-        Parameter(help="Encodage des fichiers de sortie (utf-8 par défaut)."),
-    ] = DEFAULT_DATA_ENCODING,
+        Parameter(help="Encodage des fichiers de sortie (windows-1252 par défaut)."),
+    ] = DEFAULT_CODEGEN_ENCODING,
     include_schema: Annotated[
         bool,
         Parameter(

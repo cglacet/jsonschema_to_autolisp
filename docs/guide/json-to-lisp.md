@@ -98,8 +98,9 @@ le nom de la source, mais aucun timestamp. Les dates sont optionnelles.
 
 Le fichier JSON est lu en UTF-8, avec ou sans BOM. La sortie est écrite en UTF-8
 par défaut. Pour un environnement AutoCAD qui attend une page de code locale,
-précisez par exemple `--encoding cp1252`. Si un caractère ne peut pas être
-représenté, la commande échoue sans écrire de fichier partiel.
+précisez par exemple `--encoding cp1252`. La commande `codegen`, elle, utilise
+`windows-1252` par défaut. Si un caractère ne peut pas être représenté, la
+commande échoue sans écrire de fichier partiel.
 
 ## Contrat de données
 

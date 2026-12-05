@@ -193,6 +193,7 @@ def test_codegen_outputs_run_in_velisp(velisp: str, tmp_path: Path) -> None:
         project,
         output_dir=tmp_path / "out",
         runtime=tmp_path / "runtime",
+        encoding="utf-8",
     )
     assert result.runtime_path is not None
     data_text = result.data_outputs[0].read_text(encoding="utf-8")
