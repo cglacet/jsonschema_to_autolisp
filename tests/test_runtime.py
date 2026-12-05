@@ -256,7 +256,7 @@ def test_workspace_loaders_run_in_velisp(velisp: str, tmp_path: Path) -> None:
         "ignore",
         encoding="utf-8",
     )
-    (tmp_path / "out" / "schema" / "clients" / "note.txt").write_text(
+    (tmp_path / "out" / "schema" / "note.txt").write_text(
         "ignore",
         encoding="utf-8",
     )

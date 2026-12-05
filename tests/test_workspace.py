@@ -131,16 +131,16 @@ def test_generate_workspace_mirrors_outputs(  # noqa: PLR0915
 
     assert len(result.projects) == len(workspace.projects)
     assert result.runtime_path == runtime / "codegen_runtime.lsp"
-    assert (schema_output / "clients" / "clients.schema.lsp").is_file()
-    assert (schema_output / "invoices" / "invoices.schema.lsp").is_file()
+    assert (schema_output / "clients.schema.lsp").is_file()
+    assert (schema_output / "invoices.schema.lsp").is_file()
     assert (data_output / "clients" / "client1.lsp").is_file()
     assert (data_output / "clients" / "index.lsp").is_file()
     assert (data_output / "invoices" / "invoice1.lsp").is_file()
     assert (data_output / "invoices" / "index.lsp").is_file()
     assert result.loader_path == schema_output / "codegen_loader.lsp"
     assert (schema_output / "codegen_loader.lsp").is_file()
-    assert not (schema_output / "clients" / "codegen_loader.lsp").exists()
-    assert not (schema_output / "invoices" / "codegen_loader.lsp").exists()
+    assert not (schema_output / "clients").exists()
+    assert not (schema_output / "invoices").exists()
     assert not (schema_output / "index.md").exists()
 
     root_manifest = docs_output / "index.md"
@@ -213,9 +213,7 @@ def test_generate_workspace_can_omit_the_command(tmp_path: Path) -> None:
     )
 
     texts = [
-        (schema_output / "clients" / "clients.schema.lsp").read_text(
-            encoding="windows-1252"
-        ),
+        (schema_output / "clients.schema.lsp").read_text(encoding="windows-1252"),
         (data_output / "clients" / "client1.lsp").read_text(encoding="windows-1252"),
         (runtime / "codegen_runtime.lsp").read_text(encoding="windows-1252"),
         result.loader_path.read_text(encoding="windows-1252"),
@@ -223,6 +221,44 @@ def test_generate_workspace_can_omit_the_command(tmp_path: Path) -> None:
     for text in texts:
         assert ";;; Commande :" not in text
     assert result.command_line.startswith("jsc2lsp codegen ")
+
+
+def test_workspace_prefixes_colliding_schema_names(tmp_path: Path) -> None:
+    root = tmp_path / "workspace"
+    for directory, title, field, data_name in (
+        ("clients", "Client", "name", "client1.json"),
+        ("invoices", "Invoice", "amount", "invoice1.json"),
+    ):
+        project = root / directory
+        project.mkdir(parents=True)
+        (project / "schema.json").write_text(
+            json.dumps(
+                {
+                    "title": title,
+                    "type": "object",
+                    "properties": {field: {"type": "string"}},
+                }
+            ),
+            encoding="utf-8",
+        )
+        (project / data_name).write_text(
+            json.dumps({field: "value"}),
+            encoding="utf-8",
+        )
+    workspace = discover_workspace(root)
+    schema_output = tmp_path / "out" / "schema"
+
+    generate_workspace(
+        workspace,
+        schema_output_dir=schema_output,
+        data_output_dir=tmp_path / "out" / "data",
+        docs_output_dir=tmp_path / "out" / "docs",
+    )
+
+    assert (schema_output / "clients_schema.lsp").is_file()
+    assert (schema_output / "invoices_schema.lsp").is_file()
+    assert not (schema_output / "clients").exists()
+    assert not (schema_output / "invoices").exists()
 
 
 def test_generate_workspace_without_runtime(tmp_path: Path) -> None:

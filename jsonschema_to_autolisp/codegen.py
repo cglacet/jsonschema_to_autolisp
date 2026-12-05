@@ -6,6 +6,7 @@ import json
 import os
 import re
 import shlex
+from collections import Counter
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -552,6 +553,7 @@ def _plan_project(  # noqa: PLR0913 - contexte du projet
     data_output_dir: Path,
     docs_output_dir: Path,
     codegen_root: Path,
+    accessor_name: str | None = None,
     manifest_path: Path | None = None,
     prefix: str,
     runtime_prefix: str,
@@ -575,7 +577,11 @@ def _plan_project(  # noqa: PLR0913 - contexte du projet
     types = compiler.build()
     _validate_data(schema, project.data_paths, values)
 
-    accessor_path = _output_path(schema_output_dir, project.schema_path)
+    accessor_path = (
+        schema_output_dir / accessor_name
+        if accessor_name is not None
+        else _output_path(schema_output_dir, project.schema_path)
+    )
     accessor_text = emit_document(
         types,
         schema=schema,
@@ -732,6 +738,43 @@ def _manifest_path(docs_output_dir: Path, label: str) -> Path:
     """Retourne le manifeste racine ou le manifeste plat d'un projet."""
     name = ROOT_MANIFEST_NAME if label in {"", "."} else _project_manifest_name(label)
     return docs_output_dir / name
+
+
+def _workspace_accessor_names(workspace: Workspace) -> dict[Path, str]:
+    """Choisit un nom d'accesseur unique pour chaque projet du workspace.
+
+    Le nom du schéma est conservé lorsqu'il est unique. En cas de collision,
+    le libellé du projet est ajouté en préfixe.
+
+    Args:
+        workspace: Workspace découvert.
+
+    Returns:
+        Les noms de fichiers d'accesseurs indexés par répertoire source.
+
+    Raises:
+        ProjectError: Si les noms de repli entrent encore en collision.
+    """
+    preferred = {
+        project.directory: project.schema_path.with_suffix(".lsp").name
+        for project in workspace.projects
+    }
+    counts = Counter(preferred.values())
+    names: dict[Path, str] = {}
+    for project in workspace.projects:
+        name = preferred[project.directory]
+        if counts[name] > 1 or name == LOADER_NAME:
+            label = project.directory.relative_to(workspace.root).as_posix()
+            name = f"{identifier(label)}_{name}"
+        names[project.directory] = name
+
+    owners: dict[str, Path] = {}
+    for project, name in names.items():
+        previous = owners.get(name)
+        if previous is not None and previous != project:
+            raise ProjectError(f"collision de fichiers de sortie : {name}")
+        owners[name] = project
+    return names
 
 
 def _relative_path(target: Path, base: Path) -> str:
@@ -1131,6 +1174,7 @@ def generate_project(  # noqa: PLR0913, PLR0915 - options de génération
     global_data: bool = True,
     command_line: str | None = None,
     project_label: str = ".",
+    accessor_name: str | None = None,
     loader_path: str | Path | None = None,
     manifest_path: str | Path | None = None,
     write_loader: bool = True,
@@ -1161,6 +1205,8 @@ def generate_project(  # noqa: PLR0913, PLR0915 - options de génération
         command_line: Commande à rappeler dans les en-têtes. Une commande
             équivalente est reconstruite si elle est omise.
         project_label: Libellé du projet dans le manifeste.
+        accessor_name: Nom du fichier d'accesseurs, ou ``None`` pour reprendre
+            le nom du schéma.
         loader_path: Chemin du chargeur commun, ou ``None`` pour le placer
             dans le répertoire des accesseurs.
         manifest_path: Chemin du manifeste, ou ``None`` pour le nommer d'après
@@ -1228,7 +1274,11 @@ def generate_project(  # noqa: PLR0913, PLR0915 - options de génération
     )
     header_command = command if include_command else None
 
-    accessor_path = _output_path(schema_output_dir, project.schema_path)
+    accessor_path = (
+        schema_output_dir / accessor_name
+        if accessor_name is not None
+        else _output_path(schema_output_dir, project.schema_path)
+    )
     schema_source = project_relative(project.schema_path)
     accessor_text = emit_document(
         types,
@@ -1486,6 +1536,7 @@ def generate_workspace(  # noqa: PLR0913 - options du workspace
         )
 
     root_loader_path = schema_root / LOADER_NAME
+    accessor_names = _workspace_accessor_names(workspace)
     plans = []
     for project in workspace.projects:
         relative = project.directory.relative_to(workspace.root)
@@ -1494,10 +1545,11 @@ def generate_workspace(  # noqa: PLR0913 - options du workspace
             _plan_project(
                 project,
                 label=label,
-                schema_output_dir=schema_root / relative,
+                schema_output_dir=schema_root,
                 data_output_dir=data_root / relative,
                 docs_output_dir=docs_root,
                 codegen_root=codegen_root,
+                accessor_name=accessor_names[project.directory],
                 manifest_path=docs_root / _project_manifest_name(label),
                 prefix=prefix,
                 runtime_prefix=runtime_prefix,
@@ -1557,6 +1609,7 @@ def generate_workspace(  # noqa: PLR0913 - options du workspace
                 global_data=global_data,
                 command_line=command,
                 project_label=plan.label,
+                accessor_name=accessor_names[plan.project.directory],
                 loader_path=root_loader_path,
                 manifest_path=plan.manifest_path,
                 write_loader=False,

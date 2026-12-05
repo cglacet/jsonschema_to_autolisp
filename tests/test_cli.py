@@ -894,11 +894,11 @@ def test_codegen_command_generates_a_workspace(tmp_path: Path) -> None:
     )
 
     assert result.returncode == 0, result.stderr
-    assert (schema_output / "clients" / "clients.schema.lsp").is_file()
-    assert (schema_output / "invoices" / "invoices.schema.lsp").is_file()
+    assert (schema_output / "clients.schema.lsp").is_file()
+    assert (schema_output / "invoices.schema.lsp").is_file()
     assert (schema_output / "codegen_loader.lsp").is_file()
-    assert not (schema_output / "clients" / "codegen_loader.lsp").exists()
-    assert not (schema_output / "invoices" / "codegen_loader.lsp").exists()
+    assert not (schema_output / "clients").exists()
+    assert not (schema_output / "invoices").exists()
     assert (data_output / "clients" / "client1.lsp").is_file()
     assert (data_output / "invoices" / "invoice1.lsp").is_file()
     assert (runtime / "codegen_runtime.lsp").is_file()
