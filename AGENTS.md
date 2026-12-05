@@ -7,11 +7,13 @@ listée ici sans demande explicite.**
 ## But
 
 Générer une petite bibliothèque d'accesseurs **AutoLISP en lecture seule** à
-partir d'un JSON Schema.
+partir d'un JSON Schema, convertir des données JSON en littéraux AutoLISP et
+traiter un projet complet depuis un répertoire.
 
-Le JSON n'est jamais analysé en AutoLISP. Une étape Python séparée convertit le
-JSON en structures AutoLISP. Ce projet génère uniquement les fonctions de
-lecture au-dessus de ces structures.
+Le JSON n'est jamais analysé en AutoLISP. La commande `jsc2lsp data` effectue la
+conversion en Python ; `jsc2lsp codegen` valide les données contre le schéma
+avant de générer. Le projet génère les fonctions de lecture au-dessus de ces
+structures.
 
 ## Non-objectifs
 
@@ -29,14 +31,18 @@ lecture au-dessus de ces structures.
 | tableau | liste : `("a" "b")` |
 | chaîne | chaîne |
 | nombre | entier ou réel |
-| `true` / `false` | `'true` / `'false` |
-| `null` | `'null` |
+| `true` / `false` | symboles `true` / `false` (notés `'true` / `'false` en code) |
+| `null` | symbole `null` (noté `'null` en code) |
 
 Les clés peuvent être des symboles (`(name . "Alice")`, recommandé) ou des
 chaînes (`("name" . "Alice")`). Les clés symboles sont comparées sans tenir
 compte de la casse : deux propriétés dont les noms ne diffèrent que par la casse
 ne peuvent pas être distinguées avec des symboles. Si une clé apparaît plusieurs
 fois, la première occurrence gagne.
+
+Dans un fichier de données lu par `read`, les symboles `true`, `false` et `null`
+s'écrivent sans quote. La notation `'true` désigne le même symbole dans le code
+AutoLISP évalué.
 
 Sentinelle supplémentaire : `'missing`, retournée quand une clé ou un index
 manque, ou que la valeur ne peut pas être parcourue. `'null` et `'missing` se
@@ -86,6 +92,8 @@ jsonschema_to_autolisp/
   model.py      # TypeDef et Field
   compiler.py   # validation, $ref, construction du graphe
   emitters.py   # graphe -> commentaires + defun
+  json_to_lisp.py  # données JSON -> littéraux AutoLISP
+  codegen.py    # projet complet : découverte, validation, sorties
   runtime.lsp   # helpers jsc_*
   __main__.py   # CLI Cyclopts + Rich
 ```
@@ -146,9 +154,11 @@ Règles :
 
 ```bash
 uv run jsc2lsp schema.json -o schema.lsp
+uv run jsc2lsp data data.json -o data.lsp
+uv run jsc2lsp codegen ./projet -o ./autolisp --runtime ./autolisp
 ```
 
-Options :
+Options de génération :
 
 - `-o`, `--output` ;
 - `--prefix` : préfixe commun des accesseurs ;
@@ -161,9 +171,34 @@ Options :
 - `--quiet` ;
 - `--help`, `--version`.
 
+Options de conversion `data` :
+
+- `-o`, `--output` : fichier de sortie, `stdout` par défaut ;
+- `--encoding` : encodage du fichier de sortie, UTF-8 par défaut ;
+- `--source-date` ;
+- `--generated-at` ;
+- `--quiet`.
+
+Options du projet `codegen` :
+
+- `-o`, `--output` : répertoire de sortie obligatoire ;
+- `--runtime` : fichier runtime, ou répertoire pour `codegen_runtime.lsp` ;
+- `--prefix`, `--runtime-prefix` ;
+- `--encoding` ;
+- `--include-schema` ;
+- `--source-date`, `--generated-at` ;
+- `--quiet`.
+
+`codegen` découvre un schéma unique (`schema.json`, `json-schema.json`,
+`*.schema.json`, sinon détection par contenu) et au moins un fichier de données.
+Il valide toutes les données avec `jsonschema` avant la première écriture. Les
+noms sont conservés : `data1.json` devient `data1.lsp`. Sans `--runtime`, le
+runtime reste inclus dans le fichier d'accesseurs.
+
 La sortie par défaut doit être reproductible : version du paquet, nom de
 source et empreinte SHA-256 du schéma. Aucun timestamp n'est inclus
-par défaut. Les dates et le schéma embarqué sont opt-in.
+par défaut. Les dates et le schéma embarqué sont opt-in. La conversion de
+données suit les mêmes règles de reproductibilité et de flux `stdout`/`stderr`.
 
 Le code généré va sur `stdout` si `--output` est absent. Les messages, couleurs,
 la progression et le résumé Rich vont sur `stderr`. Sur un terminal, afficher
@@ -178,8 +213,10 @@ Documentation statique avec Zensical, publique sur :
 Structure :
 
 - Accueil ;
-- Guide : premiers pas, code généré, schémas avancés, CLI ;
-- Bac à sable ;
+- Guide : premiers pas, projet complet, code généré, schémas avancés, CLI,
+  conversion JSON ;
+- Bac à sable : générateur ;
+- Bac à sable : conversion JSON → AutoLISP ;
 - Internals : architecture, compilateur, émetteurs, runtime ;
 - Maintenance.
 
@@ -191,7 +228,9 @@ exécuté dans un Web Worker. Son code vit dans :
 
 ```text
 docs/sandbox.md
+docs/data-sandbox.md
 docs/assets/sandbox.js
+docs/assets/json-sandbox.js
 docs/assets/sandbox.css
 docs/assets/velisp-worker.js
 docs/assets/velisp.min.js

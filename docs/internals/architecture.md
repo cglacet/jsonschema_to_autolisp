@@ -18,6 +18,16 @@ emitters.py ──► commentaires + defun
     │
     ▼
 person.lsp ──► runtime jsc_*
+
+JSON data
+    │
+    ▼
+json_to_lisp.py ──► data.lsp
+
+Projet (schéma + données)
+    │
+    ▼
+codegen.py ──► accesseurs + données + runtime
 ```
 
 ## Les composants
@@ -29,9 +39,14 @@ person.lsp ──► runtime jsc_*
 4. **Names** : normalise les noms et gère les collisions.
 5. **Emitters** : transforme le graphe en code AutoLISP et en commentaires
    AutoLispExt.
-6. **Runtime** : fournit les helpers `jsc_*` utilisés par le code généré. Leur
+6. **Conversion JSON** : `json_to_lisp.py` transforme les données JSON en
+   littéraux AutoLISP, avec des clés symboles ou chaînes selon le contrat.
+7. **Projet complet** : `codegen.py` découvre les sources d'un répertoire,
+   valide les données contre le schéma et répartit les sorties.
+8. **Runtime** : fournit les helpers `jsc_*` utilisés par le code généré. Leur
    préfixe est configurable avec `--runtime-prefix`.
-7. **CLI** : lit le schéma, pilote la génération et affiche le résumé.
+9. **CLI** : lit le schéma ou les données, pilote la génération et affiche le
+   résumé.
 
 ## Lire les docstrings
 

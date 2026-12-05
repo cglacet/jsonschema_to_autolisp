@@ -83,12 +83,16 @@ jsonschema_to_autolisp/
   names.py      # normalisation des noms et collisions
   schema.py     # helpers d'inspection JSON Schema
   emitters.py   # graphe -> code et documentation AutoLISP
+  json_to_lisp.py # JSON -> littéraux AutoLISP
+  codegen.py    # projet complet : découverte, validation, sorties
   runtime.lsp   # jsc_get, jsc_nth, sentinelles et helpers
   __main__.py   # CLI Cyclopts + Rich
 tests/
   test_generate.py
   test_naming.py
   test_cli.py
+  test_json_to_lisp.py
+  test_codegen.py
   test_runtime.py
 docs/
   assets/         # JS/CSS du bac à sable et bundle VeLisp
@@ -107,6 +111,22 @@ Flux de génération :
    `defun`.
 4. La CLI écrit le résultat sur stdout ou dans `--output`.
 
+Flux de conversion des données :
+
+1. `convert_data` lit le JSON en UTF-8, BOM éventuel compris.
+2. `parse_json_data` conserve la première occurrence des clés dupliquées.
+3. `convert_json_data` ajoute l'en-tête puis `to_lisp` met en forme les valeurs.
+4. La CLI encode le résultat avant de l'écrire, pour ne pas laisser de fichier
+   partiel en cas d'erreur d'encodage.
+
+Flux d'un projet complet :
+
+1. `discover_project` trouve le schéma et les données dans le répertoire.
+2. `SchemaCompiler` valide le schéma et construit le graphe.
+3. `jsonschema` valide toutes les données avant la première écriture.
+4. `generate_project` produit les accesseurs, les données et le runtime séparé.
+5. Les sorties sont encodées puis écrites dans le répertoire de destination.
+
 ## Ajouter une fonctionnalité
 
 - **Nouveau type de nœud** : ajouter la découverte dans `compiler.py`, puis
@@ -115,8 +135,12 @@ Flux de génération :
   comportement dans `tests/test_generate.py`.
 - **Nouvelle fonction runtime** : l'ajouter dans `runtime.lsp`, puis réserver
   son suffixe dans `RUNTIME_SUFFIXES`.
-- **Nouvelle option CLI** : l'ajouter dans `run()` dans `__main__.py` et la
-  tester dans `tests/test_cli.py`.
+- **Nouvelle option CLI** : l'ajouter dans `run()`, `codegen_project()` ou
+  `convert_data()` dans `__main__.py` et la tester dans `tests/test_cli.py`.
+- **Nouvelle conversion de données** : modifier `json_to_lisp.py` et couvrir le
+  comportement dans `tests/test_json_to_lisp.py`.
+- **Projet complet** : modifier `codegen.py` et couvrir la découverte, la
+  validation et les noms de sortie dans `tests/test_codegen.py`.
 
 Les docstrings Python sont en français et suivent le style Google (`Args`,
 `Returns`, `Raises`, `Example`). Les commentaires générés suivent le format
@@ -142,7 +166,8 @@ La page d'accueil `docs/index.md` inclut directement `README.md` via
 `pymdownx.snippets` : modifier le README, pas la page d'accueil, pour éviter les
 divergences.
 
-La page [Bac à sable](sandbox.md) charge Pyodide et la roue générée par
+Les pages [Bac à sable](sandbox.md) et
+[Bac à sable JSON](data-sandbox.md) chargent Pyodide et la roue générée par
 `scripts/build_sandbox_wheel.sh`. Le workflow de documentation construit cette
 roue automatiquement. Le manifeste inclut un hash SHA-256 dans l'URL pour
 éviter qu'un navigateur réutilise une ancienne version en cache.

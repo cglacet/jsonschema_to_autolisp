@@ -1,0 +1,173 @@
+---
+icon: lucide/braces
+---
+
+# Convertir des données JSON
+
+La commande `jsc2lsp data` transforme un document JSON en expression AutoLISP.
+Elle sert à préparer les données lues par les accesseurs générés depuis un JSON
+Schema. Le JSON n'est jamais analysé par AutoLISP : la conversion a lieu en
+Python, avant l'exécution du code AutoLISP. Elle ne valide pas les données contre
+le schéma ; elle applique uniquement le contrat de représentation.
+
+## Conversion simple
+
+```bash
+uv run jsc2lsp data data.json -o data.lsp
+```
+
+Sans `-o`, le résultat est écrit sur `stdout` :
+
+```bash
+uv run jsc2lsp data data.json > data.lsp
+```
+
+L'entrée standard est acceptée :
+
+```bash
+cat data.json | uv run jsc2lsp data - -o data.lsp
+```
+
+Pour un document :
+
+```json
+{
+  "name": "Alice",
+  "active": true,
+  "deletedAt": null,
+  "tags": ["lisp", "json"],
+  "location": {"city": "Paris"}
+}
+```
+
+la sortie contient un en-tête en commentaires, puis une expression de données :
+
+```lisp
+;;; Généré par jsonschema-to-autolisp. Ne pas modifier.
+;;; Version : 0.1.0
+;;; Source : data.json
+;;; Données JSON converties en AutoLISP.
+;;; Lire l'expression avec read.
+
+(
+  (name . "Alice")
+  (active . true)
+  (deletedAt . null)
+  (tags . ("lisp" "json"))
+  (location . (
+    (city . "Paris")
+  ))
+)
+```
+
+Le fichier produit n'est pas un programme à charger directement : c'est une
+expression de données. Pour l'affecter à une variable, copiez la liste dans une
+forme citée :
+
+```lisp
+(setq data
+  '((name . "Alice")
+    (active . true)
+    (deletedAt . null)
+    (tags . ("lisp" "json"))
+    (location . ((city . "Paris"))))
+)
+```
+
+Les accesseurs générés peuvent ensuite lire cette valeur :
+
+```lisp
+(person->name data)
+(person->location->city data)
+```
+
+## Options
+
+| Option | Effet |
+|---|---|
+| `-o`, `--output` | fichier `.lsp` de sortie ; `stdout` par défaut |
+| `--encoding` | encodage du fichier de sortie (`utf-8` par défaut) |
+| `--source-date` | inclure la date de modification du JSON |
+| `--generated-at` | inclure la date de génération |
+| `--quiet` | désactiver couleurs, progression et résumé |
+| `--help`, `--version` | aide et version |
+
+La sortie par défaut est reproductible : elle contient la version du paquet et
+le nom de la source, mais aucun timestamp. Les dates sont optionnelles.
+`--source-date` nécessite un fichier source.
+
+Le fichier JSON est lu en UTF-8, avec ou sans BOM. La sortie est écrite en UTF-8
+par défaut. Pour un environnement AutoCAD qui attend une page de code locale,
+précisez par exemple `--encoding cp1252`. Si un caractère ne peut pas être
+représenté, la commande échoue sans écrire de fichier partiel.
+
+## Contrat de données
+
+La conversion suit exactement le contrat utilisé par le runtime et les
+accesseurs :
+
+| JSON | AutoLISP |
+|---|---|
+| objet | liste de paires : `((name . "Alice"))` |
+| tableau | liste : `("a" "b")` |
+| chaîne | chaîne échappée |
+| nombre | entier ou réel |
+| `true` / `false` | symboles `true` / `false` (notés `'true` / `'false` en code) |
+| `null` | symbole `null` (noté `'null` en code) |
+
+Un objet et un tableau vides produisent tous les deux `()`. Le runtime ne peut
+pas les distinguer, comme le prévoit le contrat.
+
+Les tabulations, retours à la ligne et retours chariot sont échappés. Les autres
+caractères de contrôle ne peuvent pas être représentés dans un littéral
+AutoLISP : la conversion échoue avec un message explicite plutôt que de produire
+un fichier invalide.
+
+### Clés symboles et clés chaînes
+
+Une clé sans espace ni ponctuation incompatible avec un symbole AutoLISP devient
+un symbole. C'est la forme recommandée, plus lisible et plus rapide :
+
+```lisp
+((name . "Alice")
+ (deletedAt . null))
+```
+
+Si une clé ne peut pas être un symbole, tout l'objet utilise des clés chaînes.
+C'est aussi le cas lorsque deux clés ne diffèrent que par la casse, car les
+symboles AutoLISP sont insensibles à la casse :
+
+```lisp
+(("first name" . "Alice")
+ ("name" . "Alice")
+ ("Name" . "Bob"))
+```
+
+Les clés `nil` et `t` sont réservées et passent également en chaînes. Si le même
+nom de clé apparaît plusieurs fois dans le JSON, la première occurrence gagne.
+
+## Utiliser les données avec les accesseurs
+
+Le choix des clés symboles ou chaînes ne change pas l'appel des accesseurs :
+`jsc_get` compare les deux formes. Par exemple, avec le schéma `Person` :
+
+```lisp
+(setq data
+  '((name . "Alice")
+    (active . true)
+    (location . ((city . "Paris"))))
+)
+
+(person->name data)             ; "Alice"
+(person->active data)           ; 'true (symbole true)
+(person->location->city data)   ; "Paris"
+```
+
+Une clé absente produit `'missing`. `'null` et `'missing` se propagent dans les
+accès imbriqués.
+
+## Vérifier dans le navigateur
+
+Le [bac à sable JSON → AutoLISP](../data-sandbox.md) exécute la même conversion
+avec Pyodide. Il permet de modifier le JSON, de comparer le résultat et de
+copier la commande équivalente sans quitter la documentation.

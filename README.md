@@ -7,12 +7,35 @@
 **Documentation : <https://cglacet.github.io/jsonschema_to_autolisp/>**
 
 Génère une petite bibliothèque d'accesseurs AutoLISP en lecture seule à partir
-d'un JSON Schema.
+d'un JSON Schema, et convertit les données JSON en littéraux AutoLISP.
 
-Le JSON n'est **pas** analysé en AutoLISP. Une autre étape Python convertit le
-JSON en structures AutoLISP ; ce projet ne génère que les accesseurs nommés
-au-dessus de ces données. La validation reste du côté de la conversion
-JSON → AutoLISP.
+Le JSON n'est **pas** analysé en AutoLISP. La commande `jsc2lsp data` effectue la
+conversion en Python ; la commande `jsc2lsp codegen` valide les données contre
+le schéma avant de générer. Les accesseurs eux-mêmes ne valident rien à
+l'exécution.
+
+## Démarrage rapide : un projet complet
+
+Un répertoire de projet contient un schéma et une ou plusieurs données :
+
+```text
+mon-projet/
+  person.schema.json
+  data1.json
+  data2.json
+```
+
+Générez tous les fichiers AutoLISP en une commande, sans installer le paquet :
+
+```bash
+uvx --from "git+https://github.com/cglacet/jsonschema_to_autolisp.git" \
+  jsc2lsp codegen ./mon-projet -o ./autolisp --runtime ./autolisp
+```
+
+Le répertoire `autolisp/` reçoit `person.schema.lsp`, `data1.lsp`, `data2.lsp` et
+`codegen_runtime.lsp`. Toutes les données sont validées contre le schéma avant
+la première écriture. Le détail est dans
+[Générer un projet complet](https://cglacet.github.io/jsonschema_to_autolisp/guide/codegen/).
 
 ## Installation
 
@@ -34,7 +57,7 @@ GitHub.
 uv tool install "git+https://github.com/cglacet/jsonschema_to_autolisp.git"
 ```
 
-Pour ajouter le générateur comme dépendance d'un projet :
+Pour ajouter le générateur et le convertisseur comme dépendance d'un projet :
 
 ```bash
 uv add "jsonschema-to-autolisp @ git+https://github.com/cglacet/jsonschema_to_autolisp.git"
@@ -44,8 +67,12 @@ uv add "jsonschema-to-autolisp @ git+https://github.com/cglacet/jsonschema_to_au
 
 ```bash
 uv run jsc2lsp --help
+uv run jsc2lsp codegen ./mon-projet -o ./autolisp --runtime ./autolisp
 uv run jsc2lsp person.schema.json -o person.lsp
+uv run jsc2lsp data person.json -o person-data.lsp
 ```
+
+Options de la génération d'accesseurs :
 
 | Option | Effet |
 |---|---|
@@ -70,6 +97,30 @@ du runtime est configurable avec `--runtime-prefix` (`jsc_` par défaut).
 Par défaut, la sortie est reproductible : elle contient la version du paquet et
 l'empreinte SHA-256 du schéma, mais aucun timestamp. Les dates sont optionnelles.
 
+## Générer un projet complet
+
+```bash
+uv run jsc2lsp codegen ./mon-projet -o ./autolisp --runtime ./autolisp
+```
+
+La commande lit un schéma et toutes les données du répertoire, valide les
+données, puis écrit `person.schema.lsp`, `data1.lsp`, `data2.lsp` et
+éventuellement `codegen_runtime.lsp`. Les noms de fichiers sont conservés :
+`data1.json` devient `data1.lsp`. `--runtime` accepte un fichier `.lsp` ou un
+répertoire ; dans ce dernier cas, le runtime s'appelle `codegen_runtime.lsp`.
+
+## Convertir des données JSON
+
+```bash
+uv run jsc2lsp data person.json -o person-data.lsp
+```
+
+Sans `-o`, le résultat est écrit sur `stdout`. Le JSON est lu en UTF-8 et la
+sortie est écrite en UTF-8 par défaut ; `--encoding cp1252` permet de choisir une
+autre page de code. `--source-date` et `--generated-at` ajoutent des dates
+optionnelles. Le détail est dans le
+[guide de conversion](https://cglacet.github.io/jsonschema_to_autolisp/guide/json-to-lisp/).
+
 ## Contrat de données
 
 | JSON | AutoLISP |
@@ -78,8 +129,8 @@ l'empreinte SHA-256 du schéma, mais aucun timestamp. Les dates sont optionnelle
 | tableau | liste : `("a" "b")` |
 | chaîne | chaîne |
 | nombre | entier ou réel |
-| `true` / `false` | `'true` / `'false` |
-| `null` | `'null` |
+| `true` / `false` | symboles `true` / `false` (notés `'true` / `'false` en code) |
+| `null` | symbole `null` (noté `'null` en code) |
 
 Les clés peuvent être des symboles (`(name . "Alice")`, recommandé) ou des
 chaînes (`("name" . "Alice")`). Les clés symboles sont comparées sans tenir
@@ -345,7 +396,9 @@ construction Zensical.
 Un [bac à sable interactif](https://cglacet.github.io/jsonschema_to_autolisp/sandbox/)
 permet de tester le générateur dans le navigateur avec Pyodide. Le code généré
 peut aussi être exécuté dans un interpréteur VeLisp embarqué, dans un Web
-Worker. Le site est construit avec [Zensical](https://zensical.org/docs/).
+Worker. Un [second bac à sable](https://cglacet.github.io/jsonschema_to_autolisp/data-sandbox/)
+est dédié à la conversion JSON → AutoLISP. Le site est construit avec
+[Zensical](https://zensical.org/docs/).
 
 ```bash
 ./scripts/build_sandbox_wheel.sh
@@ -367,7 +420,7 @@ contient les limites connues et les instructions de publication.
 ## Structure
 
 ```text
-jsonschema_to_autolisp/  # générateur et CLI
+jsonschema_to_autolisp/  # générateur, conversion et CLI
 tests/                   # tests pytest
 docs/                    # documentation Zensical + bac à sable
 scripts/                 # outillage de documentation

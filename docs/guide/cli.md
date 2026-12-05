@@ -5,8 +5,8 @@ icon: lucide/terminal
 # Ligne de commande
 
 La commande `jsc2lsp` est construite avec Cyclopts et Rich. Elle affiche une
-progression, un résumé des types générés et des erreurs lisibles sur un
-terminal.
+progression, un résumé des types générés, des données converties ou du projet
+complet, et des erreurs lisibles sur un terminal.
 
 ## Générer un fichier
 
@@ -19,6 +19,29 @@ Sans `-o`, le code est écrit sur `stdout` :
 ```bash
 uv run jsc2lsp person.schema.json > person.lsp
 ```
+
+## Générer un projet complet
+
+`codegen` traite un répertoire contenant un schéma et plusieurs fichiers de
+données. Les données sont validées contre le schéma avant toute écriture.
+
+```bash
+uv run jsc2lsp codegen ./mon-projet -o ./autolisp --runtime ./autolisp
+```
+
+Les noms sont conservés : `data1.json` devient `data1.lsp`. `--runtime` accepte
+un fichier ou un répertoire ; dans ce dernier cas, le runtime s'appelle
+`codegen_runtime.lsp`. Sans `--runtime`, il reste inclus dans le fichier
+d'accesseurs.
+
+Sans installer le paquet :
+
+```bash
+uvx --from "git+https://github.com/cglacet/jsonschema_to_autolisp.git" \
+  jsc2lsp codegen ./mon-projet -o ./autolisp --runtime ./autolisp
+```
+
+Le détail est dans [Générer un projet complet](codegen.md).
 
 ## Options utiles
 
@@ -54,6 +77,19 @@ du schéma, sans timestamp. Les dates sont opt-in.
 ```bash
 cat person.schema.json | uv run jsc2lsp - -o person.lsp
 ```
+
+## Convertir des données JSON
+
+La sous-commande `data` convertit un document JSON en expression AutoLISP. Elle
+suit les mêmes conventions de flux : `stdout` par défaut, messages sur `stderr`.
+
+```bash
+uv run jsc2lsp data person.json -o person-data.lsp
+cat person.json | uv run jsc2lsp data - > person-data.lsp
+```
+
+Le détail des options et du contrat de données est dans
+[Convertir des données JSON](json-to-lisp.md).
 
 ## Aide et version
 

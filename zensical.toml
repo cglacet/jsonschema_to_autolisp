@@ -1,7 +1,7 @@
 [project]
 site_url = "https://cglacet.github.io/jsonschema_to_autolisp/"
 site_name = "jsonschema-to-autolisp"
-site_description = "Génère des accesseurs AutoLISP en lecture seule depuis un JSON Schema."
+site_description = "Génère des accesseurs AutoLISP et convertit des données JSON."
 site_author = "Christian Glacet"
 copyright = "Copyright &copy; 2026 Christian Glacet"
 repo_url = "https://github.com/cglacet/jsonschema_to_autolisp"
@@ -9,17 +9,22 @@ repo_name = "cglacet/jsonschema_to_autolisp"
 edit_uri = "edit/master/docs/"
 
 extra_css = ["assets/sandbox.css", "assets/docs.css"]
-extra_javascript = ["assets/sandbox.js"]
+extra_javascript = ["assets/sandbox.js", "assets/json-sandbox.js"]
 
 nav = [
   { "Accueil" = "index.md" },
-  { "Bac à sable" = "sandbox.md" },
+  { "Bac à sable" = [
+      "sandbox.md",
+      { "Conversion JSON" = "data-sandbox.md" },
+  ] },
   { "Guide" = [
       "guide/index.md",
       { "Premiers pas" = "guide/first-steps.md" },
+      { "Projet complet" = "guide/codegen.md" },
       { "Code généré" = "guide/generated-code.md" },
       { "Schémas avancés" = "guide/advanced-schemas.md" },
       { "Ligne de commande" = "guide/cli.md" },
+      { "Convertir des données JSON" = "guide/json-to-lisp.md" },
   ] },
   { "Internals" = [
       "internals/index.md",

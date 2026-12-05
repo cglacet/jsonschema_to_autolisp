@@ -22,6 +22,9 @@ il est traité par Python compilé en WebAssembly via Pyodide.
     documenté sur <https://cglacet.github.io/velisp/>. Il est distribué sous
     GPL-3.0-or-later.
 
+    Pour convertir des données JSON sans schéma, utilisez le
+    [bac à sable JSON → AutoLISP](data-sandbox.md).
+
 <div class="sandbox">
   <div class="sandbox-header">
     <div>
