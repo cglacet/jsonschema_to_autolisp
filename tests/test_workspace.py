@@ -111,6 +111,11 @@ def test_generate_workspace_mirrors_outputs(  # noqa: PLR0915
 ) -> None:
     root = write_workspace(tmp_path / "workspace")
     workspace = discover_workspace(root)
+    (root / ".git").mkdir()
+    (root / ".git" / "config").write_text(
+        '[remote "origin"]\n    url = git@github.com:owner/repo.git\n',
+        encoding="utf-8",
+    )
     schema_output = tmp_path / "out" / "schema"
     data_output = tmp_path / "out" / "data"
     docs_output = tmp_path / "out" / "docs"
@@ -149,9 +154,12 @@ def test_generate_workspace_mirrors_outputs(  # noqa: PLR0915
         'uvx --from "git+https://github.com/cglacet/jsonschema_to_autolisp.git" '
         "jsc2lsp codegen"
     ) in manifest
-    assert "| Projet | Variable |" in manifest
+    assert "| Projet | Variable | Fichier JSON |" in manifest
     assert "*donnee:client1*" in manifest
     assert "*donnee:invoice1*" in manifest
+    assert (
+        "[`client1.json`](https://github.com/owner/repo/blob/HEAD/clients/client1.json)"
+    ) in manifest
     assert "## Projets" not in manifest
     assert "Fonction de chargement" not in manifest
     assert "Encodage" not in manifest

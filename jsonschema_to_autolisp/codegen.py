@@ -1012,12 +1012,15 @@ def _workspace_manifest_text(
         "",
         "## Variables de données",
         "",
-        "| Projet | Variable |",
-        "|---|---|",
+        "| Projet | Variable | Fichier JSON |",
+        "|---|---|---|",
     ]
     for plan in plans:
-        for variable in plan.data_variables.values():
-            lines.append(f"| `{plan.label}` | `{variable}` |")
+        for variable, source in plan.data_variable_sources.items():
+            link = repository_file_url(source)
+            filename = f"`{source.name}`"
+            cell = f"[{filename}]({link})" if link is not None else filename
+            lines.append(f"| `{plan.label}` | `{variable}` | {cell} |")
     return "\n".join(lines).rstrip() + "\n"
 
 
