@@ -32,7 +32,7 @@ from .json_to_lisp import (
 )
 from .model import TypeDef
 from .names import identifier
-from .paths import project_relative
+from .paths import project_relative, repository_file_url
 from .schema import Schema
 from .version import __version__, repository_hash
 
@@ -866,6 +866,7 @@ def _manifest_text(
     prefix: str,
     loader_path: Path,
     codegen_root: Path,
+    data_variables: list[tuple[str, Path]],
     project_label: str | None = None,
 ) -> str:
     """Produit la page Zensical d'un projet à partir des accesseurs générés.
@@ -875,6 +876,7 @@ def _manifest_text(
         prefix: Préfixe commun des accesseurs.
         loader_path: Chargeur commun du projet.
         codegen_root: Racine des sorties, passée à ``codegen_load``.
+        data_variables: Variables générées et fichiers JSON source.
         project_label: Libellé du projet, utilisé si aucun type n'est disponible.
 
     Returns:
@@ -899,12 +901,41 @@ def _manifest_text(
         f'({LOADER_FUNCTION} "{root_name}")',
         "```",
         "",
-        "## Fonctions pour lire les données",
+        "## Variables de données générés",
         "",
-        "Le plus simple pour retrouver des commandes de lecture de données",
-        f"est d'utiliser l'auto-complete vscode, écrivez `{root_type}->`",
-        f"ou `{root_type}:` pour trouver respectivement un accesseur ou un type.",
     ]
+    if data_variables:
+        lines.extend(
+            [
+                "Par exemple :",
+                "",
+                f"::: {data_variables[0][0]}",
+                "    options:",
+                "        heading_level: 3",
+                "",
+                "### Liste complète",
+                "",
+                "| Variable | Fichier JSON |",
+                "|---|---|",
+            ]
+        )
+        for variable, source in data_variables:
+            link = repository_file_url(source)
+            filename = f"`{source.name}`"
+            cell = f"[{filename}]({link})" if link is not None else filename
+            lines.append(f"| `{variable}` | {cell} |")
+    else:
+        lines.append("Aucune variable de données générée.")
+    lines.extend(
+        [
+            "",
+            "## Fonctions pour lire les données",
+            "",
+            "Le plus simple pour retrouver des commandes de lecture de données",
+            f"est d'utiliser l'auto-complete vscode, écrivez `{root_type}->`",
+            f"ou `{root_type}:` pour trouver respectivement un accesseur ou un type.",
+        ]
+    )
     groups = accessor_groups(types, prefix=prefix)
     if not groups:
         lines.extend(["", "Aucun accesseur généré."])
@@ -1126,6 +1157,7 @@ def generate_project(  # noqa: PLR0913, PLR0915 - options de génération
     outputs: list[OutputFile] = [OutputFile(accessor_path, accessor_text, encoding)]
     data_outputs = []
     data_variables: dict[Path, str] = {}
+    data_variable_manifest: list[tuple[str, Path]] = []
     variable_entries = []
     for path in project.data_paths:
         output_path = _output_path(data_output_dir, path)
@@ -1147,6 +1179,7 @@ def generate_project(  # noqa: PLR0913, PLR0915 - options de génération
                 global_data=global_data,
             )
             data_variables[output_path] = variable
+            data_variable_manifest.append((variable, path))
             variable_entries.append((variable, path.resolve()))
         except (TypeError, ValueError) as exc:
             raise ProjectError(f"{path.name} : {exc}") from exc
@@ -1206,6 +1239,7 @@ def generate_project(  # noqa: PLR0913, PLR0915 - options de génération
                 prefix=prefix,
                 loader_path=resolved_loader_path,
                 codegen_root=codegen_root,
+                data_variables=data_variable_manifest,
                 project_label=project_label,
             ),
             "utf-8",

@@ -167,6 +167,10 @@ def test_generate_workspace_mirrors_outputs(  # noqa: PLR0915
     assert "::: client->name" in client_manifest
     assert "hide_heading: true" in client_manifest
     assert "show_signature: true" in client_manifest
+    assert "## Variables de données générés" in client_manifest
+    assert "::: *donnee:client1*" in client_manifest
+    assert "| Variable | Fichier JSON |" in client_manifest
+    assert "`client1.json`" in client_manifest
 
     loader = (schema_output / "codegen_loader.lsp").read_text(encoding="windows-1252")
     assert "(defun codegen_load_dir (dossier" in loader

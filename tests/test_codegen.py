@@ -136,8 +136,15 @@ def test_resolve_runtime_path(tmp_path: Path) -> None:
     assert resolve_runtime_path(file_without_suffix) == file_without_suffix
 
 
-def test_generate_project_without_runtime(tmp_path: Path) -> None:
+def test_generate_project_without_runtime(  # noqa: PLR0915
+    tmp_path: Path,
+) -> None:
     project = discover_project(write_project(tmp_path / "project"))
+    (tmp_path / ".git").mkdir()
+    (tmp_path / ".git" / "config").write_text(
+        '[remote "origin"]\n    url = git@github.com:owner/repo.git\n',
+        encoding="utf-8",
+    )
     schema_output = tmp_path / "schema-output"
     data_output = tmp_path / "data-output"
 
@@ -196,6 +203,14 @@ def test_generate_project_without_runtime(tmp_path: Path) -> None:
     assert "::: person->name" in manifest_text
     assert "hide_heading: true" in manifest_text
     assert "show_signature: true" in manifest_text
+    assert "## Variables de données générés" in manifest_text
+    assert "::: *donnee:data1*" in manifest_text
+    assert "### Liste complète" in manifest_text
+    assert "| Variable | Fichier JSON |" in manifest_text
+    assert (
+        "[`data1.json`](https://github.com/owner/repo/blob/HEAD/project/data1.json)"
+        in manifest_text
+    )
 
 
 def test_generate_project_can_omit_the_command(tmp_path: Path) -> None:
