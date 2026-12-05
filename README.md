@@ -54,10 +54,8 @@ La commande écrit :
 out/
   schema/
     codegen_loader.lsp
-    clients/
-      client.schema.lsp
-    invoices/
-      invoice.schema.lsp
+    client.schema.lsp
+    invoice.schema.lsp
   data/
     clients/
       client1.lsp

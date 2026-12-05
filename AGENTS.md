@@ -225,7 +225,9 @@ Options du projet `codegen` :
 `codegen` découvre un schéma unique (`schema.json`, `json-schema.json`,
 `*.schema.json`, sinon détection par contenu) et au moins un fichier de données.
 Il valide toutes les données avec `jsonschema` avant la première écriture. Les
-noms sont conservés : `data1.json` devient `data1.lsp`. Chaque projet reçoit
+noms sont conservés : `data1.json` devient `data1.lsp`. Les accesseurs sont
+écrits à la racine de `--schema-output` en conservant le nom du schéma ; en cas
+de collision, le libellé du projet est ajouté en préfixe. Chaque projet reçoit
 aussi `data/index.lsp`, qui liste les variables de données de son type racine,
 par exemple `*liste_donnees:person*`. Sans `--runtime-output`, aucun runtime
 n'est produit et les accesseurs ne l'incluent pas. Un chargeur
@@ -246,9 +248,10 @@ Les arguments de la ligne de commande remplacent les valeurs du fichier, qui
 remplacent elles-mêmes les valeurs par défaut. Les chemins du fichier sont
 relatifs au répertoire courant.
 
-Un workspace peut contenir plusieurs sous-projets. Les sorties reproduisent
-l'arborescence, un chargeur unique `codegen_load` est écrit à la racine des
-accesseurs, le runtime est partagé et les manifestes sont écrits dans
+Un workspace peut contenir plusieurs sous-projets. Les données et les
+manifestes reproduisent l'arborescence, les accesseurs sont aplatis à la racine
+de `--schema-output`, un chargeur unique `codegen_load` est écrit à la racine
+des accesseurs, le runtime est partagé et les manifestes sont écrits dans
 `--docs-output` avec un `index.md` racine et des pages plates par projet. Les
 collisions de types, d'accesseurs et de variables de données sont bloquantes. Si
 la racine est elle-même un projet, la sortie reste celle d'un projet unique, sans

@@ -136,9 +136,10 @@ Flux d'un projet complet :
 4. `discover_workspace` identifie un projet unique ou plusieurs sous-projets.
 5. `generate_workspace` valide tous les projets et refuse les collisions de
    types, d'accesseurs et de variables avant la première écriture.
-6. Les accesseurs vont dans `--schema-output`, les données dans `--data-output`
-   avec un `index.lsp` par projet pour lister les variables du type, et le
-   runtime seulement si `--runtime-output` est fourni.
+6. Les accesseurs vont à la racine de `--schema-output` avec le nom du schéma,
+   ou un préfixe de projet en cas de collision ; les données vont dans
+   `--data-output` avec un `index.lsp` par projet pour lister les variables du
+   type. Le runtime n'est produit que si `--runtime-output` est fourni.
 7. Un seul `codegen_loader.lsp` est écrit à la racine de `--schema-output`. Il
    définit `codegen_load`, dont le paramètre `dossier_codegen` est la racine des
    sorties, puis parcourt récursivement les dossiers et les fichiers `.lsp`.
@@ -321,9 +322,10 @@ fonctions à cibler lorsque le point d'entrée est précis.
 
 ??? question "Je veux changer le nom des fichiers de sortie (`data1.json` vers `data1.lsp`, par exemple)."
 
-    `_output_path` dans `codegen.py` construit le chemin de sortie. Il est
-    appelé par `generate_project` et `generate_workspace` ; `_common_root`
-    intervient pour les chemins de workspace.
+    `_output_path` dans `codegen.py` construit le chemin de sortie des données.
+    `_workspace_accessor_names` choisit le nom plat des accesseurs, avec un
+    préfixe de projet en cas de collision. `_common_root` intervient pour les
+    chemins de workspace.
 
 ??? question "Je veux retrouver toutes les données générées pour un type."
 

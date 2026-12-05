@@ -44,10 +44,8 @@ La structure produite reprend celle du workspace :
 autolisp/
   schema/
     codegen_loader.lsp
-    clients/
-      client.schema.lsp
-    invoices/
-      invoice.schema.lsp
+    client.schema.lsp
+    invoice.schema.lsp
   data/
     clients/
       client1.lsp
@@ -96,7 +94,11 @@ client1.json : #/age : 'old' is not of type 'integer'
 - Si le répertoire d'entrée est lui-même un projet, les sorties restent à la
   racine des répertoires demandés, sans sous-arborescence.
 - Si l'entrée contient plusieurs sous-projets, chaque projet est traité
-  indépendamment et son chemin relatif est conservé dans les sorties.
+  indépendamment et son chemin relatif est conservé pour les données et les
+  manifestes.
+- Les accesseurs sont écrits à la racine de `--schema-output`. Si deux schémas
+  portent le même nom, le libellé du projet est ajouté en préfixe
+  (`clients_schema.lsp`, `invoices_schema.lsp`).
 - Un chargeur unique `codegen_load` est écrit à la racine des accesseurs.
 - Le runtime est partagé au niveau du workspace.
 
