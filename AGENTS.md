@@ -215,6 +215,7 @@ Options du projet `codegen` :
 - `--prefix`, `--runtime-prefix` ;
 - `--data-prefix` : préfixe des variables de données, `donnee:` par défaut ;
 - `--global-data`, `--no-global-data` : créer ou non des variables globales ;
+- `--command`, `--no-command` : inclure ou non la commande dans les en-têtes ;
 - `--no-runtime-output` : ne pas produire de runtime malgré la configuration ;
 - `--encoding` : encodage des sorties, `windows-1252` par défaut ;
 - `--include-schema` ;
@@ -235,8 +236,9 @@ plat `<projet>.md` par projet. Les sorties sont encodées en
 `windows-1252` par défaut ; `data` et les bacs à sable restent en UTF-8. Le
 résumé CLI rappelle les options et affiche en rouge l'absence de runtime.
 
-`codegen.toml` peut fournir toutes les options du projet. Il est chargé depuis
-le répertoire courant lorsqu'il existe, ou depuis le chemin donné à `--config`.
+`codegen.toml` peut fournir toutes les options du projet, y compris
+`include_command`. Il est chargé depuis le répertoire courant lorsqu'il existe,
+ou depuis le chemin donné à `--config`.
 Les arguments de la ligne de commande remplacent les valeurs du fichier, qui
 remplacent elles-mêmes les valeurs par défaut. Les chemins du fichier sont
 relatifs au répertoire courant.

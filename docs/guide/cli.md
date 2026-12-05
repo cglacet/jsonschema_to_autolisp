@@ -75,6 +75,7 @@ dans [Configuration du projet](configuration.md).
 | `--source-date` | inclure la date de modification du schéma |
 | `--generated-at` | inclure la date de génération |
 | `--runtime-at-end` | placer le runtime après les accesseurs |
+| `--command`, `--no-command` | `codegen` : inclure ou non la commande dans les en-têtes |
 | `--quiet` | désactiver couleurs, progression et résumé |
 | `-o`, `--output` | fichier de sortie |
 | `--help`, `--version` | aide et version |

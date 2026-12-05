@@ -26,8 +26,9 @@ L'ordre est le même pour toutes les options :
 3. valeur par défaut de la CLI.
 
 Ainsi, `--prefix cli_` remplace le préfixe du fichier. `--global-data` et
-`--no-global-data` remplacent `global_data`, et `--no-runtime-output` désactive
-un runtime défini dans le fichier.
+`--no-global-data` remplacent `global_data`, `--command` et `--no-command`
+remplacent `include_command`, et `--no-runtime-output` désactive un runtime
+défini dans le fichier.
 
 ## Chemins
 

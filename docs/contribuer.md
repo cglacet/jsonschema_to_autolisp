@@ -347,6 +347,13 @@ fonctions à cibler lorsque le point d'entrée est précis.
     Mettez à jour `build_command_line` dans `codegen.py` pour que l'en-tête
     reproduise la commande, puis `tests/test_cli.py` et `tests/test_config.py`.
 
+??? question "Je veux retirer la commande des en-têtes AutoLISP générés."
+
+    Utilisez `--no-command`, ou `include_command = false` dans `codegen.toml`.
+    `generate_project` et `generate_workspace` remplacent alors `command_line`
+    par `None` pour les émetteurs, tout en conservant la commande complète dans
+    les manifestes et `build_command_line` ajoute `--no-command`.
+
 ??? question "Je veux changer l'encodage par défaut des sorties."
 
     `DEFAULT_CODEGEN_ENCODING` dans `codegen.py` s'applique à `codegen`.

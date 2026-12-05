@@ -198,6 +198,7 @@ Toutes ces options peuvent venir de la ligne de commande ou de
 | `--no-global-data` | retirer les étoiles et la ligne `@Global` |
 | `--runtime-prefix rt_` | préfixe des helpers runtime |
 | `--encoding` | encodage des fichiers `.lsp` (`windows-1252` par défaut) |
+| `--no-command` | ne pas écrire la commande dans les en-têtes AutoLISP |
 | `--include-schema` | inclure le schéma dans le fichier d'accesseurs |
 | `--source-date` | inclure les dates de modification des sources |
 | `--generated-at` | inclure la date de génération |
