@@ -29,20 +29,21 @@ données. Les données sont validées contre le schéma avant toute écriture.
 uv run jsc2lsp codegen ./mon-projet \
   --schema-output ./autolisp/schema \
   --data-output ./autolisp/data \
+  --docs-output ./autolisp/docs \
   --runtime-output ./autolisp/runtime
 ```
 
 Les noms sont conservés : `data1.json` devient `data1.lsp`.
-`--schema-output` et `--data-output` sont obligatoires.
+`--schema-output`, `--data-output` et `--docs-output` sont obligatoires.
 `--runtime-output` est optionnel ; sans lui, aucun runtime n'est produit.
 S'il reçoit un répertoire, le runtime s'appelle `codegen_runtime.lsp`. Chaque
 donnée est affectée à une variable globale `*donnee:data1*` par défaut,
 configurable avec `--data-prefix` ; `--no-global-data` retire les étoiles et
-`@Global`. Le répertoire des accesseurs reçoit aussi `codegen_loader.lsp` et
-`codegen_manifest.md`. Les fichiers sont écrits en `windows-1252` par défaut ;
-utilisez `--encoding utf-8` pour changer d'encodage. Chaque en-tête contient le
-chemin complet de la source, la commande complète et le hash du dépôt `jsc2lsp`
-lorsqu'il est disponible.
+`@Global`. Le répertoire des accesseurs reçoit `codegen_loader.lsp` ; les
+manifestes sont écrits séparément dans `--docs-output`. Les fichiers sont écrits
+en `windows-1252` par défaut ; utilisez `--encoding utf-8` pour changer
+d'encodage. Chaque en-tête contient le chemin complet de la source, la commande
+complète et le hash du dépôt `jsc2lsp` lorsqu'il est disponible.
 
 Sans installer le paquet :
 
@@ -51,11 +52,13 @@ uvx --from "git+https://github.com/cglacet/jsonschema_to_autolisp.git" \
   jsc2lsp codegen ./mon-projet \
     --schema-output ./autolisp/schema \
     --data-output ./autolisp/data \
+    --docs-output ./autolisp/docs \
     --runtime-output ./autolisp/runtime
 ```
 
 Un répertoire contenant plusieurs sous-projets est traité comme un workspace :
-les sorties reprennent l'arborescence et un manifeste racine indexe les projets.
+les sorties reprennent l'arborescence et l'arborescence des manifestes est
+reproduite dans `--docs-output`, avec un manifeste racine.
 Les collisions de types, d'accesseurs et de variables de données sont refusées.
 
 Le détail est dans [Générer un projet complet](codegen.md).

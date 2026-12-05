@@ -160,6 +160,7 @@ uv run jsc2lsp data data.json -o data.lsp
 uv run jsc2lsp codegen ./projet \
   --schema-output ./autolisp/schema \
   --data-output ./autolisp/data \
+  --docs-output ./autolisp/docs \
   --runtime-output ./autolisp/runtime
 ```
 
@@ -203,6 +204,7 @@ Options du projet `codegen` :
 
 - `--schema-output` : répertoire des accesseurs, obligatoire ;
 - `--data-output` : répertoire des données, obligatoire ;
+- `--docs-output` : répertoire des manifestes Markdown, obligatoire ;
 - `--runtime-output` : fichier runtime, ou répertoire pour
   `codegen_runtime.lsp` ; optionnel ;
 - `--prefix`, `--runtime-prefix` ;
@@ -218,19 +220,20 @@ Options du projet `codegen` :
 Il valide toutes les données avec `jsonschema` avant la première écriture. Les
 noms sont conservés : `data1.json` devient `data1.lsp`. Sans
 `--runtime-output`, aucun runtime n'est produit et les accesseurs ne l'incluent
-pas. Un chargeur `codegen_loader.lsp` et un manifeste
-`codegen_manifest.md` sont ajoutés au répertoire des accesseurs. Les sorties sont
-encodées en `windows-1252` par défaut ; `data` et les bacs à sable restent en
+pas. Un chargeur `codegen_loader.lsp` reste dans le répertoire des accesseurs ;
+les manifestes `codegen_manifest.md` sont écrits dans `--docs-output`, jamais à
+côté des fichiers `.lsp`. Les sorties sont encodées en `windows-1252` par défaut ; `data` et les bacs à sable restent en
 UTF-8. Le résumé CLI rappelle les options et affiche en rouge l'absence de
 runtime.
 
 Un workspace peut contenir plusieurs sous-projets. Les sorties reproduisent
-l'arborescence, chaque projet garde un loader isolé, le runtime est partagé et un
-manifeste racine indexe les projets. Les collisions de types, d'accesseurs et de
-variables de données sont bloquantes. Si la racine est elle-même un projet, la
-sortie reste celle d'un projet unique, sans sous-arborescence. Les manifestes
-sont des pages Markdown UTF-8 avec front matter Zensical, même quand les fichiers
-AutoLISP utilisent `windows-1252`.
+l'arborescence, chaque projet garde un loader isolé, le runtime est partagé et
+l'arborescence des manifestes est reproduite dans `--docs-output` avec un
+manifeste racine. Les collisions de types, d'accesseurs et de variables de
+données sont bloquantes. Si la racine est elle-même un projet, la sortie reste
+celle d'un projet unique, sans sous-arborescence. Les manifestes sont des pages
+Markdown UTF-8 avec front matter Zensical, même quand les fichiers AutoLISP
+utilisent `windows-1252`.
 
 La sortie par défaut ne contient aucun timestamp : version du paquet, chemin
 complet de la source et empreinte SHA-256 du schéma. Les dates et le schéma

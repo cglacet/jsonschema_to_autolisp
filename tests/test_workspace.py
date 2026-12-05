@@ -110,12 +110,14 @@ def test_generate_workspace_mirrors_outputs(tmp_path: Path) -> None:
     workspace = discover_workspace(root)
     schema_output = tmp_path / "out" / "schema"
     data_output = tmp_path / "out" / "data"
+    docs_output = tmp_path / "out" / "docs"
     runtime = tmp_path / "out" / "runtime"
 
     result = generate_workspace(
         workspace,
         schema_output_dir=schema_output,
         data_output_dir=data_output,
+        docs_output_dir=docs_output,
         runtime_output=runtime,
     )
 
@@ -126,12 +128,12 @@ def test_generate_workspace_mirrors_outputs(tmp_path: Path) -> None:
     assert (data_output / "clients" / "client1.lsp").is_file()
     assert (data_output / "invoices" / "invoice1.lsp").is_file()
     assert (schema_output / "clients" / "codegen_loader.lsp").is_file()
-    assert (schema_output / "clients" / "codegen_manifest.md").is_file()
     assert (schema_output / "invoices" / "codegen_loader.lsp").is_file()
-    assert (schema_output / "invoices" / "codegen_manifest.md").is_file()
     assert not (schema_output / "codegen_loader.lsp").exists()
+    assert not (schema_output / "codegen_manifest.md").exists()
+    assert not (schema_output / "clients" / "codegen_manifest.md").exists()
 
-    root_manifest = schema_output / "codegen_manifest.md"
+    root_manifest = docs_output / "codegen_manifest.md"
     assert result.root_manifest_path == root_manifest
     manifest = root_manifest.read_text(encoding="utf-8")
     assert manifest.startswith("---\nicon: lucide/folder-tree\n---")
@@ -152,11 +154,13 @@ def test_generate_workspace_mirrors_outputs(tmp_path: Path) -> None:
 def test_generate_workspace_without_runtime(tmp_path: Path) -> None:
     workspace = discover_workspace(write_workspace(tmp_path / "workspace"))
     schema_output = tmp_path / "out" / "schema"
+    docs_output = tmp_path / "out" / "docs"
 
     result = generate_workspace(
         workspace,
         schema_output_dir=schema_output,
         data_output_dir=tmp_path / "out" / "data",
+        docs_output_dir=docs_output,
     )
 
     assert result.runtime_path is None
@@ -164,7 +168,7 @@ def test_generate_workspace_without_runtime(tmp_path: Path) -> None:
         encoding="windows-1252"
     )
     assert "Runtime non généré" in loader
-    manifest = (schema_output / "codegen_manifest.md").read_text(encoding="utf-8")
+    manifest = (docs_output / "codegen_manifest.md").read_text(encoding="utf-8")
     assert "Runtime : non généré" in manifest
 
 
@@ -179,6 +183,7 @@ def test_workspace_rejects_type_collisions(tmp_path: Path) -> None:
             workspace,
             schema_output_dir=tmp_path / "schema",
             data_output_dir=tmp_path / "data",
+            docs_output_dir=tmp_path / "docs",
         )
 
     assert not (tmp_path / "schema").exists()
@@ -195,6 +200,7 @@ def test_workspace_rejects_data_variable_collisions(tmp_path: Path) -> None:
             workspace,
             schema_output_dir=tmp_path / "schema",
             data_output_dir=tmp_path / "data",
+            docs_output_dir=tmp_path / "docs",
         )
 
     assert not (tmp_path / "schema").exists()

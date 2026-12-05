@@ -24,6 +24,7 @@ uvx --from "git+https://github.com/cglacet/jsonschema_to_autolisp.git" \
   jsc2lsp codegen ./mon-projet \
     --schema-output ./autolisp/schema \
     --data-output ./autolisp/data \
+    --docs-output ./autolisp/docs \
     --runtime-output ./autolisp/runtime
 ```
 

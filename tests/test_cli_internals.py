@@ -271,10 +271,11 @@ def test_codegen_summary_reports_files(output_stream: io.StringIO) -> None:
         ),
         runtime_path=Path("runtime/codegen_runtime.lsp"),
         loader_path=Path("schema-out/codegen_loader.lsp"),
-        manifest_path=Path("schema-out/codegen_manifest.md"),
+        manifest_path=Path("docs-out/codegen_manifest.md"),
         accessors=8,
         schema_output_dir=Path("schema-out"),
         data_output_dir=Path("data-out"),
+        docs_output_dir=Path("docs-out"),
         prefix="",
         runtime_prefix="jsc_",
         encoding="windows-1252",
@@ -306,10 +307,11 @@ def test_codegen_summary_reports_missing_runtime(
         data_outputs=(Path("data-out/data1.lsp"),),
         runtime_path=None,
         loader_path=Path("schema-out/codegen_loader.lsp"),
-        manifest_path=Path("schema-out/codegen_manifest.md"),
+        manifest_path=Path("docs-out/codegen_manifest.md"),
         accessors=2,
         schema_output_dir=Path("schema-out"),
         data_output_dir=Path("data-out"),
+        docs_output_dir=Path("docs-out"),
         prefix="",
         runtime_prefix="jsc_",
         encoding="windows-1252",
@@ -345,6 +347,7 @@ def test_codegen_project_direct(
             str(project),
             schema_output=str(output),
             data_output=str(output),
+            docs_output=str(tmp_path / "docs"),
             runtime_output=str(runtime),
             prefix="",
             runtime_prefix=cli.DEFAULT_RUNTIME_PREFIX,
@@ -358,6 +361,7 @@ def test_codegen_project_direct(
     )
     assert (output / "schema.lsp").is_file()
     assert (output / "data1.lsp").is_file()
+    assert (tmp_path / "docs" / "codegen_manifest.md").is_file()
     assert (runtime / "codegen_runtime.lsp").is_file()
 
 
@@ -392,6 +396,7 @@ def test_workspace_summary_reports_projects(
         discovered,
         schema_output_dir=tmp_path / "schema",
         data_output_dir=tmp_path / "data",
+        docs_output_dir=tmp_path / "docs",
         runtime_output=tmp_path / "runtime",
     )
 

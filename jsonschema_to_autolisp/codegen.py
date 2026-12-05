@@ -74,6 +74,7 @@ class WorkspaceResult:
         runtime_path: Runtime partagé, ou ``None``.
         schema_output_dir: Racine des accesseurs.
         data_output_dir: Racine des données.
+        docs_output_dir: Racine de la documentation.
         prefix: Préfixe des accesseurs.
         runtime_prefix: Préfixe des helpers runtime.
         encoding: Encodage des fichiers AutoLISP.
@@ -88,6 +89,7 @@ class WorkspaceResult:
     runtime_path: Path | None
     schema_output_dir: Path
     data_output_dir: Path
+    docs_output_dir: Path
     prefix: str
     runtime_prefix: str
     encoding: str
@@ -135,11 +137,12 @@ class ProjectPlan:
         label: Chemin relatif affiché dans le workspace.
         schema_output_dir: Répertoire des accesseurs du projet.
         data_output_dir: Répertoire des données du projet.
+        docs_output_dir: Répertoire de la documentation du projet.
         accessor_path: Fichier des accesseurs.
         data_outputs: Fichiers de données.
         data_variables: Variables de données indexées par fichier.
-        loader_path: Chargeur du projet.
-        manifest_path: Manifeste du projet.
+        loader_path: Chargeur AutoLISP du projet.
+        manifest_path: Manifeste du projet dans la documentation.
         type_names: Noms de types AutoLISP générés.
         accessor_names: Noms d'accesseurs générés.
         accessors: Nombre d'accesseurs.
@@ -149,6 +152,7 @@ class ProjectPlan:
     label: str
     schema_output_dir: Path
     data_output_dir: Path
+    docs_output_dir: Path
     accessor_path: Path
     data_outputs: tuple[Path, ...]
     data_variables: dict[Path, str]
@@ -197,6 +201,7 @@ class CodegenResult:
     accessors: int
     schema_output_dir: Path
     data_output_dir: Path
+    docs_output_dir: Path
     prefix: str
     runtime_prefix: str
     encoding: str
@@ -383,6 +388,7 @@ def build_command_line(  # noqa: PLR0913 - commande complète
     project_dir: str | Path,
     schema_output_dir: str | Path,
     data_output_dir: str | Path,
+    docs_output_dir: str | Path,
     runtime_output: str | Path | None,
     prefix: str,
     runtime_prefix: str,
@@ -400,6 +406,7 @@ def build_command_line(  # noqa: PLR0913 - commande complète
         project_dir: Répertoire des sources.
         schema_output_dir: Répertoire des accesseurs.
         data_output_dir: Répertoire des données.
+        docs_output_dir: Répertoire des manifestes Markdown.
         runtime_output: Fichier runtime, répertoire ou ``None``.
         prefix: Préfixe des accesseurs.
         runtime_prefix: Préfixe des helpers runtime.
@@ -422,6 +429,8 @@ def build_command_line(  # noqa: PLR0913 - commande complète
         str(schema_output_dir),
         "--data-output",
         str(data_output_dir),
+        "--docs-output",
+        str(docs_output_dir),
     ]
     if runtime_output is not None:
         parts.extend(["--runtime-output", str(runtime_output)])
@@ -502,12 +511,13 @@ def _check_collisions(outputs: list[OutputFile]) -> None:
     raise ProjectError("collision de fichiers de sortie : " + ", ".join(duplicates))
 
 
-def _plan_project(
+def _plan_project(  # noqa: PLR0913 - contexte du projet
     project: Project,
     *,
     label: str,
     schema_output_dir: Path,
     data_output_dir: Path,
+    docs_output_dir: Path,
     prefix: str,
     runtime_prefix: str,
     include_schema: bool,
@@ -563,11 +573,12 @@ def _plan_project(
         label=label,
         schema_output_dir=schema_output_dir,
         data_output_dir=data_output_dir,
+        docs_output_dir=docs_output_dir,
         accessor_path=accessor_path,
         data_outputs=data_outputs,
         data_variables=data_variables,
         loader_path=schema_output_dir / LOADER_NAME,
-        manifest_path=schema_output_dir / MANIFEST_NAME,
+        manifest_path=docs_output_dir / MANIFEST_NAME,
         type_names=frozenset(td.name for td in types),
         accessor_names=accessor_names,
         accessors=accessors,
@@ -603,6 +614,27 @@ def _check_project_collisions(plans: list[ProjectPlan]) -> None:
 
     if errors:
         raise ProjectError("collisions entre projets :\n" + "\n".join(errors))
+
+
+def _ensure_docs_separate(
+    docs_output_dir: Path,
+    schema_output_dir: Path,
+    data_output_dir: Path,
+    runtime_path: Path | None,
+) -> None:
+    """Refuse une documentation mélangée aux fichiers AutoLISP."""
+    docs = docs_output_dir.resolve(strict=False)
+    for label, other in (
+        ("--schema-output", schema_output_dir),
+        ("--data-output", data_output_dir),
+    ):
+        target = other.resolve(strict=False)
+        if docs == target or docs.is_relative_to(target):
+            raise ProjectError(f"--docs-output doit être séparé de {label}")
+    if runtime_path is not None:
+        runtime = runtime_path.resolve(strict=False)
+        if runtime.is_relative_to(docs):
+            raise ProjectError("--runtime-output ne doit pas être dans --docs-output")
 
 
 def _relative_path(target: Path, base: Path) -> str:
@@ -668,7 +700,7 @@ def _manifest_text(  # noqa: PLR0913 - contexte du manifeste
     runtime_path: Path | None,
     loader_path: Path,
     manifest_path: Path,
-    schema_output_dir: Path,
+    docs_output_dir: Path,
     encoding: str,
     accessors: int,
     project_label: str | None = None,
@@ -695,32 +727,30 @@ def _manifest_text(  # noqa: PLR0913 - contexte du manifeste
             f"- Encodage des fichiers AutoLISP : `{encoding}`",
             "- Encodage du manifeste : `utf-8`",
             f"- Accesseurs : {accessors}",
-            f"- Runtime : `{_relative_path(runtime_path, schema_output_dir)}`"
+            f"- Runtime : `{_relative_path(runtime_path, docs_output_dir)}`"
             if runtime_path is not None
             else "- Runtime : non généré",
             "",
             "## Chargement",
             "",
-            "Depuis le répertoire des accesseurs :",
+            "Depuis le répertoire de la documentation :",
             "",
             "```lisp",
-            f'(load "{_relative_path(loader_path, schema_output_dir)}")',
+            f'(load "{_relative_path(loader_path, docs_output_dir)}")',
             "```",
             "",
             "## Fichiers",
             "",
             "| Fichier | Rôle |",
             "|---|---|",
-            f"| `{accessor_path.name}` | accesseurs |",
+            f"| `{_relative_path(accessor_path, docs_output_dir)}` | accesseurs |",
         ]
     )
     for path in data_paths:
-        lines.append(f"| `{_relative_path(path, schema_output_dir)}` | données |")
+        lines.append(f"| `{_relative_path(path, docs_output_dir)}` | données |")
     if runtime_path is not None:
-        lines.append(
-            f"| `{_relative_path(runtime_path, schema_output_dir)}` | runtime |"
-        )
-    lines.append(f"| `{_relative_path(loader_path, schema_output_dir)}` | chargeur |")
+        lines.append(f"| `{_relative_path(runtime_path, docs_output_dir)}` | runtime |")
+    lines.append(f"| `{_relative_path(loader_path, docs_output_dir)}` | chargeur |")
     lines.append(f"| `{manifest_path.name}` | manifeste |")
     lines.extend(
         [
@@ -733,7 +763,7 @@ def _manifest_text(  # noqa: PLR0913 - contexte du manifeste
     )
     for path in data_paths:
         variable = data_variables[path]
-        lines.append(f"| `{_relative_path(path, schema_output_dir)}` | `{variable}` |")
+        lines.append(f"| `{_relative_path(path, docs_output_dir)}` | `{variable}` |")
     return "\n".join(lines).rstrip() + "\n"
 
 
@@ -742,7 +772,7 @@ def _workspace_manifest_text(
     plans: list[ProjectPlan],
     *,
     runtime_path: Path | None,
-    schema_output_dir: Path,
+    docs_output_dir: Path,
     command_line: str,
     encoding: str,
 ) -> str:
@@ -769,7 +799,7 @@ def _workspace_manifest_text(
             f"- Projets : {len(plans)}",
             f"- Accesseurs : {accessors}",
             f"- Fichiers de données : {data_files}",
-            f"- Runtime : `{_relative_path(runtime_path, schema_output_dir)}`"
+            f"- Runtime : `{_relative_path(runtime_path, docs_output_dir)}`"
             if runtime_path is not None
             else "- Runtime : non généré",
             "",
@@ -780,9 +810,9 @@ def _workspace_manifest_text(
         ]
     )
     for plan in plans:
-        manifest = _relative_path(plan.manifest_path, schema_output_dir)
-        accessor = _relative_path(plan.accessor_path, schema_output_dir)
-        loader = _relative_path(plan.loader_path, schema_output_dir)
+        manifest = _relative_path(plan.manifest_path, docs_output_dir)
+        accessor = _relative_path(plan.accessor_path, docs_output_dir)
+        loader = _relative_path(plan.loader_path, docs_output_dir)
         lines.append(
             f"| `{plan.label}` | `{accessor}` | `{loader}` | [manifeste]({manifest}) |"
         )
@@ -798,7 +828,7 @@ def _workspace_manifest_text(
     for plan in plans:
         for path, variable in plan.data_variables.items():
             lines.append(
-                f"| `{plan.label}` | `{_relative_path(path, schema_output_dir)}` "
+                f"| `{plan.label}` | `{_relative_path(path, docs_output_dir)}` "
                 f"| `{variable}` |"
             )
     return "\n".join(lines).rstrip() + "\n"
@@ -809,6 +839,7 @@ def generate_project(  # noqa: PLR0913 - options de génération
     *,
     schema_output_dir: str | Path,
     data_output_dir: str | Path,
+    docs_output_dir: str | Path,
     runtime_output: str | Path | None = None,
     prefix: str = "",
     runtime_prefix: str = DEFAULT_RUNTIME_PREFIX,
@@ -831,6 +862,7 @@ def generate_project(  # noqa: PLR0913 - options de génération
         project: Sources découvertes.
         schema_output_dir: Répertoire des accesseurs.
         data_output_dir: Répertoire des données.
+        docs_output_dir: Répertoire des manifestes Markdown.
         runtime_output: Fichier runtime, répertoire, ou ``None`` pour ne pas
             produire de runtime.
         prefix: Préfixe commun des accesseurs.
@@ -877,13 +909,21 @@ def generate_project(  # noqa: PLR0913 - options de génération
     )
     schema_output_dir = Path(schema_output_dir).expanduser()
     data_output_dir = Path(data_output_dir).expanduser()
+    docs_output_dir = Path(docs_output_dir).expanduser()
     runtime_path = (
         resolve_runtime_path(runtime_output) if runtime_output is not None else None
+    )
+    _ensure_docs_separate(
+        docs_output_dir,
+        schema_output_dir,
+        data_output_dir,
+        runtime_path,
     )
     command = command_line or build_command_line(
         project_dir=project.directory,
         schema_output_dir=schema_output_dir,
         data_output_dir=data_output_dir,
+        docs_output_dir=docs_output_dir,
         runtime_output=runtime_output,
         prefix=prefix,
         runtime_prefix=runtime_prefix,
@@ -952,7 +992,7 @@ def generate_project(  # noqa: PLR0913 - options de génération
 
     accessors = sum(accessor_count(td) for td in types if td.is_object and td.fields)
     loader_path = schema_output_dir / LOADER_NAME
-    manifest_path = schema_output_dir / MANIFEST_NAME
+    manifest_path = docs_output_dir / MANIFEST_NAME
     outputs.extend(
         [
             OutputFile(
@@ -979,7 +1019,7 @@ def generate_project(  # noqa: PLR0913 - options de génération
                     runtime_path=runtime_path,
                     loader_path=loader_path,
                     manifest_path=manifest_path,
-                    schema_output_dir=schema_output_dir,
+                    docs_output_dir=docs_output_dir,
                     encoding=encoding,
                     accessors=accessors,
                     project_label=project_label,
@@ -994,6 +1034,7 @@ def generate_project(  # noqa: PLR0913 - options de génération
 
     schema_output_dir.mkdir(parents=True, exist_ok=True)
     data_output_dir.mkdir(parents=True, exist_ok=True)
+    docs_output_dir.mkdir(parents=True, exist_ok=True)
     for path, data in encoded:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(data)
@@ -1008,6 +1049,7 @@ def generate_project(  # noqa: PLR0913 - options de génération
         accessors=accessors,
         schema_output_dir=schema_output_dir,
         data_output_dir=data_output_dir,
+        docs_output_dir=docs_output_dir,
         prefix=prefix,
         runtime_prefix=runtime_prefix,
         encoding=encoding,
@@ -1021,6 +1063,7 @@ def generate_workspace(  # noqa: PLR0913 - options du workspace
     *,
     schema_output_dir: str | Path,
     data_output_dir: str | Path,
+    docs_output_dir: str | Path,
     runtime_output: str | Path | None = None,
     prefix: str = "",
     runtime_prefix: str = DEFAULT_RUNTIME_PREFIX,
@@ -1039,13 +1082,16 @@ def generate_workspace(  # noqa: PLR0913 - options du workspace
     """
     schema_root = Path(schema_output_dir).expanduser()
     data_root = Path(data_output_dir).expanduser()
+    docs_root = Path(docs_output_dir).expanduser()
     runtime_path = (
         resolve_runtime_path(runtime_output) if runtime_output is not None else None
     )
+    _ensure_docs_separate(docs_root, schema_root, data_root, runtime_path)
     command = command_line or build_command_line(
         project_dir=workspace.root,
         schema_output_dir=schema_root,
         data_output_dir=data_root,
+        docs_output_dir=docs_root,
         runtime_output=runtime_output,
         prefix=prefix,
         runtime_prefix=runtime_prefix,
@@ -1063,6 +1109,7 @@ def generate_workspace(  # noqa: PLR0913 - options du workspace
             workspace.projects[0],
             schema_output_dir=schema_root,
             data_output_dir=data_root,
+            docs_output_dir=docs_root,
             runtime_output=runtime_output,
             prefix=prefix,
             runtime_prefix=runtime_prefix,
@@ -1081,6 +1128,7 @@ def generate_workspace(  # noqa: PLR0913 - options du workspace
             runtime_path=result.runtime_path,
             schema_output_dir=schema_root,
             data_output_dir=data_root,
+            docs_output_dir=docs_root,
             prefix=prefix,
             runtime_prefix=runtime_prefix,
             encoding=encoding,
@@ -1098,6 +1146,7 @@ def generate_workspace(  # noqa: PLR0913 - options du workspace
                 label=relative.as_posix(),
                 schema_output_dir=schema_root / relative,
                 data_output_dir=data_root / relative,
+                docs_output_dir=docs_root / relative,
                 prefix=prefix,
                 runtime_prefix=runtime_prefix,
                 include_schema=include_schema,
@@ -1109,7 +1158,7 @@ def generate_workspace(  # noqa: PLR0913 - options du workspace
 
     _check_project_collisions(plans)
 
-    root_manifest_path = schema_root / MANIFEST_NAME
+    root_manifest_path = docs_root / MANIFEST_NAME
     collisions = []
     for plan in plans:
         collisions.extend(
@@ -1132,6 +1181,7 @@ def generate_workspace(  # noqa: PLR0913 - options du workspace
                 plan.project,
                 schema_output_dir=plan.schema_output_dir,
                 data_output_dir=plan.data_output_dir,
+                docs_output_dir=plan.docs_output_dir,
                 runtime_output=runtime_path,
                 prefix=prefix,
                 runtime_prefix=runtime_prefix,
@@ -1146,13 +1196,14 @@ def generate_workspace(  # noqa: PLR0913 - options du workspace
             )
         )
 
+    docs_root.mkdir(parents=True, exist_ok=True)
     root_manifest_path.parent.mkdir(parents=True, exist_ok=True)
     root_manifest_path.write_text(
         _workspace_manifest_text(
             workspace,
             plans,
             runtime_path=runtime_path,
-            schema_output_dir=schema_root,
+            docs_output_dir=docs_root,
             command_line=command,
             encoding=encoding,
         ),
@@ -1166,6 +1217,7 @@ def generate_workspace(  # noqa: PLR0913 - options du workspace
         runtime_path=runtime_path,
         schema_output_dir=schema_root,
         data_output_dir=data_root,
+        docs_output_dir=docs_root,
         prefix=prefix,
         runtime_prefix=runtime_prefix,
         encoding=encoding,

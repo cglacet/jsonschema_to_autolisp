@@ -144,6 +144,7 @@ def test_generate_project_without_runtime(tmp_path: Path) -> None:
         project,
         schema_output_dir=schema_output,
         data_output_dir=data_output,
+        docs_output_dir=tmp_path / "docs",
     )
 
     assert result.accessor_path == schema_output / "person.schema.lsp"
@@ -153,9 +154,11 @@ def test_generate_project_without_runtime(tmp_path: Path) -> None:
     )
     assert result.runtime_path is None
     assert result.loader_path == schema_output / "codegen_loader.lsp"
-    assert result.manifest_path == schema_output / "codegen_manifest.md"
+    assert result.manifest_path == tmp_path / "docs" / "codegen_manifest.md"
+    assert not (schema_output / "codegen_manifest.md").exists()
     assert result.schema_output_dir == schema_output
     assert result.data_output_dir == data_output
+    assert result.docs_output_dir == tmp_path / "docs"
     assert result.command_line.startswith("jsc2lsp codegen ")
     assert result.accessors > 0
     accessor_text = result.accessor_path.read_text(encoding="windows-1252")
@@ -195,6 +198,7 @@ def test_generate_project_with_separate_runtime(tmp_path: Path) -> None:
         project,
         schema_output_dir=output,
         data_output_dir=output,
+        docs_output_dir=tmp_path / "docs",
         runtime_output=runtime_dir,
         runtime_prefix="rt_",
     )
@@ -227,6 +231,7 @@ def test_generate_project_with_runtime_file(tmp_path: Path) -> None:
         project,
         schema_output_dir=tmp_path / "output",
         data_output_dir=tmp_path / "output",
+        docs_output_dir=tmp_path / "docs",
         runtime_output=runtime,
     )
 
@@ -241,6 +246,7 @@ def test_generate_project_adds_optional_dates(tmp_path: Path) -> None:
         project,
         schema_output_dir=tmp_path / "output",
         data_output_dir=tmp_path / "output",
+        docs_output_dir=tmp_path / "docs",
         source_date=True,
         generated_at=True,
     )
@@ -262,7 +268,12 @@ def test_generate_project_validates_data_before_writing(tmp_path: Path) -> None:
     output = tmp_path / "output"
 
     with pytest.raises(ProjectError, match=r"data1\.json : #/age"):
-        generate_project(project, schema_output_dir=output, data_output_dir=output)
+        generate_project(
+            project,
+            schema_output_dir=output,
+            data_output_dir=output,
+            docs_output_dir=tmp_path / "docs",
+        )
 
     assert not output.exists()
 
@@ -276,6 +287,7 @@ def test_generate_project_reports_invalid_json(tmp_path: Path) -> None:
             project,
             schema_output_dir=tmp_path / "output",
             data_output_dir=tmp_path / "output",
+            docs_output_dir=tmp_path / "docs",
         )
 
 
@@ -293,6 +305,7 @@ def test_generate_project_rejects_output_collisions(tmp_path: Path) -> None:
             project,
             schema_output_dir=tmp_path / "output",
             data_output_dir=tmp_path / "output",
+            docs_output_dir=tmp_path / "docs",
         )
 
     assert not (tmp_path / "output").exists()
@@ -307,6 +320,7 @@ def test_generate_project_encodes_before_writing(tmp_path: Path) -> None:
             project,
             schema_output_dir=output,
             data_output_dir=output,
+            docs_output_dir=tmp_path / "docs",
             encoding="ascii",
         )
 
@@ -338,6 +352,7 @@ def test_generate_project_validates_local_refs(tmp_path: Path) -> None:
         project,
         schema_output_dir=tmp_path / "output",
         data_output_dir=tmp_path / "output",
+        docs_output_dir=tmp_path / "docs",
     )
 
     accessor_text = result.accessor_path.read_text(encoding="windows-1252")
@@ -371,6 +386,7 @@ def test_generate_project_reports_non_utf8_source(tmp_path: Path) -> None:
             project,
             schema_output_dir=tmp_path / "output",
             data_output_dir=tmp_path / "output",
+            docs_output_dir=tmp_path / "docs",
         )
 
 
@@ -383,6 +399,7 @@ def test_generate_project_rejects_invalid_root_schema(tmp_path: Path) -> None:
             project,
             schema_output_dir=tmp_path / "output",
             data_output_dir=tmp_path / "output",
+            docs_output_dir=tmp_path / "docs",
         )
 
 
@@ -395,6 +412,7 @@ def test_generate_project_reports_root_validation_error(tmp_path: Path) -> None:
             project,
             schema_output_dir=tmp_path / "output",
             data_output_dir=tmp_path / "output",
+            docs_output_dir=tmp_path / "docs",
         )
 
 
@@ -410,6 +428,7 @@ def test_generate_project_reports_unrepresentable_data(tmp_path: Path) -> None:
             project,
             schema_output_dir=tmp_path / "output",
             data_output_dir=tmp_path / "output",
+            docs_output_dir=tmp_path / "docs",
         )
 
 
@@ -426,6 +445,7 @@ def test_generate_project_uses_windows_1252_by_default(tmp_path: Path) -> None:
         project,
         schema_output_dir=tmp_path / "output",
         data_output_dir=tmp_path / "output",
+        docs_output_dir=tmp_path / "docs",
     )
 
     data_text = result.data_outputs[0].read_text(encoding="windows-1252")
@@ -445,6 +465,7 @@ def test_generate_project_supports_explicit_utf8(tmp_path: Path) -> None:
         project,
         schema_output_dir=tmp_path / "output",
         data_output_dir=tmp_path / "output",
+        docs_output_dir=tmp_path / "docs",
         encoding="utf-8",
     )
 
@@ -470,6 +491,7 @@ def test_generated_headers_include_repository_hash(
         project,
         schema_output_dir=tmp_path / "schema",
         data_output_dir=tmp_path / "data",
+        docs_output_dir=tmp_path / "docs",
         runtime_output=tmp_path / "runtime",
     )
 
@@ -485,6 +507,7 @@ def test_generate_project_uses_global_data_variable(tmp_path: Path) -> None:
         project,
         schema_output_dir=tmp_path / "schema",
         data_output_dir=tmp_path / "data",
+        docs_output_dir=tmp_path / "docs",
     )
 
     data_text = result.data_outputs[0].read_text(encoding="windows-1252")
@@ -500,6 +523,7 @@ def test_generate_project_supports_non_global_data(tmp_path: Path) -> None:
         project,
         schema_output_dir=tmp_path / "schema",
         data_output_dir=tmp_path / "data",
+        docs_output_dir=tmp_path / "docs",
         data_prefix="app_",
         global_data=False,
     )
@@ -510,3 +534,18 @@ def test_generate_project_supports_non_global_data(tmp_path: Path) -> None:
     assert "(setq app_data1 '(" in data_text
     assert "--data-prefix" in data_text
     assert "--no-global-data" in data_text
+
+
+def test_generate_project_rejects_docs_mixed_with_lisp(tmp_path: Path) -> None:
+    project = discover_project(write_project(tmp_path / "project"))
+    output = tmp_path / "output"
+
+    with pytest.raises(ProjectError, match="--docs-output doit être séparé"):
+        generate_project(
+            project,
+            schema_output_dir=output,
+            data_output_dir=tmp_path / "data",
+            docs_output_dir=output,
+        )
+
+    assert not output.exists()

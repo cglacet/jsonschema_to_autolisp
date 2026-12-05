@@ -352,6 +352,7 @@ def test_codegen_command_generates_project(tmp_path: Path) -> None:
     project = write_codegen_project(tmp_path / "project")
     schema_output = tmp_path / "schema-output"
     data_output = tmp_path / "data-output"
+    docs_output = tmp_path / "docs-output"
     runtime = tmp_path / "runtime"
 
     result = run_cli(
@@ -361,6 +362,8 @@ def test_codegen_command_generates_project(tmp_path: Path) -> None:
         str(schema_output),
         "--data-output",
         str(data_output),
+        "--docs-output",
+        str(docs_output),
         "--runtime-output",
         str(runtime),
         "--quiet",
@@ -369,7 +372,8 @@ def test_codegen_command_generates_project(tmp_path: Path) -> None:
     assert result.returncode == 0, result.stderr
     assert (schema_output / "person.schema.lsp").is_file()
     assert (schema_output / "codegen_loader.lsp").is_file()
-    assert (schema_output / "codegen_manifest.md").is_file()
+    assert (docs_output / "codegen_manifest.md").is_file()
+    assert not (schema_output / "codegen_manifest.md").exists()
     assert (data_output / "data1.lsp").is_file()
     assert (data_output / "data2.lsp").is_file()
     accessor_text = (schema_output / "person.schema.lsp").read_text(
@@ -395,6 +399,7 @@ def test_codegen_command_generates_project(tmp_path: Path) -> None:
 def test_codegen_command_without_runtime(tmp_path: Path) -> None:
     project = write_codegen_project(tmp_path / "project")
     output = tmp_path / "output"
+    docs_output = tmp_path / "docs"
 
     result = run_cli(
         "codegen",
@@ -403,6 +408,8 @@ def test_codegen_command_without_runtime(tmp_path: Path) -> None:
         str(output),
         "--data-output",
         str(output),
+        "--docs-output",
+        str(docs_output),
         "--quiet",
     )
 
@@ -419,6 +426,7 @@ def test_codegen_command_reports_invalid_data(tmp_path: Path) -> None:
     )
     schema_output = tmp_path / "schema-output"
     data_output = tmp_path / "data-output"
+    docs_output = tmp_path / "docs-output"
 
     result = run_cli(
         "codegen",
@@ -427,6 +435,8 @@ def test_codegen_command_reports_invalid_data(tmp_path: Path) -> None:
         str(schema_output),
         "--data-output",
         str(data_output),
+        "--docs-output",
+        str(docs_output),
         "--quiet",
     )
 
@@ -435,6 +445,7 @@ def test_codegen_command_reports_invalid_data(tmp_path: Path) -> None:
     assert "data1.json" in result.stderr
     assert not schema_output.exists()
     assert not data_output.exists()
+    assert not docs_output.exists()
 
 
 def test_codegen_command_help_lists_options() -> None:
@@ -444,6 +455,7 @@ def test_codegen_command_help_lists_options() -> None:
     for option in (
         "--schema-output",
         "--data-output",
+        "--docs-output",
         "--runtime-output",
         "--prefix",
         "--runtime-prefix",
@@ -475,6 +487,7 @@ def test_codegen_command_uses_windows_1252_by_default(tmp_path: Path) -> None:
         {"name": "Café €", "age": 42, "active": True},
     )
     output = tmp_path / "output"
+    docs_output = tmp_path / "docs"
 
     result = run_cli(
         "codegen",
@@ -483,6 +496,8 @@ def test_codegen_command_uses_windows_1252_by_default(tmp_path: Path) -> None:
         str(output),
         "--data-output",
         str(output),
+        "--docs-output",
+        str(docs_output),
         "--quiet",
     )
 
@@ -498,6 +513,7 @@ def test_codegen_command_supports_explicit_utf8(tmp_path: Path) -> None:
         {"name": "Café €", "age": 42, "active": True},
     )
     output = tmp_path / "output"
+    docs_output = tmp_path / "docs"
 
     result = run_cli(
         "codegen",
@@ -506,6 +522,8 @@ def test_codegen_command_supports_explicit_utf8(tmp_path: Path) -> None:
         str(output),
         "--data-output",
         str(output),
+        "--docs-output",
+        str(docs_output),
         "--encoding",
         "utf-8",
         "--quiet",
@@ -554,6 +572,7 @@ def test_data_command_supports_custom_non_global_variable(tmp_path: Path) -> Non
 def test_codegen_command_supports_data_variable_options(tmp_path: Path) -> None:
     project = write_codegen_project(tmp_path / "project")
     output = tmp_path / "output"
+    docs_output = tmp_path / "docs"
 
     result = run_cli(
         "codegen",
@@ -562,6 +581,8 @@ def test_codegen_command_supports_data_variable_options(tmp_path: Path) -> None:
         str(output),
         "--data-output",
         str(output),
+        "--docs-output",
+        str(docs_output),
         "--data-prefix",
         "app_",
         "--no-global-data",
@@ -606,6 +627,7 @@ def test_codegen_command_generates_a_workspace(tmp_path: Path) -> None:
     workspace = write_cli_workspace(tmp_path / "workspace")
     schema_output = tmp_path / "out" / "schema"
     data_output = tmp_path / "out" / "data"
+    docs_output = tmp_path / "out" / "docs"
     runtime = tmp_path / "out" / "runtime"
 
     result = run_cli(
@@ -615,6 +637,8 @@ def test_codegen_command_generates_a_workspace(tmp_path: Path) -> None:
         str(schema_output),
         "--data-output",
         str(data_output),
+        "--docs-output",
+        str(docs_output),
         "--runtime-output",
         str(runtime),
         "--quiet",
@@ -627,5 +651,7 @@ def test_codegen_command_generates_a_workspace(tmp_path: Path) -> None:
     assert (data_output / "clients" / "client1.lsp").is_file()
     assert (data_output / "invoices" / "invoice1.lsp").is_file()
     assert (runtime / "codegen_runtime.lsp").is_file()
-    assert (schema_output / "codegen_manifest.md").is_file()
+    assert (docs_output / "codegen_manifest.md").is_file()
+    assert (docs_output / "clients" / "codegen_manifest.md").is_file()
+    assert not (schema_output / "codegen_manifest.md").exists()
     assert not (schema_output / "codegen_loader.lsp").exists()

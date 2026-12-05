@@ -43,8 +43,9 @@ codegen.py ──► accesseurs + données + runtime
    littéraux AutoLISP, avec des clés symboles ou chaînes selon le contrat.
 7. **Projet complet** : `codegen.py` découvre un projet ou un workspace,
    valide les données contre le schéma, vérifie les collisions entre projets et
-   répartit les accesseurs, les données et le runtime optionnel. Il ajoute un
-   chargeur par projet et des manifestes Markdown UTF-8 pour Zensical.
+   répartit les accesseurs, les données, les manifestes Markdown et le runtime
+   optionnel. Les manifestes sont écrits dans `--docs-output`, séparément des
+   `.lsp`, et restent en UTF-8 pour Zensical.
 8. **Runtime** : fournit les helpers `jsc_*` utilisés par le code généré. Leur
    préfixe est configurable avec `--runtime-prefix`.
 9. **CLI** : lit le schéma ou les données, pilote la génération et affiche le

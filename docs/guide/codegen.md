@@ -26,6 +26,7 @@ uvx --from "git+https://github.com/cglacet/jsonschema_to_autolisp.git" \
   jsc2lsp codegen ./mon-projet \
     --schema-output ./autolisp/schema \
     --data-output ./autolisp/data \
+    --docs-output ./autolisp/docs \
     --runtime-output ./autolisp/runtime
 ```
 
@@ -36,28 +37,30 @@ autolisp/
   schema/
     person.schema.lsp
     codegen_loader.lsp
-    codegen_manifest.md
   data/
     data1.lsp
     data2.lsp
+  docs/
+    codegen_manifest.md
   runtime/
     codegen_runtime.lsp
 ```
 
-Les deux options `--schema-output` et `--data-output` sont obligatoires.
-`--runtime-output` est optionnel : si vous l'omettez, aucun runtime n'est
-produit et le résumé CLI l'affiche en rouge.
+Les options `--schema-output`, `--data-output` et `--docs-output` sont
+obligatoires. `--runtime-output` est optionnel : si vous l'omettez, aucun runtime
+n'est produit et le résumé CLI l'affiche en rouge.
 
 Chaque fichier de données définit une variable globale : `data1.json` produit
 `*donnee:data1*`, `data2.json` produit `*donnee:data2*`. Utilisez
 `--data-prefix` pour changer le préfixe et `--no-global-data` pour retirer les
 étoiles et la ligne `@Global`.
 
-Le répertoire des accesseurs reçoit aussi deux fichiers d'index :
+Le chargeur reste avec les accesseurs, mais les manifestes sont séparés :
 
-- `codegen_loader.lsp` charge le runtime, les accesseurs et toutes les données
-  dans le bon ordre ;
-- `codegen_manifest.md` liste les fichiers générés et les variables de données.
+- `schema/codegen_loader.lsp` charge le runtime, les accesseurs et toutes les
+  données dans le bon ordre ;
+- `docs/codegen_manifest.md` liste les fichiers générés et les variables de
+  données. Ce fichier n'est jamais écrit à côté des `.lsp`.
 
 `--runtime-output` accepte un répertoire ou un fichier :
 
@@ -65,6 +68,7 @@ Le répertoire des accesseurs reçoit aussi deux fichiers d'index :
 uv run jsc2lsp codegen ./mon-projet \
   --schema-output ./autolisp/schema \
   --data-output ./autolisp/data \
+  --docs-output ./autolisp/docs \
   --runtime-output ./autolisp/mon-runtime.lsp
 ```
 
@@ -80,8 +84,8 @@ uv run jsc2lsp codegen ./mon-projet \
    à une variable, par exemple `*donnee:data1*`.
 5. Chaque en-tête contient le chemin complet de sa source, la commande complète
    et, lorsque le dépôt est disponible, le hash du commit `jsc2lsp`.
-6. Un chargeur et un manifeste Markdown sont ajoutés au répertoire des
-   accesseurs.
+6. Un chargeur reste dans le répertoire des accesseurs et les manifestes
+   Markdown sont écrits dans `--docs-output`.
 
 Chaque en-tête ressemble à ceci :
 
@@ -89,7 +93,7 @@ Chaque en-tête ressemble à ceci :
 ;;; Version : 0.1.0
 ;;; Commit jsc2lsp : a1b2c3d4e5f6...
 ;;; Source : /chemin/vers/mon-projet/data1.json
-;;; Commande : jsc2lsp codegen ./mon-projet --schema-output ... --data-output ...
+;;; Commande : jsc2lsp codegen ./mon-projet --schema-output ... --data-output ... --docs-output ...
 ```
 
 Le résumé CLI rappelle les options utilisées, les répertoires de sortie et
@@ -138,6 +142,7 @@ workspace/
 uv run jsc2lsp codegen ./workspace \
   --schema-output ./autolisp/schema \
   --data-output ./autolisp/data \
+  --docs-output ./autolisp/docs \
   --runtime-output ./autolisp/runtime
 ```
 
@@ -149,23 +154,28 @@ autolisp/
     clients/
       client.schema.lsp
       codegen_loader.lsp
-      codegen_manifest.md
     factures/
       facture.schema.lsp
       codegen_loader.lsp
-      codegen_manifest.md
-    codegen_manifest.md
   data/
     clients/
       client1.lsp
     factures/
       facture1.lsp
+  docs/
+    clients/
+      codegen_manifest.md
+    factures/
+      codegen_manifest.md
+    codegen_manifest.md
   runtime/
     codegen_runtime.lsp
 ```
 
-Chaque projet garde un loader isolé. Il n'y a pas de loader racine global : le
-manifeste racine sert d'index et pointe vers les manifestes de chaque projet.
+Chaque projet garde un loader isolé dans `--schema-output`. Il n'y a pas de
+loader racine global. L'arborescence des manifestes est reproduite dans
+`--docs-output` : un manifeste par projet et un manifeste racine qui pointe vers
+les autres.
 
 Le runtime est partagé au niveau du workspace.
 
@@ -181,11 +191,22 @@ celle d'un projet unique, sans sous-arborescence.
 
 ## Intégrer les manifestes à Zensical
 
-Les manifestes sont des pages Markdown UTF-8 avec un front matter Zensical. Ils
-peuvent être copiés ou liés dans `docs/` :
+Les manifestes sont des pages Markdown UTF-8 avec un front matter Zensical. Le
+plus simple est d'écrire directement l'arborescence documentaire dans le dossier
+de documentation :
 
 ```bash
-cp -r autolisp/schema docs/generated
+uv run jsc2lsp codegen ./mon-projet \
+  --schema-output ./autolisp/schema \
+  --data-output ./autolisp/data \
+  --docs-output ./docs/generated \
+  --runtime-output ./autolisp/runtime
+```
+
+Sinon, copiez le répertoire de documentation généré :
+
+```bash
+cp -r autolisp/docs docs/generated
 ```
 
 Puis ajoutez une entrée de navigation dans `zensical.toml` :
@@ -213,10 +234,10 @@ Le fichier `codegen_loader.lsp` charge les sorties dans l'ordre :
 Sans runtime, le chargeur contient un commentaire `Runtime non généré` et ne
 charge que les accesseurs et les données.
 
-Le manifeste `codegen_manifest.md` sert d'index : chemins des fichiers, variables
-de données, commande, encodage et hash du dépôt. Il est toujours encodé en UTF-8,
-indépendamment de l'encodage des fichiers AutoLISP, pour rester directement
-compatible avec Zensical.
+Le manifeste `docs/codegen_manifest.md` sert d'index : chemins des fichiers,
+variables de données, commande, encodage et hash du dépôt. Il est toujours encodé
+en UTF-8, indépendamment de l'encodage des fichiers AutoLISP, pour rester
+directement compatible avec Zensical.
 
 ## Runtime séparé
 
@@ -230,6 +251,7 @@ Avec `--runtime-output`, le runtime est écrit à part :
 uv run jsc2lsp codegen ./mon-projet \
   --schema-output ./autolisp/schema \
   --data-output ./autolisp/data \
+  --docs-output ./autolisp/docs \
   --runtime-output ./runtime
 ```
 

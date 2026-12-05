@@ -204,6 +204,7 @@ def test_codegen_outputs_run_in_velisp(velisp: str, tmp_path: Path) -> None:
         project,
         schema_output_dir=tmp_path / "out",
         data_output_dir=tmp_path / "out",
+        docs_output_dir=tmp_path / "docs",
         runtime_output=tmp_path / "runtime",
         encoding="utf-8",
     )
@@ -245,6 +246,7 @@ def test_workspace_loaders_run_in_velisp(velisp: str, tmp_path: Path) -> None:
         discovered,
         schema_output_dir=tmp_path / "out" / "schema",
         data_output_dir=tmp_path / "out" / "data",
+        docs_output_dir=tmp_path / "out" / "docs",
         runtime_output=tmp_path / "out" / "runtime",
         encoding="utf-8",
     )

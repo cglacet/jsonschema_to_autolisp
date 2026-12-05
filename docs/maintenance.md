@@ -132,8 +132,9 @@ Flux d'un projet complet :
    types, d'accesseurs et de variables avant la première écriture.
 6. Les accesseurs vont dans `--schema-output`, les données dans `--data-output`
    et le runtime seulement si `--runtime-output` est fourni.
-7. Chaque projet reçoit `codegen_loader.lsp` et `codegen_manifest.md`. Un
-   manifeste racine indexe les projets d'un workspace.
+7. Chaque projet reçoit `codegen_loader.lsp` dans `--schema-output`. Les
+   manifestes sont écrits dans `--docs-output`, en reproduisant l'arborescence
+   des projets ; un manifeste racine indexe les projets d'un workspace.
 8. Les fichiers AutoLISP sont encodés en `windows-1252` par défaut ; les
    manifestes sont toujours en UTF-8 pour Zensical. `data` et les bacs à sable
    restent en UTF-8.

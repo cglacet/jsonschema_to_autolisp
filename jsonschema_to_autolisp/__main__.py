@@ -247,6 +247,7 @@ def _codegen_summary(
     )
     console.print(f"[dim]Sortie schéma :[/] {escape(str(result.schema_output_dir))}")
     console.print(f"[dim]Sortie données :[/] {escape(str(result.data_output_dir))}")
+    console.print(f"[dim]Sortie docs :[/] {escape(str(result.docs_output_dir))}")
     if result.runtime_path is None:
         console.print("[bold red]Runtime non généré[/]")
     else:
@@ -294,6 +295,7 @@ def _workspace_summary(
     console.print(f"[dim]Workspace :[/] {escape(str(result.workspace.root))}")
     console.print(f"[dim]Sortie schéma :[/] {escape(str(result.schema_output_dir))}")
     console.print(f"[dim]Sortie données :[/] {escape(str(result.data_output_dir))}")
+    console.print(f"[dim]Sortie docs :[/] {escape(str(result.docs_output_dir))}")
     if result.runtime_path is None:
         console.print("[bold red]Runtime non généré[/]")
     else:
@@ -548,6 +550,13 @@ def codegen_project(  # noqa: PLR0913 - options de codegen
             help="Répertoire où écrire les données AutoLISP.",
         ),
     ],
+    docs_output: Annotated[
+        str,
+        Parameter(
+            name=["--docs-output"],
+            help="Répertoire où écrire les manifestes Markdown.",
+        ),
+    ],
     runtime_output: Annotated[
         str | None,
         Parameter(
@@ -611,6 +620,7 @@ def codegen_project(  # noqa: PLR0913 - options de codegen
         source: Répertoire contenant un schéma et des données JSON.
         schema_output: Répertoire où écrire les accesseurs AutoLISP.
         data_output: Répertoire où écrire les données AutoLISP.
+        docs_output: Répertoire où écrire les manifestes Markdown.
         runtime_output: Fichier runtime, ou répertoire qui recevra
             ``codegen_runtime.lsp``. Si omis, aucun runtime n'est produit.
         prefix: Préfixe commun des accesseurs.
@@ -634,7 +644,7 @@ def codegen_project(  # noqa: PLR0913 - options de codegen
     try:
         with _progress(quiet) as progress:
             task = progress.add_task("Lecture du workspace", total=3)
-            excluded = [schema_output, data_output]
+            excluded = [schema_output, data_output, docs_output]
             if runtime_output is not None:
                 excluded.append(str(resolve_runtime_path(runtime_output).parent))
             workspace = discover_workspace(source, exclude_dirs=tuple(excluded))
@@ -647,6 +657,7 @@ def codegen_project(  # noqa: PLR0913 - options de codegen
                 project_dir=source,
                 schema_output_dir=schema_output,
                 data_output_dir=data_output,
+                docs_output_dir=docs_output,
                 runtime_output=runtime_output,
                 prefix=prefix,
                 runtime_prefix=runtime_prefix,
@@ -663,6 +674,7 @@ def codegen_project(  # noqa: PLR0913 - options de codegen
                     workspace.projects[0],
                     schema_output_dir=schema_output,
                     data_output_dir=data_output,
+                    docs_output_dir=docs_output,
                     runtime_output=runtime_output,
                     prefix=prefix,
                     runtime_prefix=runtime_prefix,
@@ -680,6 +692,7 @@ def codegen_project(  # noqa: PLR0913 - options de codegen
                     workspace,
                     schema_output_dir=schema_output,
                     data_output_dir=data_output,
+                    docs_output_dir=docs_output,
                     runtime_output=runtime_output,
                     prefix=prefix,
                     runtime_prefix=runtime_prefix,

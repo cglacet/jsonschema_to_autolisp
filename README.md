@@ -32,6 +32,7 @@ uvx --from "git+https://github.com/cglacet/jsonschema_to_autolisp.git" \
   jsc2lsp codegen ./mon-projet \
     --schema-output ./autolisp/schema \
     --data-output ./autolisp/data \
+    --docs-output ./autolisp/docs \
     --runtime-output ./autolisp/runtime
 ```
 
@@ -39,10 +40,10 @@ Les accesseurs vont dans `autolisp/schema/person.schema.lsp`, les données dans
 `autolisp/data/data1.lsp` et `autolisp/data/data2.lsp`, et le runtime dans
 `autolisp/runtime/codegen_runtime.lsp`. Le répertoire `schema/` contient aussi
 `codegen_loader.lsp`, qui charge le runtime, les accesseurs et les données dans
-le bon ordre, et `codegen_manifest.md`, qui indexe les fichiers et les variables.
-Toutes les données sont validées contre le schéma avant la première écriture.
-`--runtime-output` est optionnel : sans lui, aucun runtime n'est produit. Le
-détail est dans
+le bon ordre. Les manifestes Markdown sont écrits séparément dans
+`autolisp/docs/`. Toutes les données sont validées contre le schéma avant la
+première écriture. `--runtime-output` est optionnel : sans lui, aucun runtime
+n'est produit. Le détail est dans
 [Générer un projet complet](https://cglacet.github.io/jsonschema_to_autolisp/guide/codegen/).
 
 ## Installation
@@ -78,6 +79,7 @@ uv run jsc2lsp --help
 uv run jsc2lsp codegen ./mon-projet \
   --schema-output ./autolisp/schema \
   --data-output ./autolisp/data \
+  --docs-output ./autolisp/docs \
   --runtime-output ./autolisp/runtime
 uv run jsc2lsp person.schema.json -o person.lsp
 uv run jsc2lsp data person.json -o person-data.lsp
@@ -115,14 +117,16 @@ dates sont optionnelles.
 uv run jsc2lsp codegen ./mon-projet \
   --schema-output ./autolisp/schema \
   --data-output ./autolisp/data \
+  --docs-output ./autolisp/docs \
   --runtime-output ./autolisp/runtime
 ```
 
 La commande lit un schéma et toutes les données du répertoire, valide les
 données, puis écrit les accesseurs dans `--schema-output`, les données dans
-`--data-output` et, si demandé, le runtime dans `--runtime-output`. Elle ajoute
-aussi `codegen_loader.lsp` et `codegen_manifest.md` dans `--schema-output`.
-Les noms de fichiers sont conservés : `data1.json` devient `data1.lsp`.
+`--data-output`, les manifestes Markdown dans `--docs-output` et, si demandé, le
+runtime dans `--runtime-output`. Elle ajoute aussi `codegen_loader.lsp` dans
+`--schema-output`. Les noms de fichiers sont conservés : `data1.json` devient
+`data1.lsp`.
 `--runtime-output` accepte un fichier `.lsp` ou un répertoire ; dans ce dernier
 cas, le runtime s'appelle `codegen_runtime.lsp`. Sans cette option, aucun
 runtime n'est produit. Chaque donnée est écrite dans une variable globale
@@ -136,8 +140,9 @@ lorsqu'il est disponible.
 
 Un workspace contenant plusieurs sous-projets est traité par la même commande :
 les sorties reproduisent l'arborescence, chaque projet garde un loader isolé et
-un manifeste racine indexe les projets. Les collisions de types, d'accesseurs et
-de variables de données sont refusées.
+l'arborescence documentaire est reproduite dans `--docs-output` avec un manifeste
+racine. Les collisions de types, d'accesseurs et de variables de données sont
+refusées.
 
 ## Convertir des données JSON
 
