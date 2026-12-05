@@ -230,7 +230,7 @@ résumé CLI rappelle les options et affiche en rouge l'absence de runtime.
 
 Un workspace peut contenir plusieurs sous-projets. Les sorties reproduisent
 l'arborescence, chaque projet garde une fonction de chargement isolée
-(`codegen-load-<projet>`), le runtime est partagé et l'arborescence des
+(`codegen_load_<projet>`), le runtime est partagé et l'arborescence des
 manifestes est reproduite dans `--docs-output` avec un manifeste racine. Les
 collisions de types, d'accesseurs et de variables de données sont bloquantes. Si
 la racine est elle-même un projet, la sortie reste celle d'un projet unique, sans

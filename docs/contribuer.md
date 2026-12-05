@@ -133,7 +133,7 @@ Flux d'un projet complet :
 6. Les accesseurs vont dans `--schema-output`, les données dans `--data-output`
    et le runtime seulement si `--runtime-output` est fourni.
 7. Chaque projet reçoit `codegen_loader.lsp` dans `--schema-output`. Le fichier
-   définit `codegen-load` ou `codegen-load-<projet>` ; la fonction reçoit
+   définit `codegen_load` ou `codegen_load_<projet>` ; la fonction reçoit
    `dossier_codegen` et construit tous les chemins à partir de ce paramètre.
 8. Les manifestes sont écrits dans `--docs-output`, en reproduisant
    l'arborescence des projets ; un manifeste racine indexe les projets d'un

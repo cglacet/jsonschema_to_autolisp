@@ -107,8 +107,8 @@ Les manifestes ne sont **jamais** écrits à côté des fichiers `.lsp`.
   racine des répertoires demandés, sans sous-arborescence.
 - Si l'entrée contient plusieurs sous-projets, chaque projet est traité
   indépendamment et son chemin relatif est conservé dans les sorties.
-- Chaque projet garde un chargeur isolé : `codegen-load` pour un projet unique,
-  `codegen-load-<projet>` dans un workspace.
+- Chaque projet garde un chargeur isolé : `codegen_load` pour un projet unique,
+  `codegen_load_<projet>` dans un workspace.
 - Le runtime est partagé au niveau du workspace.
 
 !!! warning "Collisions strictes"
@@ -143,18 +143,19 @@ reçoit le répertoire racine de codegen.
 
 ```lisp
 (load "C:/chemin/absolu/vers/autolisp/schema/codegen_loader.lsp")
-(codegen-load "C:/chemin/absolu/vers/autolisp")
+(codegen_load "C:/chemin/absolu/vers/autolisp")
 ```
 
 `dossier_codegen` doit contenir les sous-répertoires `schema`, `data` et
-`runtime`. La fonction charge le runtime, puis parcourt les accesseurs et les
-données avec `vl-directory-files`.
+`runtime`. Pour un projet unique, la fonction parcourt tous les sous-répertoires
+sauf `data`, charge leurs fichiers `.lsp`, puis parcourt tous les `.lsp` du
+dossier `data`.
 
 En workspace, chaque projet a sa fonction :
 
 ```lisp
 (load "C:/chemin/absolu/vers/autolisp/schema/clients/codegen_loader.lsp")
-(codegen-load-clients "C:/chemin/absolu/vers/autolisp")
+(codegen_load_clients "C:/chemin/absolu/vers/autolisp")
 ```
 
 !!! info "Pas de chemins relatifs"
@@ -218,7 +219,7 @@ Chargez le runtime, les accesseurs et les données avec la fonction générée :
 
 ```lisp
 (load "C:/chemin/absolu/vers/autolisp/schema/clients/codegen_loader.lsp")
-(codegen-load-clients "C:/chemin/absolu/vers/autolisp")
+(codegen_load_clients "C:/chemin/absolu/vers/autolisp")
 ```
 
 Le fichier `client1.lsp` définit la variable globale `*donnee:client1*`. Les

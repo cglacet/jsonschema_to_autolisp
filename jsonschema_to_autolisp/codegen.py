@@ -695,8 +695,8 @@ def _common_root(paths: list[Path]) -> Path:
 def _loader_function(label: str) -> str:
     """Construit le nom de la fonction de chargement d'un projet."""
     if label in {"", "."}:
-        return "codegen-load"
-    return "codegen-load-" + identifier(label)
+        return "codegen_load"
+    return "codegen_load_" + identifier(label)
 
 
 def _relative_path(target: Path, base: Path) -> str:
@@ -722,15 +722,16 @@ def _loader_text(
     data_dir: Path,
     runtime_path: Path | None,
     generated_at: str | None,
+    single: bool,
 ) -> str:
-    """Produit une fonction qui charge runtime, accesseurs et données."""
+    """Produit une fonction snake_case qui charge le code et les données."""
     schema_suffix = _lisp_string("/" + _relative_path(schema_dir, codegen_root))
     data_suffix = _lisp_string("/" + _relative_path(data_dir, codegen_root))
     loader_abs = loader_path.resolve(strict=False).as_posix()
     root_abs = codegen_root.resolve(strict=False).as_posix()
     signature = (
         f"(defun {function_name} "
-        "(dossier_codegen / base repertoire fichiers fichier charge)"
+        "(dossier_codegen / base repertoire sous_dossier fichiers fichier charge)"
     )
     lines = [
         ";;; Généré par jsonschema-to-autolisp. Ne pas modifier.",
@@ -763,44 +764,70 @@ def _loader_text(
             "  (setq charge nil)",
         ]
     )
-    if runtime_path is not None:
-        runtime_suffix = _lisp_string("/" + _relative_path(runtime_path, codegen_root))
+    if single:
         lines.extend(
             [
-                f"  (setq repertoire (strcat base {runtime_suffix}))",
-                "  (if (findfile repertoire)",
-                "    (progn",
-                "      (load repertoire)",
+                "  (foreach sous_dossier (vl-directory-files base nil -1)",
+                '    (if (not (equal (strcase sous_dossier) "DATA"))',
+                "      (foreach fichier",
+                '        (vl-directory-files (strcat base "/" sous_dossier) "*.lsp" 1)',
+                "        (if (not (member (strcase fichier)",
+                '                         \'("CODEGEN_LOADER.LSP" "INDEX.LSP")))',
+                "          (progn",
+                '            (load (strcat base "/" sous_dossier "/" fichier))',
+                "            (setq charge T)",
+                "          )",
+                "        )",
+                "      )",
+                "    )",
+                "  )",
+                "  (foreach fichier",
+                f'    (vl-directory-files (strcat base {data_suffix}) "*.lsp" 1)',
+                f'    (load (strcat base {data_suffix} "/" fichier))',
+                "    (setq charge T)",
+                "  )",
+            ]
+        )
+    else:
+        if runtime_path is not None:
+            runtime_suffix = _lisp_string(
+                "/" + _relative_path(runtime_path, codegen_root)
+            )
+            lines.extend(
+                [
+                    f"  (setq repertoire (strcat base {runtime_suffix}))",
+                    "  (if (findfile repertoire)",
+                    "    (progn",
+                    "      (load repertoire)",
+                    "      (setq charge T)",
+                    "    )",
+                    "  )",
+                ]
+            )
+        lines.extend(
+            [
+                f"  (setq repertoire (strcat base {schema_suffix}))",
+                "  (if (vl-file-directory-p repertoire)",
+                '    (foreach fichier (vl-directory-files repertoire "*.lsp" 1)',
+                "      (if (not (member (strcase fichier)",
+                '                       \'("CODEGEN_LOADER.LSP" "INDEX.LSP")))',
+                "        (progn",
+                '          (load (strcat repertoire "/" fichier))',
+                "          (setq charge T)",
+                "        )",
+                "      )",
+                "    )",
+                "  )",
+                f"  (setq repertoire (strcat base {data_suffix}))",
+                "  (if (vl-file-directory-p repertoire)",
+                '    (foreach fichier (vl-directory-files repertoire "*.lsp" 1)',
+                '      (load (strcat repertoire "/" fichier))',
                 "      (setq charge T)",
                 "    )",
                 "  )",
             ]
         )
-    lines.extend(
-        [
-            f"  (setq repertoire (strcat base {schema_suffix}))",
-            "  (if (vl-file-directory-p repertoire)",
-            '    (foreach fichier (vl-directory-files repertoire "*.lsp" 1)',
-            "      (if (not (member (strcase fichier) "
-            '\'("CODEGEN_LOADER.LSP" "INDEX.LSP")))',
-            "        (progn",
-            '          (load (strcat repertoire "/" fichier))',
-            "          (setq charge T)",
-            "        )",
-            "      )",
-            "    )",
-            "  )",
-            f"  (setq repertoire (strcat base {data_suffix}))",
-            "  (if (vl-file-directory-p repertoire)",
-            '    (foreach fichier (vl-directory-files repertoire "*.lsp" 1)',
-            '      (load (strcat repertoire "/" fichier))',
-            "      (setq charge T)",
-            "    )",
-            "  )",
-            "  charge",
-            ")",
-        ]
-    )
+    lines.extend(["  charge", ")"])
     return "\n".join(lines).rstrip() + "\n"
 
 
@@ -1138,6 +1165,7 @@ def generate_project(  # noqa: PLR0913, PLR0915 - options de génération
                     data_dir=data_output_dir,
                     runtime_path=runtime_path,
                     generated_at=generated_at_value,
+                    single=project_label == ".",
                 ),
                 encoding,
             ),
