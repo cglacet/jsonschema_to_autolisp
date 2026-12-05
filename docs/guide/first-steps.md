@@ -110,9 +110,9 @@ C’est là que les sentinelles sont utiles :
 
 ## Essayez dans le navigateur
 
-Le [bac à sable Schéma → AutoLISP](../sandbox.md) exécute le générateur
+Le [bac à sable Schéma → AutoLISP](../sandbox/schema.md) exécute le générateur
 directement dans votre navigateur. Le
-[bac à sable JSON → AutoLISP](../data-sandbox.md) convertit les données.
+[bac à sable JSON → AutoLISP](../sandbox/json.md) convertit les données.
 
 ## La suite
 

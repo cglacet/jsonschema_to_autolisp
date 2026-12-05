@@ -27,7 +27,7 @@ il est traité par Python compilé en WebAssembly via Pyodide.
 !!! tip "Données sans schéma"
 
     Pour convertir des données JSON sans schéma, utilisez le
-    [bac à sable JSON → AutoLISP](data-sandbox.md).
+    [bac à sable JSON → AutoLISP](json.md).
 
 <div class="sandbox">
   <div class="sandbox-header">

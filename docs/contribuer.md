@@ -215,8 +215,8 @@ La page Vue d'ensemble `docs/presentation.md` inclut directement `README.md`
 via `pymdownx.snippets` : modifiez le README, pas la page Vue d'ensemble, pour
 éviter les divergences.
 
-Les pages [Schéma → AutoLISP](sandbox.md) et
-[JSON → AutoLISP](data-sandbox.md) chargent Pyodide et la roue générée par
+Les pages [Schéma → AutoLISP](sandbox/schema.md) et
+[JSON → AutoLISP](sandbox/json.md) chargent Pyodide et la roue générée par
 `scripts/build_sandbox_wheel.sh`. Le workflow de documentation construit cette
 roue automatiquement. Le manifeste inclut un hash SHA-256 dans l'URL pour
 éviter qu'un navigateur réutilise une ancienne version en cache.

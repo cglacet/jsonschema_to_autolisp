@@ -184,6 +184,6 @@ accès imbriqués.
 
 ## Vérifier dans le navigateur
 
-Le [bac à sable JSON → AutoLISP](../data-sandbox.md) exécute la même conversion
+Le [bac à sable JSON → AutoLISP](../sandbox/json.md) exécute la même conversion
 avec Pyodide. Vous pouvez modifier le JSON, comparer le résultat et copier la
 commande équivalente sans quitter la documentation.

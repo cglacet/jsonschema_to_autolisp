@@ -17,8 +17,9 @@ nav = [
       { "Vue d'ensemble" = "presentation.md" },
       { "Installer définitivement" = "installer.md" },
       { "Bac à sable" = [
-          { "Schéma → AutoLISP" = "sandbox.md" },
-          { "JSON → AutoLISP" = "data-sandbox.md" },
+          "sandbox/index.md",
+          { "Schéma → AutoLISP" = "sandbox/schema.md" },
+          { "JSON → AutoLISP" = "sandbox/json.md" },
       ] },
       { "Guide" = [
           "guide/index.md",
@@ -35,6 +36,7 @@ nav = [
       { "Vue d'ensemble" = "dev/index.md" },
       { "Architecture" = "dev/architecture.md" },
       { "API Python" = [
+          "dev/api/index.md",
           { "API publique" = "dev/api/public.md" },
           { "Compilation" = "dev/api/compiler.md" },
           { "Émission" = "dev/api/emitters.md" },

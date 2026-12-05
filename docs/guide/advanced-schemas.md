@@ -108,5 +108,5 @@ La liste à jour se trouve dans le [guide de contribution](../contribuer.md).
 
 ## À vous de jouer
 
-Le [bac à sable Schéma → AutoLISP](../sandbox.md) est le moyen le plus rapide
+Le [bac à sable Schéma → AutoLISP](../sandbox/schema.md) est le moyen le plus rapide
 de tester un schéma avant de l’intégrer au projet.

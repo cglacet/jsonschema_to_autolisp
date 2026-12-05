@@ -213,4 +213,4 @@ préfixé.
 ## Voir aussi
 
 - [Schémas avancés](advanced-schemas.md)
-- [Schéma → AutoLISP](../sandbox.md)
+- [Schéma → AutoLISP](../sandbox/schema.md)

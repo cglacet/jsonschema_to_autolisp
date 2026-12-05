@@ -312,8 +312,9 @@ Le bac à sable est une page Pyodide avec un interpréteur VeLisp optionnel
 exécuté dans un Web Worker. Son code vit dans :
 
 ```text
-docs/sandbox.md
-docs/data-sandbox.md
+docs/sandbox/index.md
+docs/sandbox/schema.md
+docs/sandbox/json.md
 docs/assets/sandbox.js
 docs/assets/json-sandbox.js
 docs/assets/sandbox.css

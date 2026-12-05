@@ -1,5 +1,5 @@
 ---
-icon: lucide/zap
+icon: lucide/braces
 ---
 
 # JSON → AutoLISP
@@ -12,7 +12,7 @@ WebAssembly via Pyodide.
 
     Le premier lancement télécharge Pyodide et les dépendances Python. Aucun
     appel serveur n'est effectué. La conversion utilise la même roue que le
-    [bac à sable Schéma → AutoLISP](sandbox.md).
+    [bac à sable Schéma → AutoLISP](schema.md).
 
 !!! info "Résultat"
 
@@ -175,7 +175,7 @@ WebAssembly via Pyodide.
 
 Les objets deviennent des listes de paires, les tableaux des listes, et
 `true` / `false` / `null` des symboles. Le détail est dans le
-[contrat de données](guide/json-to-lisp.md#contrat-de-donnees).
+[contrat de données](../guide/json-to-lisp.md#contrat-de-donnees).
 
 Le résultat commence par un en-tête, puis une docstring et une affectation :
 
@@ -198,8 +198,8 @@ Le fichier produit peut être chargé directement avec `load`. Le préfixe par
 défaut est `donnee:` ; la commande CLI permet de le changer avec
 `--data-prefix`, et `--no-global-data` retire les étoiles et la ligne `@Global`.
 Le détail de la commande et des options est dans
-[Convertir des données JSON](guide/json-to-lisp.md).
+[Convertir des données JSON](../guide/json-to-lisp.md).
 
 Pour tester les accesseurs sur ces données, ouvrez ensuite le
-[bac à sable Schéma → AutoLISP](sandbox.md) et collez les deux résultats dans
+[bac à sable Schéma → AutoLISP](schema.md) et collez les deux résultats dans
 l'interpréteur VeLisp.
