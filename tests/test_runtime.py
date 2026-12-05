@@ -260,9 +260,14 @@ def test_workspace_loaders_run_in_velisp(velisp: str, tmp_path: Path) -> None:
         "ignore",
         encoding="utf-8",
     )
+    (tmp_path / "decoy.lsp").write_text(
+        "(setq codegen_parent_loaded T)\n",
+        encoding="utf-8",
+    )
     loader = tmp_path / "out" / "schema" / "codegen_loader.lsp"
     script = f"""(load "{loader.as_posix()}")
 (codegen_load "{(tmp_path / "out").as_posix()}")
+(if (boundp 'codegen_parent_loaded) (exit 1))
 (if (not (equal (client->name *donnee:client1*) "client1.json")) (exit 1))
 (if (not (member '*donnee:client1* *liste_donnees:client*)) (exit 1))
 (if (not (equal (invoice->amount *donnee:invoice1*) "invoice1.json"))

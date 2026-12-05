@@ -196,7 +196,8 @@ def test_generate_project_without_runtime(  # noqa: PLR0915
     assert "@Param dossier_codegen" in loader_text
     assert '(vl-directory-files base "*.lsp" 1)' in loader_text
     assert "(foreach sous_dossier (vl-directory-files base nil -1)" in loader_text
-    assert '"DATA-OUTPUT"' in loader_text
+    assert '(not (member (strcase sous_dossier) \'("." "..")))' in loader_text
+    assert '(not (equal (strcase sous_dossier) "DATA-OUTPUT"))' in loader_text
     assert '(strcat base "/data-output")' in loader_text
     assert "CODEGEN_LOADER.LSP" in loader_text
     manifest_text = result.manifest_path.read_text(encoding="utf-8")

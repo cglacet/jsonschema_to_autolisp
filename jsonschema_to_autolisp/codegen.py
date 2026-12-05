@@ -945,9 +945,11 @@ def _loader_text(
         data_literal = _lisp_string(data_name.upper())
         lines.extend(
             [
-                f"    (if (not (equal (strcase sous_dossier) {data_literal}))",
-                '      (if (codegen_load_dir (strcat base "/" sous_dossier))',
-                "        (setq charge T)",
+                '    (if (not (member (strcase sous_dossier) \'("." "..")))',
+                f"      (if (not (equal (strcase sous_dossier) {data_literal}))",
+                '        (if (codegen_load_dir (strcat base "/" sous_dossier))',
+                "          (setq charge T)",
+                "        )",
                 "      )",
                 "    )",
                 "  )",
@@ -956,8 +958,10 @@ def _loader_text(
     else:
         lines.extend(
             [
-                '    (if (codegen_load_dir (strcat base "/" sous_dossier))',
-                "      (setq charge T)",
+                '    (if (not (member (strcase sous_dossier) \'("." "..")))',
+                '      (if (codegen_load_dir (strcat base "/" sous_dossier))',
+                "        (setq charge T)",
+                "      )",
                 "    )",
                 "  )",
             ]
