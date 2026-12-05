@@ -33,15 +33,15 @@ def run_cli(
 def test_stdout_default_names() -> None:
     result = run_cli(str(FIXTURE), "--no-runtime")
     assert result.returncode == 0, result.stderr
-    assert "(defun person->name (x)" in result.stdout
+    assert "(defun person->name (donnee_person)" in result.stdout
     assert "(defun jsc_get" not in result.stdout
 
 
 def test_runtime_prefix_option() -> None:
     result = run_cli(str(FIXTURE), "--runtime-prefix", "rt_")
     assert result.returncode == 0, result.stderr
-    assert "(defun rt_get (obj key / pair)" in result.stdout
-    assert '(rt_get x "name")' in result.stdout
+    assert "(defun rt_get (objet cle / paire)" in result.stdout
+    assert '(rt_get donnee_person "name")' in result.stdout
 
 
 def test_writes_output_file(tmp_path: Path) -> None:
@@ -50,7 +50,7 @@ def test_writes_output_file(tmp_path: Path) -> None:
     assert result.returncode == 0, result.stderr
     text = output.read_text(encoding="utf-8")
     assert f";;; Source : {project_relative(FIXTURE)}" in text
-    assert "(defun person->name (x)" in text
+    assert "(defun person->name (donnee_person)" in text
     assert "(defun jsc_get" in text
 
 
@@ -70,7 +70,7 @@ def test_stdin_input() -> None:
     )
     assert result.returncode == 0, result.stderr
     assert ";;; Source : <stdin>" in result.stdout
-    assert "(defun person->name (x)" in result.stdout
+    assert "(defun person->name (donnee_person)" in result.stdout
 
 
 def test_version() -> None:
@@ -107,8 +107,8 @@ def test_prefix_option() -> None:
     result = run_cli(str(FIXTURE), "--prefix", "schme_")
     assert result.returncode == 0, result.stderr
     assert ";;; Préfixe : schme_" in result.stdout
-    assert "(defun schme_person->name (x)" in result.stdout
-    assert "(defun jsc_get (obj key / pair)" in result.stdout
+    assert "(defun schme_person->name (donnee_person)" in result.stdout
+    assert "(defun jsc_get (objet cle / paire)" in result.stdout
     assert "schme_jsc_get" not in result.stdout
 
 

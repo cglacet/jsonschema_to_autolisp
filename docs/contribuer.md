@@ -161,7 +161,7 @@ Flux d'un projet complet :
 
 Les docstrings Python sont en français et suivent le style Google (`Args`,
 `Returns`, `Raises`, `Example`). Les commentaires générés suivent le format
-AutoLispExt (`@Description`, `@Param`, `@Returns`, `@Remark`).
+AutoLispExt (`@Global`, `@Param`, `@Returns`).
 
 ## Documentation
 

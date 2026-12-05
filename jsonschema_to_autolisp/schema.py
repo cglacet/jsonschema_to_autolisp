@@ -131,7 +131,7 @@ def title(schema: Schema) -> str | None:
 def description(schema: Schema) -> str | None:
     """Retourne la description nettoyée d'un schéma.
 
-    Impact : alimente ``@Description`` et ``@Remark``.
+    Impact : alimente les titres et les descriptions générées.
 
     Args:
         schema: Nœud de schéma.

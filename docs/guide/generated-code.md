@@ -11,19 +11,18 @@ fonction est un simple lecteur, jamais un mutateur.
 ## Anatomie d'un accesseur
 
 ```lisp
-;|
-  @Description Full name.
-  @Param x Person object (list of pairs), 'null, or 'missing.
-  @Returns String, 'null, or 'missing.
-  @Remark Propriété JSON "name" de Person.
+;| @Global
+   Full name.
+   @Param donnee_person <Person object (list of pairs), 'null, 'missing> : Objet Person à parcourir. Exemple : `*donnee:person*`.
+   @Returns <String, 'null, 'missing> Champ JSON "name" dans Person.
 |;
-(defun person->name (x)
-  (jsc_get x "name")
+(defun person->name (donnee_person)
+  (jsc_get donnee_person "name")
 )
 ```
 
 - `person->name` est le nom public de l'accesseur.
-- `x` est l'objet à lire.
+- `donnee_person` est l'objet à lire ; son nom reprend le préfixe des données et le type attendu.
 - `jsc_get` gère les cas limites.
 - Le commentaire `;| ... |;` est compris par AutoLispExt pour l'aide et la
   complétion.
@@ -133,7 +132,7 @@ alors que `person->address->city` attend une personne. Ce cas est détaillé dan
 La clé JSON d'origine est conservée telle quelle :
 
 ```lisp
-(jsc_get x "deletedAt")
+(jsc_get donnee_person "deletedAt")
 ```
 
 Un préfixe optionnel s'applique aux accesseurs. Il est ajouté une seule fois au

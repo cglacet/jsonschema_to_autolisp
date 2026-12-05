@@ -10,18 +10,16 @@ from pathlib import Path
 from typing import Any
 
 from .emitters import _inline_text, _lisp_string
-from .names import identifier
+from .names import DEFAULT_DATA_PREFIX, identifier, validate_data_prefix
 from .version import __version__, repository_hash
 
 DEFAULT_ENCODING = "utf-8"
-DEFAULT_DATA_PREFIX = "donnee:"
 
 # Les symboles AutoLISP acceptent beaucoup de ponctuation, mais pas les
 # séparateurs de liste, les espaces ni les caractères de contrôle.
 _SYMBOL_KEY = re.compile(r"^[A-Za-z_][A-Za-z0-9_:<>*+/%=!$-]*$")
 _RESERVED_KEYS = {"nil", "t"}
 _ESCAPABLE_CONTROLS = {"\t", "\n", "\r"}
-_DATA_PREFIX = re.compile(r"^[A-Za-z_][A-Za-z0-9_:<>+/%=!$-]*$")
 
 
 def _is_symbol_key(key: str) -> bool:
@@ -69,35 +67,6 @@ def _string_literal(value: str) -> str:
 def _key_to_lisp(key: str, symbols: bool) -> str:
     """Retourne une clé sous forme de symbole ou de chaîne AutoLISP."""
     return key if symbols else _string_literal(key)
-
-
-def validate_data_prefix(prefix: str) -> str:
-    """Valide le préfixe des variables de données générées.
-
-    Args:
-        prefix: Préfixe brut, par exemple ``donnee:``.
-
-    Returns:
-        Le préfixe inchangé s'il est valide.
-
-    Raises:
-        ValueError: Si le préfixe ne forme pas un symbole AutoLISP valide.
-
-    Example:
-        ```python
-        >>> validate_data_prefix("donnee:")
-        'donnee:'
-        ```
-    """
-    if not prefix:
-        return prefix
-    if not _DATA_PREFIX.fullmatch(prefix):
-        raise ValueError(
-            "préfixe de données invalide : utiliser un nom de symbole "
-            "AutoLISP sans espace, astérisque, point, parenthèse, guillemet, "
-            "apostrophe, point-virgule, slash ni chevrons"
-        )
-    return prefix
 
 
 def data_variable_name(
@@ -316,7 +285,7 @@ def convert_json_data(
         assignment = f"(setq {variable} '{to_lisp(value)})"
         body = [*docstring, definition, "", "", assignment]
     else:
-        docstring = [";|", f"  @Description {description}", "|;"]
+        docstring = [";|", f"  {description}", "|;"]
         assignment = f"(setq {variable} '{to_lisp(value)})"
         body = [*docstring, assignment]
     return "\n".join([*lines, "", *body]) + "\n"

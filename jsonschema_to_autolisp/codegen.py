@@ -581,6 +581,8 @@ def _plan_project(  # noqa: PLR0913 - contexte du projet
         prefix=prefix,
         runtime_prefix=runtime_prefix,
         command_line=command_line,
+        data_prefix=data_prefix,
+        global_data=global_data,
     )
     accessor_names = frozenset(re.findall(r"(?m)^\(defun\s+([^\s()]+)", accessor_text))
     data_outputs = tuple(
@@ -753,12 +755,11 @@ def _loader_text(
             f';;;   (load "{loader_abs}")',
             f';;;   ({function_name} "{root_abs}")',
             "",
-            ";|",
-            "  @Description Charge le runtime, les accesseurs et les données.",
-            "  @Param dossier_codegen Répertoire racine de codegen, contenant",
-            "    les sous-répertoires schema, data et runtime.",
-            "  @Returns T si au moins un fichier a été chargé, nil sinon.",
-            "  @Remark Aucun chemin relatif au fichier courant n'est utilisé.",
+            ";| @Global",
+            "   Charge le runtime, les accesseurs et les données.",
+            "   @Param dossier_codegen <String> : Répertoire racine de codegen,",
+            "     contenant les sous-répertoires schema, data et runtime.",
+            "   @Returns <T, nil> T si au moins un fichier a été chargé, nil sinon.",
             "|;",
             signature,
             '  (setq base (vl-string-right-trim "\\\\/" dossier_codegen))',
@@ -1097,6 +1098,8 @@ def generate_project(  # noqa: PLR0913, PLR0915 - options de génération
         prefix=prefix,
         runtime_prefix=runtime_prefix,
         command_line=command,
+        data_prefix=data_prefix,
+        global_data=global_data,
     )
 
     accessor_candidates = re.findall(r"(?m)^\(defun\s+([^\s()]+)", accessor_text)

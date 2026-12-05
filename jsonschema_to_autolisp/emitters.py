@@ -8,7 +8,15 @@ from collections.abc import Iterable
 from pathlib import Path
 
 from .model import Field, TypeDef
-from .names import ACCESS_SEPARATOR, TYPE_SEPARATOR, reserve, validate_prefix
+from .names import (
+    ACCESS_SEPARATOR,
+    DEFAULT_DATA_PREFIX,
+    TYPE_SEPARATOR,
+    identifier,
+    reserve,
+    validate_data_prefix,
+    validate_prefix,
+)
 from .schema import Schema, is_array_schema, is_object_schema, pointer_append
 from .version import __version__, repository_hash
 
@@ -74,7 +82,7 @@ def _comment_text(text: str) -> str:
 def _inline_text(text: str) -> str:
     """Ramène un texte sur une seule ligne, sans caractères de contrôle.
 
-    Impact : produit les titres et les lignes ``@Param``/``@Remark``.
+    Impact : produit les titres et les lignes ``@Param``/``@Returns``.
 
     Args:
         text: Texte à aplatir.
@@ -308,36 +316,84 @@ def _returns_label(
         Un label incluant ``'null`` et ``'missing``.
     """
     labels = _dedupe([*_type_labels(schema, ref, item_ref), "'null", "'missing"])
-    return _join_or(labels)
+    return ", ".join(labels)
+
+
+def _argument_prefix(data_prefix: str) -> str:
+    """Retourne le préfixe d'argument sans le séparateur final."""
+    prefix = data_prefix[:-1] if data_prefix.endswith(":") else data_prefix
+    return prefix[:-1] if prefix.endswith("_") else prefix
+
+
+def _argument_name(data_prefix: str, type_name: str) -> str:
+    """Construit le nom du paramètre AutoLISP d'un accesseur."""
+    suffix = identifier(type_name)
+    prefix = _argument_prefix(data_prefix)
+    return f"{prefix}_{suffix}" if prefix else suffix
+
+
+def _example_variable(
+    data_prefix: str,
+    type_name: str,
+    *,
+    global_data: bool,
+) -> str:
+    """Construit un exemple de variable de données pour la documentation."""
+    name = f"{data_prefix}{identifier(type_name)}"
+    return f"*{name}*" if global_data else name
+
+
+def _json_path(keys: list[str]) -> str:
+    """Met en forme un chemin JSON pour la documentation."""
+    return ".".join(_lisp_string(key) for key in keys)
+
+
+def _parent_type_name(td: TypeDef) -> str | None:
+    """Retourne le nom du type parent d'un alias inline."""
+    if not td.path or TYPE_SEPARATOR not in td.name:
+        return None
+    parts = td.name.split(TYPE_SEPARATOR)
+    keep = len(parts) - len(td.path)
+    if keep < 1:
+        return None
+    return TYPE_SEPARATOR.join(parts[:keep])
 
 
 def _doc_comment(
     *,
     description: str,
-    param: str,
-    returns: str,
-    remark: str,
+    param_name: str,
+    param_type: str,
+    param_description: str,
+    returns_type: str,
+    returns_description: str,
 ) -> str:
     """Construit un commentaire de documentation au format AutoLispExt.
 
     Impact : construit le bloc de documentation placé avant chaque ``defun``.
 
     Args:
-        description: Description principale.
-        param: Description du paramètre ``x``.
-        returns: Description de la valeur retournée.
-        remark: Remarque complémentaire.
+        description: Description principale de la fonction.
+        param_name: Nom du paramètre.
+        param_type: Types acceptés par le paramètre, entre chevrons.
+        param_description: Description du paramètre.
+        returns_type: Types retournés, entre chevrons.
+        returns_description: Description du retour et correspondance JSON.
 
     Returns:
         Le bloc ``;| ... |;`` complet.
     """
-    lines = [";|"]
+    lines = [";| @Global"]
     description_lines = _doc_lines(description)
-    lines.append(f"  @Description {description_lines[0]}")
-    lines.extend(f"    {line}" for line in description_lines[1:])
-    lines.append(f"  @Param x {_sentence(_inline_text(param))}")
-    lines.append(f"  @Returns {_sentence(_inline_text(returns))}")
-    lines.append(f"  @Remark {_inline_text(remark)}")
+    lines.extend(f"   {line}" for line in description_lines)
+    lines.append(
+        f"   @Param {param_name} <{_inline_text(param_type)}> : "
+        f"{_sentence(_inline_text(param_description))}"
+    )
+    lines.append(
+        f"   @Returns <{_inline_text(returns_type)}> "
+        f"{_sentence(_inline_text(returns_description))}"
+    )
     lines.append("|;")
     return "\n".join(lines)
 
@@ -350,7 +406,10 @@ def _emit_accessor(
     *,
     path: list[str],
     param_display: str,
+    param_type_name: str,
     remark_display: str,
+    data_prefix: str,
+    global_data: bool,
 ) -> str:
     """Génère un accesseur et sa documentation.
 
@@ -364,7 +423,10 @@ def _emit_accessor(
         runtime_get: Nom préfixé de la fonction runtime de lecture.
         path: Clés JSON à traverser avant de lire la propriété.
         param_display: Nom lisible de l'objet attendu.
+        param_type_name: Nom du type attendu pour construire l'argument.
         remark_display: Nom lisible du type qui porte la propriété.
+        data_prefix: Préfixe des variables de données.
+        global_data: Indiquer que les variables de données sont globales.
 
     Returns:
         Le code AutoLISP du ``defun``.
@@ -372,19 +434,30 @@ def _emit_accessor(
     display = _inline_text(remark_display)
     param_display = _inline_text(param_display)
     field_description = field.description or f'Accès à la propriété "{field.key}".'
+    argument = _argument_name(data_prefix, param_type_name)
+    example = _example_variable(
+        data_prefix,
+        param_type_name,
+        global_data=global_data,
+    )
+    owner = _inline_text(td.parent_display) if path and td.parent_display else display
     doc = _doc_comment(
         description=field_description,
-        param=_join_or(
+        param_name=argument,
+        param_type=", ".join(
             [f"{param_display} object (list of pairs)", "'null", "'missing"]
         ),
-        returns=_returns_label(field.schema, field.ref, field.item_ref),
-        remark=f"Propriété JSON {_lisp_string(field.key)} de {display}.",
+        param_description=f"Objet {param_display} à parcourir. Exemple : `{example}`.",
+        returns_type=_returns_label(field.schema, field.ref, field.item_ref),
+        returns_description=(
+            f"Champ JSON {_json_path([*path, field.key])} dans {owner}."
+        ),
     )
-    access = "x"
+    access = argument
     for key in path:
         access = f"({runtime_get} {access} {_lisp_string(key)})"
     body = f"({runtime_get} {access} {_lisp_string(field.key)})"
-    return f"{doc}\n(defun {function_name} (x)\n  {body}\n)\n"
+    return f"{doc}\n(defun {function_name} ({argument})\n  {body}\n)\n"
 
 
 def _parent_accessor_prefix(td: TypeDef) -> str | None:
@@ -429,6 +502,8 @@ def _emit_type(
     used_names: dict[str, str],
     prefix: str,
     runtime_get: str,
+    data_prefix: str,
+    global_data: bool,
 ) -> str:
     """Génère tous les accesseurs d'un type objet.
 
@@ -443,6 +518,8 @@ def _emit_type(
             origine. Modifié sur place.
         prefix: Préfixe commun des accesseurs générés.
         runtime_get: Nom du helper de lecture du runtime.
+        data_prefix: Préfixe des variables de données.
+        global_data: Indiquer que les variables de données sont globales.
 
     Returns:
         Le groupe d'accesseurs, ou une chaîne vide si le type n'est pas objet.
@@ -473,11 +550,15 @@ def _emit_type(
                 runtime_get,
                 path=[],
                 param_display=td.display,
+                param_type_name=td.name,
                 remark_display=td.display,
+                data_prefix=data_prefix,
+                global_data=global_data,
             )
         )
 
     parent_prefix = _parent_accessor_prefix(td)
+    parent_type = _parent_type_name(td) or td.name
     if parent_prefix is not None:
         for field in td.fields:
             path = pointer_append(td.json_path, "properties", field.key)
@@ -494,7 +575,10 @@ def _emit_type(
                     runtime_get,
                     path=td.path,
                     param_display=td.parent_display or td.display,
+                    param_type_name=parent_type,
                     remark_display=td.display,
+                    data_prefix=data_prefix,
+                    global_data=global_data,
                 )
             )
 
@@ -621,6 +705,8 @@ def emit_document(  # noqa: PLR0913 - options d'en-tete
     runtime_prefix: str = DEFAULT_RUNTIME_PREFIX,
     runtime_at_end: bool = False,
     command_line: str | None = None,
+    data_prefix: str = DEFAULT_DATA_PREFIX,
+    global_data: bool = True,
 ) -> str:
     """Assemble le fichier AutoLISP final.
 
@@ -640,6 +726,8 @@ def emit_document(  # noqa: PLR0913 - options d'en-tete
         runtime_prefix: Préfixe des helpers du runtime.
         runtime_at_end: Placer le runtime après les accesseurs.
         command_line: Commande complète à rappeler dans l'en-tête.
+        data_prefix: Préfixe des variables de données.
+        global_data: Indiquer que les variables de données sont globales.
 
     Returns:
         Le contenu complet du fichier AutoLISP.
@@ -655,6 +743,7 @@ def emit_document(  # noqa: PLR0913 - options d'en-tete
     """
     prefix = validate_prefix(prefix)
     runtime_prefix = validate_prefix(runtime_prefix)
+    data_prefix = validate_data_prefix(data_prefix)
     parts = [
         ";;; Généré par jsonschema-to-autolisp. Ne pas modifier.",
         f";;; Version : {__version__}",
@@ -702,7 +791,14 @@ def emit_document(  # noqa: PLR0913 - options d'en-tete
     chunks = []
     runtime_get = f"{runtime_prefix}get"
     for td in types:
-        chunk = _emit_type(td, used_names, prefix, runtime_get)
+        chunk = _emit_type(
+            td,
+            used_names,
+            prefix,
+            runtime_get,
+            data_prefix,
+            global_data,
+        )
         if chunk:
             chunks.append(chunk.rstrip())
 

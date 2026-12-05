@@ -8,8 +8,10 @@ import unicodedata
 WORD_SEPARATOR = "_"
 TYPE_SEPARATOR = ":"
 ACCESS_SEPARATOR = "->"
+DEFAULT_DATA_PREFIX = "donnee:"
 
 _FORBIDDEN_PREFIX = re.compile(r"""[\s().'";/:<>]""")
+_DATA_PREFIX = re.compile(r"^[A-Za-z_][A-Za-z0-9_:<>+/%=!$-]*$")
 
 
 def _split_words(value: str) -> list[str]:
@@ -106,6 +108,35 @@ def validate_prefix(prefix: str) -> str:
             "préfixe invalide : utiliser un nom de symbole AutoLISP "
             "sans espace, point, parenthèse, guillemet, apostrophe, "
             "point-virgule, slash, deux-points ni chevrons"
+        )
+    return prefix
+
+
+def validate_data_prefix(prefix: str) -> str:
+    """Valide le préfixe des variables de données générées.
+
+    Args:
+        prefix: Préfixe brut, par exemple ``donnee:``.
+
+    Returns:
+        Le préfixe inchangé s'il est valide.
+
+    Raises:
+        ValueError: Si le préfixe ne forme pas un symbole AutoLISP valide.
+
+    Example:
+        ```python
+        >>> validate_data_prefix("donnee:")
+        'donnee:'
+        ```
+    """
+    if not prefix:
+        return prefix
+    if not _DATA_PREFIX.fullmatch(prefix):
+        raise ValueError(
+            "préfixe de données invalide : utiliser un nom de symbole "
+            "AutoLISP sans espace, astérisque, point, parenthèse, guillemet, "
+            "apostrophe, point-virgule, slash ni chevrons"
         )
     return prefix
 

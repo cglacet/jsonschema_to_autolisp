@@ -23,44 +23,49 @@ def schema() -> dict[str, Any]:
 
 def test_generated_names(schema: dict[str, Any]) -> None:
     output = generate(schema)
-    for name in (
-        "person->name",
-        "person->deleted_at",
-        "person->address",
-        "person:address->city",
-        "person->address->city",
-        "address->city",
-    ):
-        assert f"(defun {name} (x)" in output
+    expected = {
+        "person->name": "donnee_person",
+        "person->deleted_at": "donnee_person",
+        "person->address": "donnee_person",
+        "person:address->city": "donnee_person_address",
+        "person->address->city": "donnee_person",
+        "address->city": "donnee_address",
+    }
+    for name, argument in expected.items():
+        assert f"(defun {name} ({argument})" in output
 
 
 def test_accessor_uses_json_key(schema: dict[str, Any]) -> None:
     output = generate(schema)
-    assert '(jsc_get x "deletedAt")' in output
-    assert '(jsc_get x "previousAddresses")' in output
+    assert '(jsc_get donnee_person "deletedAt")' in output
+    assert '(jsc_get donnee_person "previousAddresses")' in output
 
 
 def test_inline_object_gets_synthetic_type(schema: dict[str, Any]) -> None:
     output = generate(schema)
-    assert "(defun person->address (x)" in output
-    assert "(defun person:address->city (x)" in output
-    assert "(defun person->address->city (x)" in output
+    assert "(defun person->address (donnee_person)" in output
+    assert "(defun person:address->city (donnee_person_address)" in output
+    assert "(defun person->address->city (donnee_person)" in output
 
 
 def test_nested_accessors_read_correct_objects(schema: dict[str, Any]) -> None:
     output = generate(schema)
-    assert ('(defun person:address->city (x)\n  (jsc_get x "city")\n)\n') in output
     assert (
-        "(defun person->address->city (x)\n"
-        '  (jsc_get (jsc_get x "address") "city")\n'
+        "(defun person:address->city (donnee_person_address)\n"
+        '  (jsc_get donnee_person_address "city")\n'
+        ")\n"
+    ) in output
+    assert (
+        "(defun person->address->city (donnee_person)\n"
+        '  (jsc_get (jsc_get donnee_person "address") "city")\n'
         ")\n"
     ) in output
 
 
 def test_ref_reuses_named_type(schema: dict[str, Any]) -> None:
     output = generate(schema)
-    assert "(defun address->city (x)" in output
-    assert "(defun person->office->city (x)" not in output
+    assert "(defun address->city (donnee_address)" in output
+    assert "(defun person->office->city (donnee_person)" not in output
 
 
 def test_inline_array_item_type_name() -> None:
@@ -78,9 +83,12 @@ def test_inline_array_item_type_name() -> None:
         },
     }
     output = generate(schema)
-    assert "(defun person->previous_addresses (x)" in output
-    assert "(defun person:previous_addresses->city (x)" in output
-    assert "(defun person->previous_addresses->city (x)" not in output
+    assert "(defun person->previous_addresses (donnee_person)" in output
+    assert (
+        "(defun person:previous_addresses->city (donnee_person_previous_addresses)"
+        in output
+    )
+    assert "(defun person->previous_addresses->city (donnee_person)" not in output
 
 
 def test_nested_inline_object_in_array_item_uses_item_relative_alias() -> None:
@@ -103,9 +111,15 @@ def test_nested_inline_object_in_array_item_uses_item_relative_alias() -> None:
         },
     }
     output = generate(schema)
-    assert "(defun person:previous_addresses:geo->lat (x)" in output
-    assert "(defun person:previous_addresses->geo->lat (x)" in output
-    assert "(defun person->previous_addresses->geo->lat (x)" not in output
+    assert (
+        "(defun person:previous_addresses:geo->lat "
+        "(donnee_person_previous_addresses_geo)"
+    ) in output
+    assert (
+        "(defun person:previous_addresses->geo->lat (donnee_person_previous_addresses)"
+        in output
+    )
+    assert "(defun person->previous_addresses->geo->lat (donnee_person)" not in output
 
 
 def test_accessor_count_matches_generated_defuns(schema: dict[str, Any]) -> None:
@@ -123,35 +137,42 @@ def test_scalar_definition_does_not_get_accessors(schema: dict[str, Any]) -> Non
 
 def test_docstring_standard(schema: dict[str, Any]) -> None:
     output = generate(schema)
-    assert ";|" in output
-    assert "  @Description Full name." in output
-    assert "  @Param x Person object (list of pairs), 'null, or 'missing." in output
-    assert "  @Returns String, 'null, or 'missing." in output
-    assert '  @Remark Propriété JSON "name" de Person.' in output
-    assert "|;\n(defun person->name (x)" in output
+    assert ";| @Global" in output
+    assert "   Full name." in output
+    assert (
+        "   @Param donnee_person <Person object (list of pairs), 'null, 'missing> : "
+        "Objet Person à parcourir. Exemple : `*donnee:person*`."
+    ) in output
+    assert (
+        "   @Returns <String, 'null, 'missing> Champ JSON \"name\" dans Person."
+    ) in output
+    assert "|;\n(defun person->name (donnee_person)" in output
 
 
 def test_defun_closing_paren_is_on_its_own_line(schema: dict[str, Any]) -> None:
     output = generate(schema)
-    assert '(defun person->name (x)\n  (jsc_get x "name")\n)\n' in output
-    assert "(defun jsc_string_p (x)\n  (eq (type x) 'STR)\n)\n" in output
+    assert (
+        '(defun person->name (donnee_person)\n  (jsc_get donnee_person "name")\n)\n'
+        in output
+    )
+    assert "(defun jsc_string_p (valeur)\n  (eq (type valeur) 'STR)\n)\n" in output
 
 
 def test_boolean_return_documentation(schema: dict[str, Any]) -> None:
     output = generate(schema)
-    assert "  @Returns 'true, 'false, 'null, or 'missing." in output
+    assert "  @Returns <'true, 'false, 'null, 'missing>" in output
 
 
 def test_array_return_documentation(schema: dict[str, Any]) -> None:
     output = generate(schema)
-    assert "  @Returns Array (list of String), 'null, or 'missing." in output
-    assert "  @Returns Array (list of Address object), 'null, or 'missing." in output
+    assert "  @Returns <Array (list of String), 'null, 'missing>" in output
+    assert "  @Returns <Array (list of Address object), 'null, 'missing>" in output
 
 
 def test_no_runtime(schema: dict[str, Any]) -> None:
     output = generate(schema, include_runtime=False)
     assert "(defun jsc_get" not in output
-    assert "(defun person->name (x)" in output
+    assert "(defun person->name (donnee_person)" in output
 
 
 def test_header_is_reproducible(schema: dict[str, Any]) -> None:
@@ -187,9 +208,9 @@ def test_schema_digest_ignores_key_order() -> None:
 
 def test_prefix_applies_to_accessors_only(schema: dict[str, Any]) -> None:
     output = generate(schema, prefix="schme_")
-    assert "(defun schme_person->name (x)" in output
-    assert "(defun jsc_get (obj key / pair)" in output
-    assert '(jsc_get x "name")' in output
+    assert "(defun schme_person->name (donnee_person)" in output
+    assert "(defun jsc_get (objet cle / paire)" in output
+    assert '(jsc_get donnee_person "name")' in output
     assert "schme_jsc_get" not in output
     assert ";;; Préfixe : schme_" in output
 
@@ -201,8 +222,8 @@ def test_runtime_prefix() -> None:
         "properties": {"name": {"type": "string"}},
     }
     output = generate(schema, runtime_prefix="rt_")
-    assert "(defun rt_get (obj key / pair)" in output
-    assert '(rt_get x "name")' in output
+    assert "(defun rt_get (objet cle / paire)" in output
+    assert '(rt_get donnee_person "name")' in output
     assert "jsc_get" not in output
     assert ";;; Préfixe runtime : rt_" in output
 
@@ -239,7 +260,7 @@ def test_nullable_array_documentation() -> None:
         },
     }
     output = generate(schema)
-    assert "  @Returns Array (list of String), 'null, or 'missing." in output
+    assert "  @Returns <Array (list of String), 'null, 'missing>" in output
 
 
 def test_root_ref_reuses_definition() -> None:
@@ -253,8 +274,8 @@ def test_root_ref_reuses_definition() -> None:
         },
     }
     output = generate(schema)
-    assert "(defun person->name (x)" in output
-    assert output.count("(defun person->name (x)") == 1
+    assert "(defun person->name (donnee_person)" in output
+    assert output.count("(defun person->name (donnee_person)") == 1
 
 
 def test_root_array_with_inline_items() -> None:
@@ -267,7 +288,7 @@ def test_root_array_with_inline_items() -> None:
         },
     }
     output = generate(schema)
-    assert "(defun people:item->name (x)" in output
+    assert "(defun people:item->name (donnee_people_item)" in output
 
 
 def test_root_name_collision_is_rejected() -> None:
@@ -300,8 +321,8 @@ def test_reference_chain_is_followed() -> None:
         },
     }
     output = generate(schema)
-    assert "(defun person->name (x)" in output
-    assert "  @Returns Name (String), 'null, or 'missing." in output
+    assert "(defun person->name (donnee_person)" in output
+    assert "  @Returns <Name (String), 'null, 'missing>" in output
 
 
 def test_root_reference_chain_is_followed() -> None:
@@ -316,8 +337,8 @@ def test_root_reference_chain_is_followed() -> None:
         },
     }
     output = generate(schema)
-    assert "(defun person->name (x)" in output
-    assert output.count("(defun person->name (x)") == 1
+    assert "(defun person->name (donnee_person)" in output
+    assert output.count("(defun person->name (donnee_person)") == 1
 
 
 def test_runtime_names_do_not_collide_with_accessors() -> None:
@@ -327,8 +348,8 @@ def test_runtime_names_do_not_collide_with_accessors() -> None:
         "properties": {"get": {"type": "string"}},
     }
     output = generate(schema)
-    assert "(defun jsc_get (obj key / pair)" in output
-    assert "(defun jsc->get (x)" in output
+    assert "(defun jsc_get (objet cle / paire)" in output
+    assert "(defun jsc->get (donnee_jsc)" in output
 
 
 def test_runtime_can_be_emitted_at_end(schema: dict[str, Any]) -> None:
@@ -370,7 +391,7 @@ def test_whitespace_only_title_uses_root() -> None:
         "properties": {"name": {"type": "string"}},
     }
     output = generate(schema)
-    assert "(defun root->name (x)" in output
+    assert "(defun root->name (donnee_root)" in output
 
 
 def test_draft7_definitions() -> None:
@@ -387,8 +408,8 @@ def test_draft7_definitions() -> None:
         },
     }
     output = generate(schema)
-    assert "(defun company->owner (x)" in output
-    assert "(defun person->name (x)" in output
+    assert "(defun company->owner (donnee_company)" in output
+    assert "(defun person->name (donnee_person)" in output
 
 
 def test_recursive_ref() -> None:
@@ -398,8 +419,8 @@ def test_recursive_ref() -> None:
         "properties": {"child": {"$ref": "#"}},
     }
     output = generate(schema)
-    assert "(defun node->child (x)" in output
-    assert "  @Returns Node object (list of pairs), 'null, or 'missing." in output
+    assert "(defun node->child (donnee_node)" in output
+    assert "  @Returns <Node object (list of pairs), 'null, 'missing>" in output
 
 
 def test_invalid_ref_raises_value_error() -> None:

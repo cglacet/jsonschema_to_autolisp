@@ -222,7 +222,7 @@ def test_generate_project_with_separate_runtime(tmp_path: Path) -> None:
     manifest_text = result.manifest_path.read_text(encoding="utf-8")
     assert "../runtime/codegen_runtime.lsp" in manifest_text
     assert "(defun jsc_get" not in accessor_text
-    assert "(rt_get x" in accessor_text
+    assert "(rt_get donnee_person" in accessor_text
     assert "(defun rt_get" in runtime_text
     assert "(defun jsc_get" not in runtime_text
 
@@ -341,7 +341,7 @@ def test_generate_project_validates_local_refs(tmp_path: Path) -> None:
 
     accessor_text = result.accessor_path.read_text(encoding="windows-1252")
     data_text = result.data_outputs[0].read_text(encoding="windows-1252")
-    assert "(defun address->city (x)" in accessor_text
+    assert "(defun address->city (donnee_address)" in accessor_text
     assert '(city . "Paris")' in data_text
 
 
@@ -520,6 +520,10 @@ def test_generate_project_supports_non_global_data(tmp_path: Path) -> None:
     assert "(setq app_data1 '(" in data_text
     assert "--data-prefix" in data_text
     assert "--no-global-data" in data_text
+
+    accessor_text = result.accessor_path.read_text(encoding="windows-1252")
+    assert "(defun person->name (app_person)" in accessor_text
+    assert "Exemple : `app_person`" in accessor_text
 
 
 def test_generate_project_rejects_docs_mixed_with_lisp(tmp_path: Path) -> None:

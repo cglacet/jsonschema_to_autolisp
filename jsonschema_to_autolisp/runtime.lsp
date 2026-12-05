@@ -9,128 +9,124 @@
 ;;; ou quand une valeur ne peut pas être parcourue.
 ;;; ---------------------------------------------------------------------------
 
-;|
-  @Description Retourne T quand X ressemble à un objet JSON (liste de paires).
-  @Param x Toute valeur.
-  @Returns T ou nil.
-  @Remark Vérifie la première entrée pour garder un coût constant avant assoc.
+;| @Global
+   Retourne T quand la valeur ressemble à un objet JSON (liste de paires).
+   @Param valeur <Any> : Toute valeur.
+   @Returns <T, nil> T si la valeur est un objet, nil sinon.
 |;
-(defun jsc_object_p (x)
-  (or (null x)
-      (and (listp x)
-           (listp (car x))
-           (or (eq (type (caar x)) 'STR)
-               (eq (type (caar x)) 'SYM))))
+(defun jsc_object_p (valeur)
+  (or (null valeur)
+      (and (listp valeur)
+           (listp (car valeur))
+           (or (eq (type (caar valeur)) 'STR)
+               (eq (type (caar valeur)) 'SYM))))
 )
 
-;|
-  @Description Compare deux clés en acceptant chaînes et symboles.
-  @Param a Première clé.
-  @Param b Deuxième clé.
-  @Returns T si les clés désignent le même nom.
-  @Remark Les symboles sont comparés sans tenir compte de la casse.
+;| @Global
+   Compare deux clés en acceptant chaînes et symboles.
+   @Param cle_a <String, Symbol> : Première clé.
+   @Param cle_b <String, Symbol> : Deuxième clé.
+   @Returns <T, nil> T si les clés désignent le même nom, nil sinon.
 |;
-(defun jsc_key_equal (a b)
+(defun jsc_key_equal (cle_a cle_b)
   (cond
-    ((and (eq (type a) 'STR) (eq (type b) 'STR))
-     (equal a b))
-    ((and (eq (type a) 'STR) (eq (type b) 'SYM))
-     (equal (strcase a) (strcase (vl-symbol-name b))))
-    ((and (eq (type a) 'SYM) (eq (type b) 'STR))
-     (equal (strcase (vl-symbol-name a)) (strcase b)))
-    ((and (eq (type a) 'SYM) (eq (type b) 'SYM))
-     (eq a b))
+    ((and (eq (type cle_a) 'STR) (eq (type cle_b) 'STR))
+     (equal cle_a cle_b))
+    ((and (eq (type cle_a) 'STR) (eq (type cle_b) 'SYM))
+     (equal (strcase cle_a) (strcase (vl-symbol-name cle_b))))
+    ((and (eq (type cle_a) 'SYM) (eq (type cle_b) 'STR))
+     (equal (strcase (vl-symbol-name cle_a)) (strcase cle_b)))
+    ((and (eq (type cle_a) 'SYM) (eq (type cle_b) 'SYM))
+     (eq cle_a cle_b))
     (T nil)
   )
 )
 
-;|
-  @Description Lit KEY dans un objet, en propageant les sentinelles.
-  @Param obj Objet (liste de paires), 'null, ou 'missing.
-  @Param key Clé chaîne ou symbole.
-  @Returns Valeur, 'null, ou 'missing.
-  @Remark Accepte les clés chaînes et symboles équivalentes.
+;| @Global
+   Lit une clé dans un objet en propageant les sentinelles.
+   @Param objet <Object (list of pairs), 'null, 'missing> : Objet JSON à parcourir.
+   @Param cle <String, Symbol> : Clé à lire.
+   @Returns <Any, 'null, 'missing> Valeur JSON associée à la clé.
 |;
-(defun jsc_get (obj key / pair)
+(defun jsc_get (objet cle / paire)
   (cond
-    ((eq obj 'missing) 'missing)
-    ((eq obj 'null) 'null)
-    ((not (jsc_object_p obj)) 'missing)
+    ((eq objet 'missing) 'missing)
+    ((eq objet 'null) 'null)
+    ((not (jsc_object_p objet)) 'missing)
     (T
-     (while (and obj (not (jsc_key_equal key (caar obj))))
-       (setq obj (cdr obj)))
-     (if (setq pair (car obj)) (cdr pair) 'missing))
+     (while (and objet (not (jsc_key_equal cle (caar objet))))
+       (setq objet (cdr objet)))
+     (if (setq paire (car objet)) (cdr paire) 'missing))
   )
 )
 
-;|
-  @Description Lit INDEX dans un tableau, comme nth mais sans erreur.
-  @Param lst Liste (tableau), 'null, ou 'missing.
-  @Param index Index entier.
-  @Returns Valeur, 'null, ou 'missing.
-  @Remark Vérifie la liste, l'index entier et les bornes ; nth ne le fait pas.
+;| @Global
+   Lit un index dans un tableau, comme nth mais sans erreur.
+   @Param liste <Array (list), 'null, 'missing> : Tableau JSON à parcourir.
+   @Param index <Integer> : Index entier à lire.
+   @Returns <Any, 'null, 'missing> Valeur JSON à l'index demandé.
 |;
-(defun jsc_nth (lst index)
+(defun jsc_nth (liste index)
   (cond
-    ((eq lst 'missing) 'missing)
-    ((eq lst 'null) 'null)
-    ((not (listp lst)) 'missing)
+    ((eq liste 'missing) 'missing)
+    ((eq liste 'null) 'null)
+    ((not (listp liste)) 'missing)
     ((not (eq (type index) 'INT)) 'missing)
     ((< index 0) 'missing)
-    ((< index (length lst)) (nth index lst))
+    ((< index (length liste)) (nth index liste))
     (T 'missing))
 )
 
-;|
-  @Description Retourne T quand X est une chaîne.
-  @Param x Toute valeur.
-  @Returns T ou nil.
+;| @Global
+   Retourne T quand la valeur est une chaîne.
+   @Param valeur <Any> : Toute valeur.
+   @Returns <T, nil> T si la valeur est une chaîne, nil sinon.
 |;
-(defun jsc_string_p (x)
-  (eq (type x) 'STR)
+(defun jsc_string_p (valeur)
+  (eq (type valeur) 'STR)
 )
 
-;|
-  @Description Retourne T quand X est un entier ou un réel.
-  @Param x Toute valeur.
-  @Returns T ou nil.
+;| @Global
+   Retourne T quand la valeur est un entier ou un réel.
+   @Param valeur <Any> : Toute valeur.
+   @Returns <T, nil> T si la valeur est un nombre, nil sinon.
 |;
-(defun jsc_number_p (x)
-  (or (eq (type x) 'INT) (eq (type x) 'REAL))
+(defun jsc_number_p (valeur)
+  (or (eq (type valeur) 'INT) (eq (type valeur) 'REAL))
 )
 
-;|
-  @Description Retourne T quand X est un entier.
-  @Param x Toute valeur.
-  @Returns T ou nil.
+;| @Global
+   Retourne T quand la valeur est un entier.
+   @Param valeur <Any> : Toute valeur.
+   @Returns <T, nil> T si la valeur est un entier, nil sinon.
 |;
-(defun jsc_integer_p (x)
-  (eq (type x) 'INT)
+(defun jsc_integer_p (valeur)
+  (eq (type valeur) 'INT)
 )
 
-;|
-  @Description Retourne T quand X est le symbole booléen true ou false.
-  @Param x Toute valeur.
-  @Returns T ou nil.
+;| @Global
+   Retourne T quand la valeur est le symbole booléen true ou false.
+   @Param valeur <Any> : Toute valeur.
+   @Returns <T, nil> T si la valeur est un booléen JSON, nil sinon.
 |;
-(defun jsc_boolean_p (x)
-  (or (eq x 'true) (eq x 'false))
+(defun jsc_boolean_p (valeur)
+  (or (eq valeur 'true) (eq valeur 'false))
 )
 
-;|
-  @Description Retourne T quand X est le symbole null.
-  @Param x Toute valeur.
-  @Returns T ou nil.
+;| @Global
+   Retourne T quand la valeur est le symbole null.
+   @Param valeur <Any> : Toute valeur.
+   @Returns <T, nil> T si la valeur est null, nil sinon.
 |;
-(defun jsc_null_p (x)
-  (eq x 'null)
+(defun jsc_null_p (valeur)
+  (eq valeur 'null)
 )
 
-;|
-  @Description Retourne T quand X est la sentinelle 'missing.
-  @Param x Toute valeur.
-  @Returns T ou nil.
+;| @Global
+   Retourne T quand la valeur est la sentinelle 'missing.
+   @Param valeur <Any> : Toute valeur.
+   @Returns <T, nil> T si la valeur est absente, nil sinon.
 |;
-(defun jsc_missing_p (x)
-  (eq x 'missing)
+(defun jsc_missing_p (valeur)
+  (eq valeur 'missing)
 )

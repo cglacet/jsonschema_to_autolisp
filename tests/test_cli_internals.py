@@ -94,7 +94,7 @@ def test_generate_writes_file_with_optional_dates(tmp_path: Path) -> None:
 
     assert generation.source_name == project_relative(schema_path)
     assert generation.text == text
-    assert "(defun person->name (x)" in text
+    assert "(defun person->name (donnee_person)" in text
     assert ";;; Date du schéma :" in text
     assert ";;; Date de génération :" in text
 
@@ -121,7 +121,7 @@ def test_generate_writes_to_stdout(
     )
 
     assert stdout.getvalue() == generation.text
-    assert "(defun person->name (x)" in stdout.getvalue()
+    assert "(defun person->name (donnee_person)" in stdout.getvalue()
 
 
 def test_summary_reports_generated_accessors(

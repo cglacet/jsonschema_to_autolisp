@@ -180,6 +180,7 @@ def test_non_global_data_has_no_stars_or_global_docstring() -> None:
 
     assert ";;; Variable : donnee:x" in text
     assert "@Global" not in text
+    assert "@Description" not in text
     assert "(setq donnee:x '(" in text
 
 
