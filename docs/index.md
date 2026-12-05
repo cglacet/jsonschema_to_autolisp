@@ -8,6 +8,13 @@ Générez des accesseurs AutoLISP typés depuis un JSON Schema, convertissez des
 données JSON en variables AutoLISP et produisez un workspace complet en une
 commande.
 
+Avec un [`codegen.toml`](guide/configuration.md) dans le répertoire courant,
+la commande complète se réduit à :
+
+```bash
+jsc2lsp codegen
+```
+
 !!! tip "Documentation en ligne"
 
     Pour une mise en page plus confortable, lisez cette documentation sur
