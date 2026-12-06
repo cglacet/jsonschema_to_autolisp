@@ -42,6 +42,8 @@ RUNTIME_SUFFIXES = {
     "boolean_p",
     "null_p",
     "missing_p",
+    "nil_missing",
+    "nil_null",
 }
 
 DEFAULT_OPT_NAMES = OptNames()
@@ -334,6 +336,9 @@ def _returns_label(
     schema: Schema,
     ref: TypeDef | None = None,
     item_ref: TypeDef | None = None,
+    *,
+    missing_as_nil: bool = False,
+    null_as_nil: bool = False,
 ) -> str:
     """Décrit la valeur retournée par un accesseur.
 
@@ -343,11 +348,20 @@ def _returns_label(
         schema: Schéma de la valeur.
         ref: Type nommé éventuellement associé.
         item_ref: Type des éléments pour un tableau.
+        missing_as_nil: Remplacer ``'missing`` par ``nil``.
+        null_as_nil: Remplacer ``'null`` par ``nil``.
 
     Returns:
-        Un label incluant ``'null`` et ``'missing``.
+        Un label incluant les sentinelles encore possibles.
     """
-    labels = _dedupe([*_type_labels(schema, ref, item_ref), "'null", "'missing"])
+    sentinels = []
+    if not null_as_nil:
+        sentinels.append("'null")
+    if not missing_as_nil:
+        sentinels.append("'missing")
+    if missing_as_nil or null_as_nil:
+        sentinels.append("nil")
+    labels = _dedupe([*_type_labels(schema, ref, item_ref), *sentinels])
     return ", ".join(labels)
 
 
@@ -430,11 +444,12 @@ def _doc_comment(
     return "\n".join(lines)
 
 
-def _emit_accessor(
+def _emit_accessor(  # noqa: PLR0913 - options de l'accesseur
     td: TypeDef,
     field: Field,
     function_name: str,
     runtime_get: str,
+    runtime_prefix: str,
     *,
     path: list[str],
     param_display: str,
@@ -442,6 +457,8 @@ def _emit_accessor(
     remark_display: str,
     data_prefix: str,
     global_data: bool,
+    missing_as_nil: bool = False,
+    null_as_nil: bool = False,
 ) -> str:
     """Génère un accesseur et sa documentation.
 
@@ -453,12 +470,15 @@ def _emit_accessor(
         field: Propriété lue par l'accesseur.
         function_name: Nom AutoLISP de la fonction.
         runtime_get: Nom préfixé de la fonction runtime de lecture.
+        runtime_prefix: Préfixe des helpers runtime.
         path: Clés JSON à traverser avant de lire la propriété.
         param_display: Nom lisible de l'objet attendu.
         param_type_name: Nom du type attendu pour construire l'argument.
         remark_display: Nom lisible du type qui porte la propriété.
         data_prefix: Préfixe des variables de données.
         global_data: Indiquer que les variables de données sont globales.
+        missing_as_nil: Remplacer ``'missing`` par ``nil``.
+        null_as_nil: Remplacer ``'null`` par ``nil``.
 
     Returns:
         Le code AutoLISP du ``defun``.
@@ -473,14 +493,25 @@ def _emit_accessor(
         global_data=global_data,
     )
     owner = _inline_text(td.parent_display) if path and td.parent_display else display
+    param_labels = [f"{param_display} object (list of pairs)"]
+    if not null_as_nil:
+        param_labels.append("'null")
+    if not missing_as_nil:
+        param_labels.append("'missing")
+    if missing_as_nil or null_as_nil:
+        param_labels.append("nil")
     doc = _doc_comment(
         description=field_description,
         param_name=argument,
-        param_type=", ".join(
-            [f"{param_display} object (list of pairs)", "'null", "'missing"]
-        ),
+        param_type=", ".join(param_labels),
         param_description=f"Objet {param_display} à parcourir. Exemple : `{example}`.",
-        returns_type=_returns_label(field.schema, field.ref, field.item_ref),
+        returns_type=_returns_label(
+            field.schema,
+            field.ref,
+            field.item_ref,
+            missing_as_nil=missing_as_nil,
+            null_as_nil=null_as_nil,
+        ),
         returns_description=(
             f"Champ JSON {_json_path([*path, field.key])} dans {owner}."
         ),
@@ -489,6 +520,10 @@ def _emit_accessor(
     for key in path:
         access = f"({runtime_get} {access} {_lisp_string(key)})"
     body = f"({runtime_get} {access} {_lisp_string(field.key)})"
+    if missing_as_nil:
+        body = f"({runtime_prefix}nil_missing {body})"
+    if null_as_nil:
+        body = f"({runtime_prefix}nil_null {body})"
     return f"{doc}\n(defun {function_name} ({argument})\n  {body}\n)\n"
 
 
@@ -626,8 +661,12 @@ def _emit_type(
     used_names: dict[str, str],
     prefix: str,
     runtime_get: str,
+    runtime_prefix: str,
     data_prefix: str,
     global_data: bool,
+    *,
+    missing_as_nil: bool = False,
+    null_as_nil: bool = False,
 ) -> str:
     """Génère tous les accesseurs d'un type objet.
 
@@ -642,8 +681,11 @@ def _emit_type(
             origine. Modifié sur place.
         prefix: Préfixe commun des accesseurs générés.
         runtime_get: Nom du helper de lecture du runtime.
+        runtime_prefix: Préfixe des helpers runtime.
         data_prefix: Préfixe des variables de données.
         global_data: Indiquer que les variables de données sont globales.
+        missing_as_nil: Remplacer ``'missing`` par ``nil``.
+        null_as_nil: Remplacer ``'null`` par ``nil``.
 
     Returns:
         Le groupe d'accesseurs, ou une chaîne vide si le type n'est pas objet.
@@ -668,12 +710,15 @@ def _emit_type(
                 spec.field,
                 function_name,
                 runtime_get,
+                runtime_prefix,
                 path=list(spec.path),
                 param_display=spec.param_display,
                 param_type_name=spec.param_type_name,
                 remark_display=spec.remark_display,
                 data_prefix=data_prefix,
                 global_data=global_data,
+                missing_as_nil=missing_as_nil,
+                null_as_nil=null_as_nil,
             )
         )
 
@@ -684,7 +729,13 @@ def _emit_type(
     return f"{title}\n{underline}\n" + "\n".join(chunks)
 
 
-def _runtime_text(runtime_prefix: str, opt_names: OptNames) -> str:
+def _runtime_text(
+    runtime_prefix: str,
+    opt_names: OptNames,
+    *,
+    missing_as_nil: bool = False,
+    null_as_nil: bool = False,
+) -> str:
     """Charge le runtime et applique les préfixes configurés.
 
     Impact : fournit le même bloc runtime aux accesseurs et au fichier séparé.
@@ -692,6 +743,8 @@ def _runtime_text(runtime_prefix: str, opt_names: OptNames) -> str:
     Args:
         runtime_prefix: Préfixe des helpers, déjà validé.
         opt_names: Noms des helpers optionnels.
+        missing_as_nil: Remplacer ``'missing`` par ``nil``.
+        null_as_nil: Remplacer ``'null`` par ``nil``.
 
     Returns:
         Le contenu du runtime, sans ligne vide finale.
@@ -715,6 +768,11 @@ def _runtime_text(runtime_prefix: str, opt_names: OptNames) -> str:
             )
         )
         runtime = pattern.sub(lambda match: changed[match.group(0)], runtime)
+    if missing_as_nil or null_as_nil:
+        runtime = runtime.replace(
+            "  (or (eq valeur 'missing) (eq valeur 'null))",
+            "  (or (eq valeur 'missing) (eq valeur 'null) (null valeur))",
+        )
     return runtime
 
 
@@ -723,6 +781,8 @@ def emit_runtime(
     source_name: str = "runtime.lsp",
     runtime_prefix: str = DEFAULT_RUNTIME_PREFIX,
     opt_names: OptNames | None = None,
+    missing_as_nil: bool = False,
+    null_as_nil: bool = False,
     generated_at: str | None = None,
     command_line: str | None = None,
 ) -> str:
@@ -735,6 +795,8 @@ def emit_runtime(
         source_name: Nom affiché dans l'en-tête.
         runtime_prefix: Préfixe des helpers du runtime.
         opt_names: Noms des helpers optionnels, ou ``None`` pour les défauts.
+        missing_as_nil: Remplacer ``'missing`` par ``nil``.
+        null_as_nil: Remplacer ``'null`` par ``nil``.
         generated_at: Date de génération à afficher, ou ``None``.
         command_line: Commande complète à rappeler dans l'en-tête.
 
@@ -777,7 +839,17 @@ def emit_runtime(
     )
     if generated_at:
         parts.append(f";;; Date de génération : {_inline_text(generated_at)}")
-    parts.extend(["", _runtime_text(runtime_prefix, opt_names)])
+    parts.extend(
+        [
+            "",
+            _runtime_text(
+                runtime_prefix,
+                opt_names,
+                missing_as_nil=missing_as_nil,
+                null_as_nil=null_as_nil,
+            ),
+        ]
+    )
     return "\n".join(parts).rstrip() + "\n"
 
 
@@ -821,6 +893,8 @@ def emit_document(  # noqa: PLR0913 - options d'en-tete
     prefix: str = "",
     runtime_prefix: str = DEFAULT_RUNTIME_PREFIX,
     opt_names: OptNames | None = None,
+    missing_as_nil: bool = False,
+    null_as_nil: bool = False,
     runtime_at_end: bool = False,
     command_line: str | None = None,
     data_prefix: str = DEFAULT_DATA_PREFIX,
@@ -843,6 +917,8 @@ def emit_document(  # noqa: PLR0913 - options d'en-tete
         prefix: Préfixe commun des accesseurs générés.
         runtime_prefix: Préfixe des helpers du runtime.
         opt_names: Noms des helpers optionnels, ou ``None`` pour les défauts.
+        missing_as_nil: Remplacer ``'missing`` par ``nil``.
+        null_as_nil: Remplacer ``'null`` par ``nil``.
         runtime_at_end: Placer le runtime après les accesseurs.
         command_line: Commande complète à rappeler dans l'en-tête.
         data_prefix: Préfixe des variables de données.
@@ -905,7 +981,12 @@ def emit_document(  # noqa: PLR0913 - options d'en-tete
 
     runtime = None
     if include_runtime:
-        runtime = _runtime_text(runtime_prefix, opt_names)
+        runtime = _runtime_text(
+            runtime_prefix,
+            opt_names,
+            missing_as_nil=missing_as_nil,
+            null_as_nil=null_as_nil,
+        )
         if not runtime_at_end:
             parts.extend([runtime, ""])
 
@@ -920,8 +1001,11 @@ def emit_document(  # noqa: PLR0913 - options d'en-tete
             used_names,
             prefix,
             runtime_get,
+            runtime_prefix,
             data_prefix,
             global_data,
+            missing_as_nil=missing_as_nil,
+            null_as_nil=null_as_nil,
         )
         if chunk:
             chunks.append(chunk.rstrip())

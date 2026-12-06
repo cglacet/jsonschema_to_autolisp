@@ -157,6 +157,8 @@ def test_example_configuration_is_complete() -> None:
         data_dict_prefix="dico_donnees:",
         data_id_field="id",
         global_data=True,
+        missing_as_nil=False,
+        null_as_nil=False,
         include_command=True,
         include_schema=False,
         source_date=False,

@@ -87,6 +87,8 @@ class CodegenOptions:
         runtime_prefix: Préfixe des helpers runtime.
         opt_names: Noms des helpers optionnels.
         functions_output: Fichier texte des fonctions générées, ou ``None``.
+        missing_as_nil: Remplacer ``'missing`` par ``nil`` dans les accesseurs.
+        null_as_nil: Remplacer ``'null`` par ``nil`` dans les accesseurs.
         encoding: Encodage des fichiers AutoLISP.
         include_command: Inclure la commande dans les en-têtes.
         include_schema: Inclure le schéma dans les accesseurs.
@@ -110,6 +112,8 @@ class CodegenOptions:
     runtime_prefix: str = DEFAULT_RUNTIME_PREFIX
     opt_names: OptNames = field(default_factory=OptNames)
     functions_output: Path | None = None
+    missing_as_nil: bool = False
+    null_as_nil: bool = False
     encoding: str = DEFAULT_CODEGEN_ENCODING
     include_command: bool = True
     include_schema: bool = False
@@ -348,6 +352,10 @@ def build_command_line(  # noqa: PLR0912 - options de la commande
         parts.extend(["--data-id-field", options.data_id_field])
     if not options.global_data:
         parts.append("--no-global-data")
+    if options.missing_as_nil:
+        parts.append("--missing-as-nil")
+    if options.null_as_nil:
+        parts.append("--null-as-nil")
     if not options.include_command:
         parts.append("--no-command")
     if options.include_schema:
@@ -585,6 +593,8 @@ def _plan_project(
         prefix=options.prefix,
         runtime_prefix=options.runtime_prefix,
         opt_names=options.opt_names,
+        missing_as_nil=options.missing_as_nil,
+        null_as_nil=options.null_as_nil,
         command_line=options.header_command,
         data_prefix=options.data_prefix,
         global_data=options.global_data,
@@ -1109,6 +1119,8 @@ def _write_project(
                     source_name=schema_source,
                     runtime_prefix=options.runtime_prefix,
                     opt_names=options.opt_names,
+                    missing_as_nil=options.missing_as_nil,
+                    null_as_nil=options.null_as_nil,
                     generated_at=generated_at_value,
                     command_line=header_command,
                 ),
@@ -1188,6 +1200,8 @@ def generate_project(  # noqa: PLR0913 - options de génération
     runtime_prefix: str = DEFAULT_RUNTIME_PREFIX,
     opt_names: OptNames | None = None,
     functions_output: str | Path | None = None,
+    missing_as_nil: bool = False,
+    null_as_nil: bool = False,
     encoding: str = DEFAULT_CODEGEN_ENCODING,
     include_command: bool = True,
     include_schema: bool = False,
@@ -1222,6 +1236,8 @@ def generate_project(  # noqa: PLR0913 - options de génération
         runtime_prefix: Préfixe des helpers runtime.
         opt_names: Noms des helpers optionnels.
         functions_output: Fichier texte des fonctions générées, ou ``None``.
+        missing_as_nil: Remplacer ``'missing`` par ``nil`` dans les accesseurs.
+        null_as_nil: Remplacer ``'null`` par ``nil`` dans les accesseurs.
         encoding: Encodage de tous les fichiers de sortie (windows-1252 par
             défaut).
         include_command: Inclure la commande dans les en-têtes.
@@ -1268,6 +1284,8 @@ def generate_project(  # noqa: PLR0913 - options de génération
             if functions_output is not None
             else None
         ),
+        missing_as_nil=missing_as_nil,
+        null_as_nil=null_as_nil,
         encoding=encoding,
         include_command=include_command,
         include_schema=include_schema,
@@ -1350,6 +1368,8 @@ def generate_workspace(  # noqa: PLR0913 - options du workspace
     runtime_prefix: str = DEFAULT_RUNTIME_PREFIX,
     opt_names: OptNames | None = None,
     functions_output: str | Path | None = None,
+    missing_as_nil: bool = False,
+    null_as_nil: bool = False,
     encoding: str = DEFAULT_CODEGEN_ENCODING,
     include_command: bool = True,
     include_schema: bool = False,
@@ -1382,6 +1402,8 @@ def generate_workspace(  # noqa: PLR0913 - options du workspace
             if functions_output is not None
             else None
         ),
+        missing_as_nil=missing_as_nil,
+        null_as_nil=null_as_nil,
         encoding=encoding,
         include_command=include_command,
         include_schema=include_schema,
@@ -1429,6 +1451,8 @@ def generate_workspace(  # noqa: PLR0913 - options du workspace
             runtime_prefix=runtime_prefix,
             opt_names=opt_names,
             functions_output=functions_output,
+            missing_as_nil=missing_as_nil,
+            null_as_nil=null_as_nil,
             encoding=encoding,
             include_command=include_command,
             include_schema=include_schema,
@@ -1512,6 +1536,8 @@ def generate_workspace(  # noqa: PLR0913 - options du workspace
             source_name=project_relative(workspace.root),
             runtime_prefix=options.runtime_prefix,
             opt_names=options.opt_names,
+            missing_as_nil=options.missing_as_nil,
+            null_as_nil=options.null_as_nil,
             generated_at=options.generated_at_value,
             command_line=options.header_command,
         ).encode(options.encoding)

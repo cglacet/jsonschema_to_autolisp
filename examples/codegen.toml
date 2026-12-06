@@ -74,6 +74,15 @@ data_id_field = "id"
 # Défaut : true.
 global_data = true
 
+# Remplacer la sentinelle 'missing par nil dans les accesseurs.
+# Attention : nil représente aussi les listes vides.
+# Défaut : false.
+missing_as_nil = false
+
+# Remplacer la sentinelle 'null par nil dans les accesseurs.
+# Défaut : false.
+null_as_nil = false
+
 # Inclure la commande de génération dans les en-têtes AutoLISP.
 # Défaut : true.
 include_command = true

@@ -225,6 +225,8 @@ Toutes ces options peuvent venir de la ligne de commande ou de
 | `--data-dict-prefix dico_app:` | préfixe du dictionnaire par ID (`dico_donnees:` par défaut) |
 | `--data-id-field uuid` | champ JSON servant d’identifiant (`id` par défaut) |
 | `--no-global-data` | retirer les étoiles et la ligne `@Global` |
+| `--missing-as-nil` | remplacer `'missing` par `nil` dans les accesseurs |
+| `--null-as-nil` | remplacer `'null` par `nil` dans les accesseurs |
 | `--runtime-prefix rt_` | préfixe des helpers runtime |
 | `--opt-is-none absent` | nom du helper `opt_is_none` |
 | `--opt-is-some present` | nom du helper `opt_is_some` |

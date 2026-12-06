@@ -171,3 +171,21 @@
     valeur
   )
 )
+
+;| @Global
+   Remplace la sentinelle 'missing par nil.
+   @Param valeur <Any> : Toute valeur.
+   @Returns <Any> nil si la valeur est 'missing, sinon la valeur.
+|;
+(defun jsc_nil_missing (valeur)
+  (if (eq valeur 'missing) nil valeur)
+)
+
+;| @Global
+   Remplace la sentinelle 'null par nil.
+   @Param valeur <Any> : Toute valeur.
+   @Returns <Any> nil si la valeur est 'null, sinon la valeur.
+|;
+(defun jsc_nil_null (valeur)
+  (if (eq valeur 'null) nil valeur)
+)

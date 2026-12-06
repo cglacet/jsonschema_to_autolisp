@@ -382,6 +382,8 @@ def _generate(  # noqa: PLR0913 - options de génération
     prefix: str,
     runtime_prefix: str,
     opt_names: OptNames | None = None,
+    missing_as_nil: bool = False,
+    null_as_nil: bool = False,
     runtime_at_end: bool = False,
     quiet: bool,
 ) -> Generation:
@@ -397,6 +399,8 @@ def _generate(  # noqa: PLR0913 - options de génération
         prefix: Préfixe commun des accesseurs générés.
         runtime_prefix: Préfixe des helpers du runtime.
         opt_names: Noms des helpers optionnels.
+        missing_as_nil: Remplacer ``'missing`` par ``nil``.
+        null_as_nil: Remplacer ``'null`` par ``nil``.
         runtime_at_end: Placer le runtime après les accesseurs.
         quiet: Désactiver la progression.
 
@@ -442,6 +446,8 @@ def _generate(  # noqa: PLR0913 - options de génération
             prefix=prefix,
             runtime_prefix=runtime_prefix,
             opt_names=opt_names,
+            missing_as_nil=missing_as_nil,
+            null_as_nil=null_as_nil,
             runtime_at_end=runtime_at_end,
         )
         destination = "Écriture" if output and output != "-" else "Sortie"
@@ -510,6 +516,22 @@ def run(  # noqa: PLR0913 - options de la CLI
             help="Nom du helper opt_expect (défaut : opt_expect).",
         ),
     ] = DEFAULT_OPT_EXPECT,
+    missing_as_nil: Annotated[
+        bool,
+        Parameter(
+            name=["--missing-as-nil"],
+            help="Remplacer 'missing par nil dans les accesseurs.",
+            negative="",
+        ),
+    ] = False,
+    null_as_nil: Annotated[
+        bool,
+        Parameter(
+            name=["--null-as-nil"],
+            help="Remplacer 'null par nil dans les accesseurs.",
+            negative="",
+        ),
+    ] = False,
     no_runtime: Annotated[
         bool,
         Parameter(
@@ -564,6 +586,8 @@ def run(  # noqa: PLR0913 - options de la CLI
         opt_is_some: Nom du helper opt_is_some.
         opt_or: Nom du helper opt_or.
         opt_expect: Nom du helper opt_expect.
+        missing_as_nil: Remplacer 'missing par nil.
+        null_as_nil: Remplacer 'null par nil.
         no_runtime: Ne pas inclure le runtime.
         include_schema: Inclure le schéma JSON en commentaire.
         source_date: Inclure la date de modification du schéma.
@@ -589,6 +613,8 @@ def run(  # noqa: PLR0913 - options de la CLI
             prefix=prefix,
             runtime_prefix=runtime_prefix,
             opt_names=opt_names,
+            missing_as_nil=missing_as_nil,
+            null_as_nil=null_as_nil,
             runtime_at_end=runtime_at_end,
             quiet=quiet,
         )
@@ -761,6 +787,22 @@ def codegen_project(  # noqa: PLR0912, PLR0913, PLR0915 - options de codegen
             negative="",
         ),
     ] = False,
+    missing_as_nil: Annotated[
+        bool | None,
+        Parameter(
+            name=["--missing-as-nil"],
+            negative="--no-missing-as-nil",
+            help="Remplacer 'missing par nil dans les accesseurs (défaut : non).",
+        ),
+    ] = None,
+    null_as_nil: Annotated[
+        bool | None,
+        Parameter(
+            name=["--null-as-nil"],
+            negative="--no-null-as-nil",
+            help="Remplacer 'null par nil dans les accesseurs (défaut : non).",
+        ),
+    ] = None,
     encoding: Annotated[
         str | None,
         Parameter(help="Encodage des fichiers de sortie (windows-1252 par défaut)."),
@@ -837,6 +879,8 @@ def codegen_project(  # noqa: PLR0912, PLR0913, PLR0915 - options de codegen
         opt_expect: Nom du helper opt_expect.
         functions_output: Fichier texte des fonctions générées.
         no_functions_output: Ne pas générer ce fichier.
+        missing_as_nil: Remplacer 'missing par nil.
+        null_as_nil: Remplacer 'null par nil.
         encoding: Encodage des fichiers de sortie.
         data_prefix: Préfixe des variables de données.
         data_list_prefix: Préfixe de la liste des données.
@@ -949,6 +993,16 @@ def codegen_project(  # noqa: PLR0912, PLR0913, PLR0915 - options de codegen
             config_values.global_data,
             True,
         )
+        missing_as_nil = _choose_value(
+            missing_as_nil,
+            config_values.missing_as_nil,
+            False,
+        )
+        null_as_nil = _choose_value(
+            null_as_nil,
+            config_values.null_as_nil,
+            False,
+        )
         include_command = _choose_value(
             include_command,
             config_values.include_command,
@@ -1006,6 +1060,8 @@ def codegen_project(  # noqa: PLR0912, PLR0913, PLR0915 - options de codegen
                         if functions_output is not None
                         else None
                     ),
+                    missing_as_nil=missing_as_nil,
+                    null_as_nil=null_as_nil,
                     encoding=encoding,
                     include_command=include_command,
                     include_schema=include_schema,
@@ -1030,6 +1086,8 @@ def codegen_project(  # noqa: PLR0912, PLR0913, PLR0915 - options de codegen
                     runtime_prefix=runtime_prefix,
                     opt_names=opt_names,
                     functions_output=functions_output,
+                    missing_as_nil=missing_as_nil,
+                    null_as_nil=null_as_nil,
                     encoding=encoding,
                     include_command=include_command,
                     include_schema=include_schema,
@@ -1054,6 +1112,8 @@ def codegen_project(  # noqa: PLR0912, PLR0913, PLR0915 - options de codegen
                     runtime_prefix=runtime_prefix,
                     opt_names=opt_names,
                     functions_output=functions_output,
+                    missing_as_nil=missing_as_nil,
+                    null_as_nil=null_as_nil,
                     encoding=encoding,
                     include_command=include_command,
                     include_schema=include_schema,

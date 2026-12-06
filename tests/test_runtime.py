@@ -144,6 +144,86 @@ def test_runtime_prefix_executes(velisp: str, tmp_path: Path) -> None:
     assert_lisp_ok(velisp, script, tmp_path)
 
 
+def test_missing_and_null_can_be_replaced_by_nil(
+    velisp: str,
+    tmp_path: Path,
+) -> None:
+    schema = {
+        "title": "Person",
+        "type": "object",
+        "properties": {"name": {"type": "string"}},
+    }
+    script = (
+        generate(schema, missing_as_nil=True, null_as_nil=True)
+        + """
+(if (not (null (person->name '((age . 42))))) (exit 1))
+(if (not (null (person->name 'null))) (exit 1))
+(if (not (opt_is_none nil)) (exit 1))
+(if (opt_is_some nil) (exit 1))
+(if (not (equal (opt_or nil "defaut") "defaut")) (exit 1))
+(if (not (eq (person->name '((name . false))) 'false)) (exit 1))
+(if (not (opt_is_some 'false)) (exit 1))
+(exit 0)
+"""
+    )
+    assert_lisp_ok(velisp, script, tmp_path)
+
+
+def test_missing_as_nil_keeps_null(velisp: str, tmp_path: Path) -> None:
+    schema = {
+        "title": "Person",
+        "type": "object",
+        "properties": {"name": {"type": "string"}},
+    }
+    script = (
+        generate(schema, missing_as_nil=True)
+        + """
+(if (not (null (person->name '((age . 42))))) (exit 1))
+(if (not (eq (person->name 'null) 'null)) (exit 1))
+(exit 0)
+"""
+    )
+    assert_lisp_ok(velisp, script, tmp_path)
+
+
+def test_null_as_nil_keeps_missing(velisp: str, tmp_path: Path) -> None:
+    schema = {
+        "title": "Person",
+        "type": "object",
+        "properties": {"name": {"type": "string"}},
+    }
+    script = (
+        generate(schema, null_as_nil=True)
+        + """
+(if (not (null (person->name 'null))) (exit 1))
+(if (not (eq (person->name '((age . 42))) 'missing)) (exit 1))
+(exit 0)
+"""
+    )
+    assert_lisp_ok(velisp, script, tmp_path)
+
+
+def test_nil_sentinels_with_prefixed_runtime(
+    velisp: str,
+    tmp_path: Path,
+) -> None:
+    schema = {
+        "title": "Person",
+        "type": "object",
+        "properties": {"name": {"type": "string"}},
+    }
+    script = (
+        generate(schema, runtime_prefix="rt_", missing_as_nil=True, null_as_nil=True)
+        + """
+(if (not (null (person->name '((age . 42))))) (exit 1))
+(if (not (null (person->name 'null))) (exit 1))
+(if (not (opt_is_none nil)) (exit 1))
+(exit 0)
+"""
+    )
+    assert_lisp_ok(velisp, script, tmp_path)
+
+
 def test_custom_opt_names_run_in_velisp(velisp: str, tmp_path: Path) -> None:
     schema = {
         "title": "Person",

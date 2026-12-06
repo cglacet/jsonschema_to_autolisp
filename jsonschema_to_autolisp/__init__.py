@@ -32,6 +32,8 @@ def generate(  # noqa: PLR0913 - options publiques
     prefix: str = "",
     runtime_prefix: str = DEFAULT_RUNTIME_PREFIX,
     opt_names: OptNames | None = None,
+    missing_as_nil: bool = False,
+    null_as_nil: bool = False,
     runtime_at_end: bool = False,
 ) -> str:
     """Génère le code AutoLISP correspondant à un schéma JSON.
@@ -50,6 +52,8 @@ def generate(  # noqa: PLR0913 - options publiques
         prefix: Préfixe commun des accesseurs générés.
         runtime_prefix: Préfixe des helpers du runtime.
         opt_names: Noms des helpers optionnels, ou ``None`` pour les défauts.
+        missing_as_nil: Remplacer ``'missing`` par ``nil``.
+        null_as_nil: Remplacer ``'null`` par ``nil``.
         runtime_at_end: Placer le runtime après les accesseurs.
 
     Returns:
@@ -78,5 +82,7 @@ def generate(  # noqa: PLR0913 - options publiques
         prefix=prefix,
         runtime_prefix=runtime_prefix,
         opt_names=opt_names,
+        missing_as_nil=missing_as_nil,
+        null_as_nil=null_as_nil,
         runtime_at_end=runtime_at_end,
     )

@@ -169,6 +169,18 @@ la page API ou la référence complète.
     `--opt-expect`, ou leurs clés `codegen.toml` ; voir
     [Valeurs optionnelles](guide/optional-values.md).
 
+??? question "Je veux que les accesseurs retournent `nil` au lieu de `'missing` ou `'null`."
+
+    Utilisez `--missing-as-nil` et/ou `--null-as-nil`, ou les clés
+    `missing_as_nil` et `null_as_nil` dans `codegen.toml`. Le remplacement est
+    appliqué par `_emit_accessor` dans
+    [`emitters.py`](dev/reference.md#jsonschema_to_autolisp.emitters) via les
+    helpers `jsc_nil_missing` et `jsc_nil_null` de
+    [`runtime.lsp`](https://github.com/cglacet/jsonschema_to_autolisp/blob/master/jsonschema_to_autolisp/runtime.lsp).
+
+    Attention : `nil` représente aussi les listes vides. Voir
+    [Valeurs optionnelles](guide/optional-values.md#remplacer-les-sentinelles-par-nil).
+
 ??? question "Je veux changer le comportement des tableaux ou ajouter un accesseur d’élément."
 
     [`to_lisp`](dev/api/json.md#jsonschema_to_autolisp.json_to_lisp.to_lisp)

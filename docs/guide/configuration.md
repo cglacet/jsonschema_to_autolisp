@@ -63,6 +63,19 @@ opt_or = "valeur_ou"
 opt_expect = "exiger"
 ```
 
+## Sentinelles remplacées par nil
+
+`missing_as_nil` et `null_as_nil` remplacent `'missing` et `'null` par `nil`
+dans les accesseurs générés. Les deux valent `false` par défaut.
+
+```toml
+missing_as_nil = false
+null_as_nil = false
+```
+
+Voir
+[Valeurs optionnelles](optional-values.md#remplacer-les-sentinelles-par-nil).
+
 ## Fichier des fonctions
 
 `functions_output` choisit le fichier texte qui liste les fonctions générées

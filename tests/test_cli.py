@@ -493,6 +493,87 @@ def test_codegen_command_reads_opt_names_from_toml(tmp_path: Path) -> None:
     assert "(defun exiger (valeur message)" in text
 
 
+def test_codegen_command_replaces_sentinels_by_nil(tmp_path: Path) -> None:
+    project = write_codegen_project(tmp_path / "project")
+    schema_output = tmp_path / "schema"
+    data_output = tmp_path / "data"
+    docs_output = tmp_path / "docs"
+    runtime = tmp_path / "runtime"
+
+    result = run_cli(
+        "codegen",
+        str(project),
+        "--schema-output",
+        str(schema_output),
+        "--data-output",
+        str(data_output),
+        "--docs-output",
+        str(docs_output),
+        "--runtime-output",
+        str(runtime),
+        "--missing-as-nil",
+        "--null-as-nil",
+        "--quiet",
+    )
+
+    assert result.returncode == 0, result.stderr
+    accessor = (schema_output / "person.schema.lsp").read_text(encoding="windows-1252")
+    runtime_text = (runtime / "codegen_runtime.lsp").read_text(encoding="windows-1252")
+    assert "jsc_nil_missing" in accessor
+    assert "jsc_nil_null" in accessor
+    assert "(or (eq valeur 'missing) (eq valeur 'null) (null valeur))" in runtime_text
+    assert "@Returns <String, nil>" in accessor
+
+
+def test_schema_command_replaces_sentinels_by_nil() -> None:
+    result = run_cli(
+        "-",
+        "--missing-as-nil",
+        "--null-as-nil",
+        input=json.dumps(
+            {
+                "title": "Person",
+                "type": "object",
+                "properties": {"name": {"type": "string"}},
+            }
+        ),
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert "jsc_nil_missing" in result.stdout
+    assert "jsc_nil_null" in result.stdout
+    assert "@Returns <String, nil>" in result.stdout
+
+
+def test_codegen_command_reads_sentinel_options_from_toml(tmp_path: Path) -> None:
+    write_codegen_project(tmp_path / "project")
+    write_codegen_config(
+        tmp_path,
+        source="project",
+        schema_output="out/schema",
+        data_output="out/data",
+        docs_output="out/docs",
+        runtime_output="out/runtime",
+        missing_as_nil=True,
+        null_as_nil=True,
+    )
+
+    result = run_cli(
+        "codegen",
+        "--quiet",
+        cwd=tmp_path,
+        disable_functions=False,
+    )
+
+    assert result.returncode == 0, result.stderr
+    accessor = (tmp_path / "out" / "schema" / "person.schema.lsp").read_text(
+        encoding="windows-1252"
+    )
+    assert "jsc_nil_missing" in accessor
+    assert "jsc_nil_null" in accessor
+    assert "@Returns <String, nil>" in accessor
+
+
 def test_codegen_command_writes_default_function_list(tmp_path: Path) -> None:
     project = write_codegen_project(tmp_path / "project")
     schema_output = tmp_path / "schema"
@@ -677,6 +758,8 @@ def test_codegen_command_help_lists_options() -> None:
         "--opt-expect",
         "--functions-output",
         "--no-functions-output",
+        "--missing-as-nil",
+        "--null-as-nil",
         "--encoding",
         "--data-prefix",
         "--data-list-prefix",

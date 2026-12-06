@@ -219,6 +219,8 @@ Options du projet `codegen` :
 - `--prefix`, `--runtime-prefix` ;
 - `--opt-is-none`, `--opt-is-some`, `--opt-or`, `--opt-expect` : noms des helpers
   optionnels, sans préfixe runtime ;
+- `--missing-as-nil`, `--null-as-nil` : remplacer `'missing` et `'null` par
+  `nil` dans les accesseurs générés ;
 - `--functions-output` : fichier texte des fonctions générées, par défaut
   `.vscode/codegen_fonctions_autolisp.txt` ;
 - `--no-functions-output` : ne pas générer ce fichier ;
@@ -245,10 +247,11 @@ par exemple `*liste_donnees:person*`. Si le schéma racine définit le champ
 d'identifiant configuré, ce fichier ajoute le dictionnaire
 `*dico_donnees:person*` et une fonction `*donnee:person*` qui retourne la donnée
 associée à un ID. Le runtime inclut aussi `opt_is_none`, `opt_is_some`, `opt_or`
-et `opt_expect` pour traiter `'missing` et `'null` côté client. `codegen` écrit
-aussi un fichier texte trié des fonctions générées pour l’autocomplétion VS Code,
-`.vscode/codegen_fonctions_autolisp.txt` par défaut. Sans `--runtime-output`,
-aucun runtime
+et `opt_expect` pour traiter `'missing` et `'null` côté client. Les options
+`missing_as_nil` et `null_as_nil` remplacent ces sentinelles par `nil` dans les
+accesseurs. `codegen` écrit aussi un fichier texte trié des fonctions générées
+pour l’autocomplétion VS Code, `.vscode/codegen_fonctions_autolisp.txt` par
+défaut. Sans `--runtime-output`, aucun runtime
 n'est produit et les accesseurs ne l'incluent pas. Un chargeur
 `codegen_loader.lsp` reste à la racine des accesseurs ; il définit
 `codegen_load`, dont le paramètre `dossier_codegen` est le répertoire racine des

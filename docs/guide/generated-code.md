@@ -89,6 +89,10 @@ helpers `opt_*` décrits dans
 (opt_expect (person->name person) "nom obligatoire")
 ```
 
+Les options `--missing-as-nil` et `--null-as-nil` peuvent aussi faire retourner
+`nil` directement aux accesseurs. Voir
+[Valeurs optionnelles](optional-values.md#remplacer-les-sentinelles-par-nil).
+
 ## Listes et dictionnaires de données
 
 `codegen` écrit un `data/index.lsp` par projet. Il contient les symboles des

@@ -30,6 +30,8 @@ _STRING_KEYS = {
 }
 _BOOL_KEYS = {
     "global_data",
+    "missing_as_nil",
+    "null_as_nil",
     "include_command",
     "include_schema",
     "source_date",
@@ -65,6 +67,8 @@ class CodegenConfig:
         data_dict_prefix: Préfixe du dictionnaire des données.
         data_id_field: Champ JSON utilisé comme identifiant.
         global_data: Utiliser des variables globales étoilées.
+        missing_as_nil: Remplacer ``'missing`` par ``nil``.
+        null_as_nil: Remplacer ``'null`` par ``nil``.
         include_command: Inclure la commande dans les fichiers générés.
         include_schema: Inclure le schéma dans les accesseurs.
         source_date: Inclure les dates de modification.
@@ -90,6 +94,8 @@ class CodegenConfig:
     data_dict_prefix: str | None = None
     data_id_field: str | None = None
     global_data: bool | None = None
+    missing_as_nil: bool | None = None
+    null_as_nil: bool | None = None
     include_command: bool | None = None
     include_schema: bool | None = None
     source_date: bool | None = None

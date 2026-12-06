@@ -95,6 +95,49 @@ Un défaut coûteux est donc calculé même quand la valeur est présente.
 Pour un défaut paresseux, il faudrait un helper `opt_or_else` ; il n’est pas
 encore généré.
 
+## Remplacer les sentinelles par nil
+
+Deux options remplacent automatiquement les sentinelles dans les accesseurs
+générés :
+
+| Option CLI | Clé TOML | Effet |
+|---|---|---|
+| `--missing-as-nil` | `missing_as_nil` | `'missing` devient `nil` |
+| `--null-as-nil` | `null_as_nil` | `'null` devient `nil` |
+
+```bash
+jsc2lsp codegen ./projet ... --missing-as-nil --null-as-nil
+```
+
+```toml
+missing_as_nil = true
+null_as_nil = true
+```
+
+Une fois activées :
+
+```lisp
+(person->name '((age . 42)))  ; nil au lieu de 'missing
+(person->name 'null)          ; nil au lieu de 'null
+(opt_is_none nil)             ; T
+(opt_is_some nil)             ; nil
+(opt_is_some 'false)          ; T
+```
+
+Les annotations `@Returns` sont ajustées : `nil` remplace les sentinelles
+concernées.
+
+!!! warning "nil est aussi une liste vide"
+
+    Le contrat représente déjà les tableaux et objets vides par `nil`. En
+    remplaçant `'missing` ou `'null`, vous ne pouvez plus distinguer une valeur
+    absente d’une liste vide. Laissez les options désactivées si cette
+    distinction compte.
+
+Ces options s’appliquent aux accesseurs générés. Les helpers runtime
+`jsc_get` et `jsc_nth` continuent de retourner les sentinelles lorsqu’ils sont
+appelés directement.
+
 ## Configurer les noms
 
 Les quatre noms sont configurés séparément, en CLI ou dans `codegen.toml`.
