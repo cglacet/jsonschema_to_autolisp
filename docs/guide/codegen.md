@@ -157,6 +157,14 @@ de son type :
 (mapcar 'eval *liste_donnees:client*)
 ```
 
+Si le schéma a un champ `id` à la racine, `index.lsp` ajoute un dictionnaire et
+une fonction de lecture par identifiant :
+
+```lisp
+(assoc 1 *dico_donnees:client*)  ; *donnee:client1*
+(*donnee:client* 1)              ; objet complet
+```
+
 Les accesseurs se lisent ensuite naturellement :
 
 ```lisp

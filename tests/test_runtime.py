@@ -218,6 +218,51 @@ def test_codegen_outputs_run_in_velisp(velisp: str, tmp_path: Path) -> None:
     assert_lisp_ok(velisp, script, tmp_path)
 
 
+def test_data_dictionary_getter_runs_in_velisp(velisp: str, tmp_path: Path) -> None:
+    project_dir = tmp_path / "project"
+    project_dir.mkdir()
+    (project_dir / "schema.json").write_text(
+        json.dumps(
+            {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "title": "Person",
+                "type": "object",
+                "properties": {
+                    "id": {"type": ["integer", "string"]},
+                    "name": {"type": "string"},
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    (project_dir / "data1.json").write_text(
+        json.dumps({"id": 1, "name": "Alice"}),
+        encoding="utf-8",
+    )
+    (project_dir / "data2.json").write_text(
+        json.dumps({"id": "b", "name": "Bob"}),
+        encoding="utf-8",
+    )
+    output = tmp_path / "out"
+    generate_project(
+        discover_project(project_dir),
+        schema_output_dir=output / "schema",
+        data_output_dir=output / "data",
+        docs_output_dir=output / "docs",
+        runtime_output=output / "codegen_runtime.lsp",
+        encoding="utf-8",
+    )
+    loader = output / "schema" / "codegen_loader.lsp"
+    script = f"""(load "{loader.as_posix()}")
+(codegen_load "{output.as_posix()}")
+(if (not (equal (person->name (*donnee:person* 1)) "Alice")) (exit 1))
+(if (not (equal (person->name (*donnee:person* "b")) "Bob")) (exit 1))
+(if (*donnee:person* 99) (exit 1))
+(exit 0)
+"""
+    assert_lisp_ok(velisp, script, tmp_path)
+
+
 def test_workspace_loaders_run_in_velisp(velisp: str, tmp_path: Path) -> None:
     workspace = tmp_path / "workspace"
     for directory, title, field, data_name in (

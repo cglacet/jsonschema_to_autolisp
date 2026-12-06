@@ -228,9 +228,12 @@ la page API ou la référence complète.
     [`data_dict_variable_name`](dev/api/json.md#jsonschema_to_autolisp.json_to_lisp.data_dict_variable_name),
     et le contenu est produit par `_data_index_text` dans
     [`codegen.py`](dev/reference.md#jsonschema_to_autolisp.codegen). Le
-    dictionnaire n’est généré que si le schéma contient le champ `id` configuré.
-    Utilisez `(mapcar 'eval *liste_donnees:person*)` pour parcourir les données
-    et `(assoc id *dico_donnees:person*)` pour en cibler une.
+    dictionnaire n’est généré que si le schéma contient le champ `id`
+    configuré. Utilisez `(mapcar 'eval *liste_donnees:person*)` pour parcourir
+    les données, `(assoc id *dico_donnees:person*)` pour retrouver la variable,
+    ou directement `(*donnee:person* id)` pour obtenir la donnée. Le nom de la
+    fonction suit `--data-prefix` et le type racine ; voir
+    [Listes et dictionnaires de données](guide/generated-code.md#listes-et-dictionnaires-de-donnees).
 
 ??? question "Je veux lier chaque fichier JSON source depuis les pages projet."
 

@@ -24,7 +24,9 @@ def loader_text(
     """Produit le chargeur AutoLISP commun aux projets et aux workspaces.
 
     Le chargeur parcourt récursivement les dossiers, charge tous les fichiers
-    ``.lsp`` sauf lui-même, puis charge le dossier de données.
+    ``.lsp`` sauf lui-même, puis charge le dossier de données. Dans chaque
+    dossier, ``index.lsp`` est chargé en dernier : ses fonctions de lecture par
+    ID remplacent ainsi les définitions factices des fichiers de données.
 
     Args:
         source_name: Nom affiché de la source.
@@ -73,13 +75,18 @@ def loader_text(
             "   @Param dossier <String> : Dossier à parcourir.",
             "   @Returns <T, nil> T si au moins un fichier a été chargé, nil sinon.",
             "|;",
-            "(defun codegen_load_dir (dossier / charge sous_dossier fichier)",
+            "(defun codegen_load_dir "
+            "(dossier / charge sous_dossier fichier index_fichier)",
             "  (setq charge nil)",
+            "  (setq index_fichier nil)",
             '  (foreach fichier (vl-directory-files dossier "*.lsp" 1)',
-            f'    (if (not (equal (strcase fichier) "{loader_name}"))',
-            "      (progn",
-            '        (load (strcat dossier "/" fichier))',
-            "        (setq charge T)",
+            '    (if (equal (strcase fichier) "INDEX.LSP")',
+            "      (setq index_fichier fichier)",
+            f'      (if (not (equal (strcase fichier) "{loader_name}"))',
+            "        (progn",
+            '          (load (strcat dossier "/" fichier))',
+            "          (setq charge T)",
+            "        )",
             "      )",
             "    )",
             "  )",
@@ -88,6 +95,12 @@ def loader_text(
             '      (if (codegen_load_dir (strcat dossier "/" sous_dossier))',
             "        (setq charge T)",
             "      )",
+            "    )",
+            "  )",
+            "  (if index_fichier",
+            "    (progn",
+            '      (load (strcat dossier "/" index_fichier))',
+            "      (setq charge T)",
             "    )",
             "  )",
             "  charge",

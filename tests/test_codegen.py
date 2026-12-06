@@ -190,6 +190,7 @@ def test_generate_project_without_runtime(  # noqa: PLR0915
         in data_index_text
     )
     assert "dico_donnees" not in data_index_text
+    assert "(defun *donnee:person* (id" not in data_index_text
     loader_text = result.loader_path.read_text(encoding="windows-1252")
     assert "(defun codegen_load_dir (dossier" in loader_text
     assert "(defun codegen_load (dossier_codegen" in loader_text
@@ -262,6 +263,9 @@ def test_generate_project_data_dictionary_with_id(tmp_path: Path) -> None:
     assert (
         '(setq *dico_donnees:person* \'((1 . *donnee:data1*) ("b" . *donnee:data2*)))'
     ) in text
+    assert "(defun *donnee:person* (id / entree)" in text
+    assert "(assoc id *dico_donnees:person*)" in text
+    assert "(vl-symbol-value (cdr entree))" in text
 
 
 def test_generate_project_custom_data_structures(tmp_path: Path) -> None:
@@ -304,6 +308,9 @@ def test_generate_project_custom_data_structures(tmp_path: Path) -> None:
     text = (tmp_path / "data" / "index.lsp").read_text(encoding="windows-1252")
     assert "(setq liste:person '(app:data1 app:data2))" in text
     assert '(setq dico:person \'(("a" . app:data1)))' in text
+    assert "(defun app:person (id / entree)" in text
+    assert "(assoc id dico:person)" in text
+    assert "@Global" in text
 
 
 def test_generate_project_rejects_list_dict_collision(tmp_path: Path) -> None:
@@ -330,6 +337,20 @@ def test_generate_project_rejects_empty_id_field(tmp_path: Path) -> None:
             data_output_dir=tmp_path / "data",
             docs_output_dir=tmp_path / "docs",
             data_id_field="",
+        )
+
+
+def test_generate_project_rejects_getter_dict_collision(tmp_path: Path) -> None:
+    project = discover_project(write_id_project(tmp_path / "project"))
+
+    with pytest.raises(ProjectError, match="fonction de lecture"):
+        generate_project(
+            project,
+            schema_output_dir=tmp_path / "schema",
+            data_output_dir=tmp_path / "data",
+            docs_output_dir=tmp_path / "docs",
+            data_prefix="x:",
+            data_dict_prefix="x:",
         )
 
 

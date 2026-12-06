@@ -182,6 +182,7 @@ class ProjectPlan:
         data_variable_sources: Sources des variables, indexées par variable.
         list_variable: Variable qui liste les données du type racine.
         dict_variable: Variable du dictionnaire par ID, si le schéma en définit un.
+        getter_variable: Fonction de lecture par ID, si le dictionnaire existe.
         dictionary_entries: Couples identifiant et variable du dictionnaire.
         root_type: Nom AutoLISP du type racine.
         codegen_root: Racine commune des sorties codegen.
@@ -203,6 +204,7 @@ class ProjectPlan:
     data_variable_sources: dict[str, Path]
     list_variable: str
     dict_variable: str | None
+    getter_variable: str | None
     dictionary_entries: list[tuple[object, str]]
     root_type: str
     codegen_root: Path
@@ -540,6 +542,14 @@ def _plan_project(
                 "variable de données"
             )
 
+    getter_variable = _data_getter_name(
+        root_type,
+        data_prefix=options.data_prefix,
+        global_data=options.global_data,
+        list_variable=list_variable,
+        dict_variable=dict_variable,
+    )
+
     dictionary_entries: list[tuple[object, str]] = []
     if dict_variable is not None:
         seen_ids: dict[str, str] = {}
@@ -575,6 +585,7 @@ def _plan_project(
         data_variable_sources=data_variable_sources,
         list_variable=list_variable,
         dict_variable=dict_variable,
+        getter_variable=getter_variable,
         dictionary_entries=dictionary_entries,
         root_type=root_type,
         codegen_root=codegen_root,
@@ -582,6 +593,61 @@ def _plan_project(
         type_names=frozenset(td.name for td in types),
         accessor_names=accessor_names,
     )
+
+
+def _data_getter_name(
+    root_type: str,
+    *,
+    data_prefix: str,
+    global_data: bool,
+    list_variable: str,
+    dict_variable: str | None,
+) -> str | None:
+    """Choisit le nom de la fonction de lecture par identifiant.
+
+    Args:
+        root_type: Nom AutoLISP du type racine.
+        data_prefix: Préfixe des variables de données.
+        global_data: Ajouter les étoiles des variables globales.
+        list_variable: Variable qui liste les données du type racine.
+        dict_variable: Variable du dictionnaire par ID, ou ``None``.
+
+    Returns:
+        Le nom de la fonction, ou ``None`` sans dictionnaire.
+
+    Raises:
+        ProjectError: Si le nom entre en collision avec la liste ou le
+            dictionnaire de données.
+
+    Example:
+        ```python
+        >>> _data_getter_name(
+        ...     "person",
+        ...     data_prefix="donnee:",
+        ...     global_data=True,
+        ...     list_variable="*liste_donnees:person*",
+        ...     dict_variable="*dico_donnees:person*",
+        ... )
+        '*donnee:person*'
+        ```
+    """
+    if dict_variable is None:
+        return None
+    getter = data_variable_name(
+        root_type,
+        prefix=data_prefix,
+        global_data=global_data,
+    )
+    for reserved, kind in (
+        (list_variable, "la liste"),
+        (dict_variable, "le dictionnaire"),
+    ):
+        if getter == reserved:
+            raise ProjectError(
+                f"{getter} : collision entre la fonction de lecture "
+                f"par ID et {kind} de données"
+            )
+    return getter
 
 
 def _root_has_field(schema: Schema, field: str) -> bool:
@@ -716,14 +782,16 @@ def _workspace_accessor_names(workspace: Workspace) -> dict[Path, str]:
     return names
 
 
-def _data_index_text(
+def _data_index_text(  # noqa: PLR0913 - options de l'index de données
     *,
     source_name: str,
     command_line: str | None,
     type_name: str,
+    type_display: str,
     variable: str,
     variables: list[str],
     dictionary: str | None,
+    getter: str | None,
     dictionary_entries: list[tuple[object, str]],
     id_field: str,
     global_data: bool,
@@ -735,9 +803,11 @@ def _data_index_text(
         source_name: Nom affiché du schéma source.
         command_line: Commande à rappeler dans l'en-tête, ou ``None``.
         type_name: Nom AutoLISP du type racine.
+        type_display: Nom lisible du type racine.
         variable: Nom de la variable qui contient la liste.
         variables: Variables de données à référencer.
         dictionary: Nom du dictionnaire, ou ``None`` si le schéma n'a pas d'ID.
+        getter: Nom de la fonction de lecture par ID, ou ``None``.
         dictionary_entries: Couples identifiant et variable de données.
         id_field: Nom du champ JSON utilisé comme identifiant.
         global_data: Utiliser des variables globales étoilées.
@@ -812,6 +882,28 @@ def _data_index_text(
             for key, entry_variable in dictionary_entries
         )
         lines.append(f"(setq {dictionary} '({entries}))")
+    if dictionary is not None and getter is not None:
+        lines.extend(["", ""])
+        getter_description = (
+            "Retourne la donnée du type "
+            f"`{_inline_text(type_display)}` associée à un identifiant."
+        )
+        returns = f"{_inline_text(type_display)} object (list of pairs), nil"
+        lines.extend(
+            [
+                ";| @Global",
+                f"   {getter_description}",
+                "   @Param id <Integer, String> : Identifiant présent dans le "
+                "dictionnaire.",
+                f"   @Returns <{returns}> : Donnée associée à `id`, ou nil.",
+                "|;",
+                f"(defun {getter} (id / entree)",
+                f"  (if (setq entree (assoc id {dictionary}))",
+                "    (vl-symbol-value (cdr entree))",
+                "  )",
+                ")",
+            ]
+        )
     return "\n".join(lines).rstrip() + "\n"
 
 
@@ -892,9 +984,13 @@ def _write_project(
                 source_name=schema_source,
                 command_line=header_command,
                 type_name=plan.root_type,
+                type_display=(
+                    prepared.types[0].display if prepared.types else plan.root_type
+                ),
                 variable=plan.list_variable,
                 variables=[variable for variable, _ in data_variable_manifest],
                 dictionary=plan.dict_variable,
+                getter=plan.getter_variable,
                 dictionary_entries=plan.dictionary_entries,
                 id_field=options.data_id_field,
                 global_data=options.global_data,

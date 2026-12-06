@@ -104,6 +104,15 @@ identifiant est ajouté :
 (assoc 1 *dico_donnees:person*) ; *donnee:data1*
 ```
 
+Lorsque le dictionnaire existe, `index.lsp` définit aussi une fonction de lecture
+par identifiant. Son nom suit le préfixe des données et le type racine :
+
+```lisp
+(*donnee:person* 1)                    ; objet de *donnee:data1*
+(person->name (*donnee:person* 1))     ; "Alice"
+(*donnee:person* 99)                   ; nil
+```
+
 Les fichiers qui n’ont pas d’identifiant restent dans la liste mais sont absents
 du dictionnaire.
 
@@ -112,11 +121,12 @@ Avec `--no-global-data`, les variables perdent leurs étoiles :
 ```lisp
 (setq liste_donnees:person '(donnee:data1 donnee:data2))
 (setq dico_donnees:person '((1 . donnee:data1)))
+(donnee:person 1)
 ```
 
-Les préfixes et le nom du champ se configurent avec `--data-list-prefix`,
-`--data-dict-prefix` et `--data-id-field`, ou leurs clés équivalentes dans
-`codegen.toml`.
+Les préfixes et le nom du champ se configurent avec `--data-prefix`,
+`--data-list-prefix`, `--data-dict-prefix` et `--data-id-field`, ou leurs clés
+équivalentes dans `codegen.toml`.
 
 ## Clés symboles ou chaînes
 

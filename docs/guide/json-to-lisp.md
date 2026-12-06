@@ -161,7 +161,8 @@ accès imbriqués.
     La commande `data` ne connaît pas le schéma et ne génère donc pas de liste
     par type. `codegen` écrit un `data/index.lsp` par projet, avec une liste
     `*liste_donnees:person*` et, si le schéma a un champ `id`, un dictionnaire
-    `*dico_donnees:person*`.
+    `*dico_donnees:person*` ainsi qu’une fonction de lecture
+    `*donnee:person*` par identifiant.
 
 ## Options
 

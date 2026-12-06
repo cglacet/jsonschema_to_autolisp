@@ -236,7 +236,10 @@ noms sont conservés : `data1.json` devient `data1.lsp`. Les accesseurs sont
 écrits à la racine de `--schema-output` en conservant le nom du schéma ; en cas
 de collision, le libellé du projet est ajouté en préfixe. Chaque projet reçoit
 aussi `data/index.lsp`, qui liste les variables de données de son type racine,
-par exemple `*liste_donnees:person*`. Sans `--runtime-output`, aucun runtime
+par exemple `*liste_donnees:person*`. Si le schéma racine définit le champ
+d'identifiant configuré, ce fichier ajoute le dictionnaire
+`*dico_donnees:person*` et une fonction `*donnee:person*` qui retourne la donnée
+associée à un ID. Sans `--runtime-output`, aucun runtime
 n'est produit et les accesseurs ne l'incluent pas. Un chargeur
 `codegen_loader.lsp` reste à la racine des accesseurs ; il définit
 `codegen_load`, dont le paramètre `dossier_codegen` est le répertoire racine des
