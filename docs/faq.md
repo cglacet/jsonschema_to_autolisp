@@ -154,6 +154,21 @@ la page API ou la référence complète.
     [`emitters.py`](dev/reference.md#jsonschema_to_autolisp.emitters) et le
     contrat décrit dans `AGENTS.md`.
 
+??? question "Je veux remplacer `'missing` par une valeur par défaut sans écrire de `if`."
+
+    Utilisez `jsc_default`, défini dans
+    [`runtime.lsp`](https://github.com/cglacet/jsonschema_to_autolisp/blob/master/jsonschema_to_autolisp/runtime.lsp) :
+
+    ```lisp
+    (jsc_default (person->name person) "inconnu")
+    ```
+
+    Il retourne le second argument quand la valeur est `'missing` ou `'null`.
+    `jsc_absent_p` teste ces deux sentinelles ; `jsc_missing_p` et
+    `jsc_null_p` permettent de les distinguer. Le préfixe suit
+    `--runtime-prefix` ; voir
+    [Sentinelles](guide/generated-code.md#sentinelles).
+
 ??? question "Je veux changer le comportement des tableaux ou ajouter un accesseur d’élément."
 
     [`to_lisp`](dev/api/json.md#jsonschema_to_autolisp.json_to_lisp.to_lisp)

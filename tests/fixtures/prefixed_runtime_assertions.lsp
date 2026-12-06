@@ -1,3 +1,5 @@
 (setq p '(("name" . "Alice")))
 (if (not (equal (person->name p) "Alice")) (exit 1))
+(if (not (equal (rt_default 'missing "defaut") "defaut")) (exit 1))
+(if (not (rt_absent_p 'null)) (exit 1))
 (exit 0)

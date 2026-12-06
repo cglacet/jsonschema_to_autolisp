@@ -130,3 +130,22 @@
 (defun jsc_missing_p (valeur)
   (eq valeur 'missing)
 )
+
+;| @Global
+   Retourne T quand la valeur est absente : 'missing ou 'null.
+   @Param valeur <Any> : Toute valeur.
+   @Returns <T, nil> T si la valeur est 'missing ou 'null, nil sinon.
+|;
+(defun jsc_absent_p (valeur)
+  (or (jsc_missing_p valeur) (jsc_null_p valeur))
+)
+
+;| @Global
+   Remplace une valeur absente par une valeur de remplacement.
+   @Param valeur <Any> : Valeur issue d'un accesseur.
+   @Param defaut <Any> : Valeur retournée si `valeur` est absente.
+   @Returns <Any> `valeur` si elle est présente, sinon `defaut`.
+|;
+(defun jsc_default (valeur defaut)
+  (if (jsc_absent_p valeur) defaut valeur)
+)

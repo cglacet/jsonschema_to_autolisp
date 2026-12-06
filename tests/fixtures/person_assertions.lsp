@@ -46,6 +46,12 @@
 (if (not (jsc_boolean_p 'false)) (exit 1))
 (if (not (jsc_null_p 'null)) (exit 1))
 (if (not (jsc_missing_p 'missing)) (exit 1))
+(if (not (jsc_absent_p 'missing)) (exit 1))
+(if (not (jsc_absent_p 'null)) (exit 1))
+(if (jsc_absent_p 'false) (exit 1))
+(if (not (equal (jsc_default 'missing "defaut") "defaut")) (exit 1))
+(if (not (equal (jsc_default 'null "defaut") "defaut")) (exit 1))
+(if (not (equal (jsc_default "valeur" "defaut") "valeur")) (exit 1))
 
 ; Explicit false stays false.
 (setq inactive '(("active" . false)))
