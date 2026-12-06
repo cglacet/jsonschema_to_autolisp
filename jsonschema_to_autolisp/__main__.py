@@ -27,6 +27,7 @@ from rich.table import Table
 
 from .codegen import (
     DEFAULT_CODEGEN_ENCODING,
+    DEFAULT_FUNCTIONS_OUTPUT,
     CodegenOptions,
     CodegenResult,
     WorkspaceResult,
@@ -651,7 +652,7 @@ def _required_option(name: str, value: str | None) -> str:
 
 
 @app.command(name="codegen")
-def codegen_project(  # noqa: PLR0913, PLR0915 - options de codegen
+def codegen_project(  # noqa: PLR0912, PLR0913, PLR0915 - options de codegen
     source: Annotated[
         str | None,
         Parameter(
@@ -741,6 +742,25 @@ def codegen_project(  # noqa: PLR0913, PLR0915 - options de codegen
             help="Nom du helper opt_expect (défaut : opt_expect).",
         ),
     ] = None,
+    functions_output: Annotated[
+        str | None,
+        Parameter(
+            name=["--functions-output"],
+            help=(
+                "Fichier texte des fonctions générées "
+                "(défaut : .vscode/codegen_fonctions_autolisp.txt)."
+            ),
+            allow_leading_hyphen=True,
+        ),
+    ] = None,
+    no_functions_output: Annotated[
+        bool,
+        Parameter(
+            name=["--no-functions-output"],
+            help="Ne pas générer le fichier texte des fonctions.",
+            negative="",
+        ),
+    ] = False,
     encoding: Annotated[
         str | None,
         Parameter(help="Encodage des fichiers de sortie (windows-1252 par défaut)."),
@@ -815,6 +835,8 @@ def codegen_project(  # noqa: PLR0913, PLR0915 - options de codegen
         opt_is_some: Nom du helper opt_is_some.
         opt_or: Nom du helper opt_or.
         opt_expect: Nom du helper opt_expect.
+        functions_output: Fichier texte des fonctions générées.
+        no_functions_output: Ne pas générer ce fichier.
         encoding: Encodage des fichiers de sortie.
         data_prefix: Préfixe des variables de données.
         data_list_prefix: Préfixe de la liste des données.
@@ -888,6 +910,15 @@ def codegen_project(  # noqa: PLR0913, PLR0915 - options de codegen
         )
         opt_names = OptNames(opt_is_none, opt_is_some, opt_or, opt_expect)
         opt_names.validate()
+        functions_output = _choose_value(
+            functions_output,
+            config_values.functions_output,
+            DEFAULT_FUNCTIONS_OUTPUT,
+        )
+        if no_functions_output:
+            functions_output = None
+        elif functions_output is not None and not functions_output.strip():
+            raise ValueError("functions_output ne peut pas être vide")
         encoding = _choose_value(
             encoding,
             config_values.encoding,
@@ -970,6 +1001,11 @@ def codegen_project(  # noqa: PLR0913, PLR0915 - options de codegen
                     prefix=prefix,
                     runtime_prefix=runtime_prefix,
                     opt_names=opt_names,
+                    functions_output=(
+                        Path(functions_output).expanduser()
+                        if functions_output is not None
+                        else None
+                    ),
                     encoding=encoding,
                     include_command=include_command,
                     include_schema=include_schema,
@@ -993,6 +1029,7 @@ def codegen_project(  # noqa: PLR0913, PLR0915 - options de codegen
                     prefix=prefix,
                     runtime_prefix=runtime_prefix,
                     opt_names=opt_names,
+                    functions_output=functions_output,
                     encoding=encoding,
                     include_command=include_command,
                     include_schema=include_schema,
@@ -1016,6 +1053,7 @@ def codegen_project(  # noqa: PLR0913, PLR0915 - options de codegen
                     prefix=prefix,
                     runtime_prefix=runtime_prefix,
                     opt_names=opt_names,
+                    functions_output=functions_output,
                     encoding=encoding,
                     include_command=include_command,
                     include_schema=include_schema,

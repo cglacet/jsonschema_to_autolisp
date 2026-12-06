@@ -234,6 +234,18 @@ la page API ou la référence complète.
     choisit le nom plat des accesseurs, avec un préfixe de projet en cas de
     collision. `_common_root` intervient pour les chemins de workspace.
 
+??? question "Je veux l’autocomplétion des fonctions générées dans VS Code."
+
+    `codegen` écrit `.vscode/codegen_fonctions_autolisp.txt` par défaut. Le
+    fichier contient un nom de fonction par ligne. `_function_names` collecte
+    les accesseurs, les getters de données, les helpers runtime et
+    `codegen_load` ; `_write_functions_file` écrit la liste triée dans
+    [`codegen.py`](dev/reference.md#jsonschema_to_autolisp.codegen).
+
+    Utilisez `--functions-output` pour changer le chemin, ou
+    `--no-functions-output` pour désactiver. La configuration VS Code est
+    décrite dans [Découverte des fonctions](guide/function-discovery.md).
+
 ??? question "Je veux retrouver toutes les données générées pour un type."
 
     [`generate_project`](dev/api/project.md#jsonschema_to_autolisp.codegen.generate_project)

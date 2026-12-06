@@ -152,6 +152,10 @@ Le runtime contient aussi les helpers `opt_is_none`, `opt_is_some`, `opt_or` et
 noms peuvent être changés avec `--opt-is-none`, `--opt-is-some`, `--opt-or` et
 `--opt-expect`.
 
+`codegen` écrit également `.vscode/codegen_fonctions_autolisp.txt`, la liste des
+fonctions générées pour l’autocomplétion VS Code. Voir
+[Découverte des fonctions](function-discovery.md).
+
 Le fichier `client1.lsp` définit la variable globale `*donnee:client1*`.
 Chaque projet reçoit aussi un `data/<projet>/index.lsp` qui liste les variables
 de son type :
@@ -226,6 +230,8 @@ Toutes ces options peuvent venir de la ligne de commande ou de
 | `--opt-is-some present` | nom du helper `opt_is_some` |
 | `--opt-or valeur_ou` | nom du helper `opt_or` |
 | `--opt-expect exiger` | nom du helper `opt_expect` |
+| `--functions-output chemin.txt` | fichier des fonctions pour l’autocomplétion (`.vscode/codegen_fonctions_autolisp.txt` par défaut) |
+| `--no-functions-output` | ne pas générer ce fichier |
 | `--encoding` | encodage des fichiers `.lsp` (`windows-1252` par défaut) |
 | `--no-command` | ne pas écrire la commande dans les en-têtes AutoLISP |
 | `--include-schema` | inclure le schéma dans le fichier d’accesseurs |

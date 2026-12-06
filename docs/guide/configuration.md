@@ -63,6 +63,18 @@ opt_or = "valeur_ou"
 opt_expect = "exiger"
 ```
 
+## Fichier des fonctions
+
+`functions_output` choisit le fichier texte qui liste les fonctions générées
+pour l’autocomplétion VS Code. Le défaut est
+`.vscode/codegen_fonctions_autolisp.txt`.
+
+```toml
+functions_output = ".vscode/codegen_fonctions_autolisp.txt"
+```
+
+Voir [Découverte des fonctions](function-discovery.md).
+
 ## Chemins
 
 !!! warning "Les chemins sont relatifs au répertoire courant"

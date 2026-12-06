@@ -22,6 +22,10 @@ docs_output = "autolisp/docs"
 # Défaut : aucun runtime.
 runtime_output = "autolisp/runtime"
 
+# Fichier texte listant les fonctions générées pour l'autocomplétion VS Code.
+# Défaut : ".vscode/codegen_fonctions_autolisp.txt".
+functions_output = ".vscode/codegen_fonctions_autolisp.txt"
+
 # Préfixe commun des accesseurs.
 # Défaut : "" (aucun préfixe).
 prefix = "schme_"

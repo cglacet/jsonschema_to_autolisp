@@ -26,6 +26,7 @@ nav = [
           { "Configuration du projet" = "guide/configuration.md" },
           { "Code généré" = "guide/generated-code.md" },
           { "Valeurs optionnelles" = "guide/optional-values.md" },
+          { "Découverte des fonctions" = "guide/function-discovery.md" },
           { "Schémas avancés" = "guide/advanced-schemas.md" },
           { "Ligne de commande" = "guide/cli.md" },
           { "Convertir des données JSON" = "guide/json-to-lisp.md" },

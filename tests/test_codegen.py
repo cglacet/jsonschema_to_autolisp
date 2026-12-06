@@ -890,3 +890,45 @@ def test_generate_project_rejects_duplicate_data_variables(tmp_path: Path) -> No
     assert str((project.directory / "a-b.json").resolve()) in message
     assert str((project.directory / "a_b.json").resolve()) in message
     assert not (tmp_path / "schema").exists()
+
+
+def test_generate_project_writes_function_list(tmp_path: Path) -> None:
+    project = discover_project(write_id_project(tmp_path / "project"))
+    functions = tmp_path / "functions.txt"
+
+    generate_project(
+        project,
+        schema_output_dir=tmp_path / "schema",
+        data_output_dir=tmp_path / "data",
+        docs_output_dir=tmp_path / "docs",
+        runtime_output=tmp_path / "runtime",
+        functions_output=functions,
+    )
+
+    names = functions.read_text(encoding="utf-8").splitlines()
+    assert names == sorted(names)
+    assert "person->name" in names
+    assert "*donnee:person*" in names
+    assert "jsc_get" in names
+    assert "opt_is_none" in names
+    assert "codegen_load" in names
+    assert "codegen_load_dir" not in names
+
+
+def test_generate_project_function_list_without_runtime(tmp_path: Path) -> None:
+    project = discover_project(write_id_project(tmp_path / "project"))
+    functions = tmp_path / "functions.txt"
+
+    generate_project(
+        project,
+        schema_output_dir=tmp_path / "schema",
+        data_output_dir=tmp_path / "data",
+        docs_output_dir=tmp_path / "docs",
+        functions_output=functions,
+    )
+
+    names = functions.read_text(encoding="utf-8").splitlines()
+    assert "person->name" in names
+    assert "jsc_get" not in names
+    assert "opt_or" not in names
+    assert "codegen_load" in names

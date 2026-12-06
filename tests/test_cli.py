@@ -19,12 +19,22 @@ def run_cli(
     *args: str,
     input: str | None = None,
     cwd: Path = ROOT,
+    disable_functions: bool = True,
 ) -> subprocess.CompletedProcess[str]:
     """Lance la CLI dans un processus séparé."""
+    command = list(args)
+    if (
+        disable_functions
+        and command
+        and command[0] == "codegen"
+        and "--functions-output" not in command
+        and "--no-functions-output" not in command
+    ):
+        command.append("--no-functions-output")
     env = os.environ.copy()
     env["PYTHONPATH"] = str(ROOT)
     return subprocess.run(
-        [sys.executable, "-m", "jsonschema_to_autolisp", *args],
+        [sys.executable, "-m", "jsonschema_to_autolisp", *command],
         cwd=cwd,
         capture_output=True,
         text=True,
@@ -483,6 +493,118 @@ def test_codegen_command_reads_opt_names_from_toml(tmp_path: Path) -> None:
     assert "(defun exiger (valeur message)" in text
 
 
+def test_codegen_command_writes_default_function_list(tmp_path: Path) -> None:
+    project = write_codegen_project(tmp_path / "project")
+    schema_output = tmp_path / "schema"
+    data_output = tmp_path / "data"
+    docs_output = tmp_path / "docs"
+    runtime = tmp_path / "runtime"
+
+    result = run_cli(
+        "codegen",
+        str(project),
+        "--schema-output",
+        str(schema_output),
+        "--data-output",
+        str(data_output),
+        "--docs-output",
+        str(docs_output),
+        "--runtime-output",
+        str(runtime),
+        "--quiet",
+        cwd=tmp_path,
+        disable_functions=False,
+    )
+
+    assert result.returncode == 0, result.stderr
+    functions = tmp_path / ".vscode" / "codegen_fonctions_autolisp.txt"
+    names = functions.read_text(encoding="utf-8").splitlines()
+    assert names == sorted(names)
+    assert "person->name" in names
+    assert "jsc_get" in names
+    assert "opt_or" in names
+    assert "codegen_load" in names
+    assert "codegen_load_dir" not in names
+
+
+def test_codegen_command_custom_function_list_path(tmp_path: Path) -> None:
+    project = write_codegen_project(tmp_path / "project")
+    output = tmp_path / "out"
+    functions = tmp_path / "symbols.txt"
+
+    result = run_cli(
+        "codegen",
+        str(project),
+        "--schema-output",
+        str(output / "schema"),
+        "--data-output",
+        str(output / "data"),
+        "--docs-output",
+        str(output / "docs"),
+        "--runtime-output",
+        str(output / "runtime"),
+        "--functions-output",
+        str(functions),
+        "--quiet",
+        cwd=tmp_path,
+        disable_functions=False,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert functions.is_file()
+    assert "person->name" in functions.read_text(encoding="utf-8").splitlines()
+
+
+def test_codegen_command_can_disable_function_list(tmp_path: Path) -> None:
+    project = write_codegen_project(tmp_path / "project")
+    output = tmp_path / "out"
+
+    result = run_cli(
+        "codegen",
+        str(project),
+        "--schema-output",
+        str(output / "schema"),
+        "--data-output",
+        str(output / "data"),
+        "--docs-output",
+        str(output / "docs"),
+        "--runtime-output",
+        str(output / "runtime"),
+        "--no-functions-output",
+        "--quiet",
+        cwd=tmp_path,
+        disable_functions=False,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert not (tmp_path / ".vscode" / "codegen_fonctions_autolisp.txt").exists()
+
+
+def test_codegen_command_reads_functions_output_from_toml(tmp_path: Path) -> None:
+    write_codegen_project(tmp_path / "project")
+    write_codegen_config(
+        tmp_path,
+        source="project",
+        schema_output="out/schema",
+        data_output="out/data",
+        docs_output="out/docs",
+        runtime_output="out/runtime",
+        functions_output="symbols.txt",
+    )
+
+    result = run_cli(
+        "codegen",
+        "--quiet",
+        cwd=tmp_path,
+        disable_functions=False,
+    )
+
+    assert result.returncode == 0, result.stderr
+    names = (tmp_path / "symbols.txt").read_text(encoding="utf-8").splitlines()
+    assert "person->name" in names
+    assert "jsc_get" in names
+
+
 def test_codegen_command_without_runtime(tmp_path: Path) -> None:
     project = write_codegen_project(tmp_path / "project")
     output = tmp_path / "output"
@@ -553,6 +675,8 @@ def test_codegen_command_help_lists_options() -> None:
         "--opt-is-some",
         "--opt-or",
         "--opt-expect",
+        "--functions-output",
+        "--no-functions-output",
         "--encoding",
         "--data-prefix",
         "--data-list-prefix",

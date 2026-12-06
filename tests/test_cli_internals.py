@@ -353,6 +353,7 @@ def test_codegen_project_direct(
             runtime_output=str(runtime),
             prefix="",
             runtime_prefix=cli.DEFAULT_RUNTIME_PREFIX,
+            no_functions_output=True,
             encoding="utf-8",
             include_schema=False,
             source_date=False,

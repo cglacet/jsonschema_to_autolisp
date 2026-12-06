@@ -106,6 +106,11 @@ valeur équivalente dans [`codegen.toml`](configuration.md).
 `--command` et `--no-command` contrôlent uniquement la présence de la commande
 dans les en-têtes AutoLISP générés.
 
+`codegen` écrit aussi `.vscode/codegen_fonctions_autolisp.txt` pour
+l’autocomplétion VS Code. Utilisez `--functions-output` pour changer le chemin
+ou `--no-functions-output` pour désactiver. Voir
+[Découverte des fonctions](function-discovery.md).
+
 ## Entrées et sorties
 
 Quand `stdout` n’est pas un terminal, la progression et le résumé disparaissent

@@ -21,6 +21,7 @@ _STRING_KEYS = {
     "opt_is_some",
     "opt_or",
     "opt_expect",
+    "functions_output",
     "encoding",
     "data_prefix",
     "data_list_prefix",
@@ -57,6 +58,7 @@ class CodegenConfig:
         opt_is_some: Nom du helper qui teste la présence.
         opt_or: Nom du helper valeur ou défaut.
         opt_expect: Nom du helper valeur ou erreur.
+        functions_output: Fichier texte des fonctions générées.
         encoding: Encodage des fichiers AutoLISP.
         data_prefix: Préfixe des variables de données.
         data_list_prefix: Préfixe de la liste des données.
@@ -81,6 +83,7 @@ class CodegenConfig:
     opt_is_some: str | None = None
     opt_or: str | None = None
     opt_expect: str | None = None
+    functions_output: str | None = None
     encoding: str | None = None
     data_prefix: str | None = None
     data_list_prefix: str | None = None
@@ -163,6 +166,7 @@ def load_codegen_config(path: Path) -> CodegenConfig:
                     "opt_is_some",
                     "opt_or",
                     "opt_expect",
+                    "functions_output",
                 }
                 and not value.strip()
             ):

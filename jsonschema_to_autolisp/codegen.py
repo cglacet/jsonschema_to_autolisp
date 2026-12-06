@@ -24,6 +24,7 @@ from .discovery import (
 )
 from .emitters import (
     DEFAULT_RUNTIME_PREFIX,
+    RUNTIME_SUFFIXES,
     _inline_text,
     accessor_count,
     emit_document,
@@ -67,6 +68,7 @@ from .version import __version__, repository_hash
 DEFAULT_RUNTIME_NAME = "codegen_runtime.lsp"
 DATA_INDEX_NAME = "index.lsp"
 DEFAULT_CODEGEN_ENCODING = "windows-1252"
+DEFAULT_FUNCTIONS_OUTPUT = ".vscode/codegen_fonctions_autolisp.txt"
 
 
 @dataclass(frozen=True)
@@ -84,6 +86,7 @@ class CodegenOptions:
         prefix: Préfixe des accesseurs.
         runtime_prefix: Préfixe des helpers runtime.
         opt_names: Noms des helpers optionnels.
+        functions_output: Fichier texte des fonctions générées, ou ``None``.
         encoding: Encodage des fichiers AutoLISP.
         include_command: Inclure la commande dans les en-têtes.
         include_schema: Inclure le schéma dans les accesseurs.
@@ -106,6 +109,7 @@ class CodegenOptions:
     prefix: str = ""
     runtime_prefix: str = DEFAULT_RUNTIME_PREFIX
     opt_names: OptNames = field(default_factory=OptNames)
+    functions_output: Path | None = None
     encoding: str = DEFAULT_CODEGEN_ENCODING
     include_command: bool = True
     include_schema: bool = False
@@ -352,6 +356,10 @@ def build_command_line(  # noqa: PLR0912 - options de la commande
         parts.append("--source-date")
     if options.generated_at:
         parts.append("--generated-at")
+    if options.functions_output is not None:
+        parts.extend(["--functions-output", str(options.functions_output)])
+    else:
+        parts.append("--no-functions-output")
     if options.quiet:
         parts.append("--quiet")
     return shlex.join(parts)
@@ -414,6 +422,52 @@ def _check_collisions(outputs: list[OutputFile]) -> None:
         return
     duplicates = sorted({str(path) for path in targets if targets.count(path) > 1})
     raise ProjectError("collision de fichiers de sortie : " + ", ".join(duplicates))
+
+
+def _function_names(
+    plans: list[ProjectPlan],
+    *,
+    options: CodegenOptions,
+    runtime_path: Path | None,
+    loader_written: bool,
+) -> list[str]:
+    """Collecte les fonctions AutoLISP générées pour l'autocomplétion.
+
+    Args:
+        plans: Projets générés.
+        options: Options effectives.
+        runtime_path: Runtime séparé écrit, ou ``None``.
+        loader_written: Un chargeur commun a été écrit.
+
+    Returns:
+        Les noms triés, sans doublon.
+
+    Impact : produit le fichier texte utilisé par les extensions VS Code.
+    """
+    names: set[str] = set()
+    for plan in plans:
+        names.update(plan.accessor_names)
+        if plan.getter_variable is not None:
+            names.add(plan.getter_variable)
+    if runtime_path is not None:
+        names.update(f"{options.runtime_prefix}{suffix}" for suffix in RUNTIME_SUFFIXES)
+        names.update(name for _, name in options.opt_names.entries())
+    if loader_written:
+        names.add(LOADER_FUNCTION)
+    return sorted(names)
+
+
+def _write_functions_file(path: Path, names: list[str]) -> None:
+    """Écrit un nom de fonction par ligne.
+
+    Args:
+        path: Fichier texte de sortie.
+        names: Noms triés à écrire.
+
+    Impact : fournit une liste lisible par les extensions d'autocomplétion.
+    """
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("".join(f"{name}\n" for name in names), encoding="utf-8")
 
 
 def _check_opt_name_collisions(
@@ -1133,6 +1187,7 @@ def generate_project(  # noqa: PLR0913 - options de génération
     prefix: str = "",
     runtime_prefix: str = DEFAULT_RUNTIME_PREFIX,
     opt_names: OptNames | None = None,
+    functions_output: str | Path | None = None,
     encoding: str = DEFAULT_CODEGEN_ENCODING,
     include_command: bool = True,
     include_schema: bool = False,
@@ -1166,6 +1221,7 @@ def generate_project(  # noqa: PLR0913 - options de génération
         prefix: Préfixe commun des accesseurs.
         runtime_prefix: Préfixe des helpers runtime.
         opt_names: Noms des helpers optionnels.
+        functions_output: Fichier texte des fonctions générées, ou ``None``.
         encoding: Encodage de tous les fichiers de sortie (windows-1252 par
             défaut).
         include_command: Inclure la commande dans les en-têtes.
@@ -1207,6 +1263,11 @@ def generate_project(  # noqa: PLR0913 - options de génération
         prefix=prefix,
         runtime_prefix=runtime_prefix,
         opt_names=opt_names or OptNames(),
+        functions_output=(
+            Path(functions_output).expanduser()
+            if functions_output is not None
+            else None
+        ),
         encoding=encoding,
         include_command=include_command,
         include_schema=include_schema,
@@ -1259,12 +1320,23 @@ def generate_project(  # noqa: PLR0913 - options de génération
             Path(manifest_path).expanduser() if manifest_path is not None else None
         ),
     )
-    return _write_project(
+    result = _write_project(
         plan,
         options=options,
         loader_path=resolved_loader_path,
         write_loader=write_loader,
     )
+    if write_loader and options.functions_output is not None:
+        _write_functions_file(
+            options.functions_output,
+            _function_names(
+                [plan],
+                options=options,
+                runtime_path=runtime_path,
+                loader_written=True,
+            ),
+        )
+    return result
 
 
 def generate_workspace(  # noqa: PLR0913 - options du workspace
@@ -1277,6 +1349,7 @@ def generate_workspace(  # noqa: PLR0913 - options du workspace
     prefix: str = "",
     runtime_prefix: str = DEFAULT_RUNTIME_PREFIX,
     opt_names: OptNames | None = None,
+    functions_output: str | Path | None = None,
     encoding: str = DEFAULT_CODEGEN_ENCODING,
     include_command: bool = True,
     include_schema: bool = False,
@@ -1304,6 +1377,11 @@ def generate_workspace(  # noqa: PLR0913 - options du workspace
         prefix=prefix,
         runtime_prefix=runtime_prefix,
         opt_names=opt_names or OptNames(),
+        functions_output=(
+            Path(functions_output).expanduser()
+            if functions_output is not None
+            else None
+        ),
         encoding=encoding,
         include_command=include_command,
         include_schema=include_schema,
@@ -1350,6 +1428,7 @@ def generate_workspace(  # noqa: PLR0913 - options du workspace
             prefix=prefix,
             runtime_prefix=runtime_prefix,
             opt_names=opt_names,
+            functions_output=functions_output,
             encoding=encoding,
             include_command=include_command,
             include_schema=include_schema,
@@ -1470,6 +1549,17 @@ def generate_workspace(  # noqa: PLR0913 - options du workspace
         ),
         encoding="utf-8",
     )
+
+    if options.functions_output is not None:
+        _write_functions_file(
+            options.functions_output,
+            _function_names(
+                plans,
+                options=options,
+                runtime_path=runtime_path,
+                loader_written=True,
+            ),
+        )
 
     return WorkspaceResult(
         workspace=workspace,

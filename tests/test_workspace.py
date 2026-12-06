@@ -347,3 +347,26 @@ def test_workspace_rejects_data_variable_collisions(tmp_path: Path) -> None:
     assert str((root / "one" / "data1.json").resolve()) in message
     assert str((root / "two" / "data1.json").resolve()) in message
     assert not (tmp_path / "schema").exists()
+
+
+def test_workspace_writes_single_function_list(tmp_path: Path) -> None:
+    workspace = discover_workspace(write_workspace(tmp_path / "workspace"))
+    functions = tmp_path / "functions.txt"
+
+    generate_workspace(
+        workspace,
+        schema_output_dir=tmp_path / "out" / "schema",
+        data_output_dir=tmp_path / "out" / "data",
+        docs_output_dir=tmp_path / "out" / "docs",
+        runtime_output=tmp_path / "out" / "runtime",
+        functions_output=functions,
+    )
+
+    names = functions.read_text(encoding="utf-8").splitlines()
+    assert names == sorted(names)
+    assert "client->name" in names
+    assert "invoice->amount" in names
+    assert "jsc_get" in names
+    assert "opt_or" in names
+    assert "codegen_load" in names
+    assert names.count("codegen_load") == 1
