@@ -156,18 +156,18 @@ la page API ou la référence complète.
 
 ??? question "Je veux remplacer `'missing` par une valeur par défaut sans écrire de `if`."
 
-    Utilisez `jsc_default`, défini dans
+    Utilisez `opt_or`, défini dans
     [`runtime.lsp`](https://github.com/cglacet/jsonschema_to_autolisp/blob/master/jsonschema_to_autolisp/runtime.lsp) :
 
     ```lisp
-    (jsc_default (person->name person) "inconnu")
+    (opt_or (person->name person) "inconnu")
     ```
 
     Il retourne le second argument quand la valeur est `'missing` ou `'null`.
-    `jsc_absent_p` teste ces deux sentinelles ; `jsc_missing_p` et
-    `jsc_null_p` permettent de les distinguer. Le préfixe suit
-    `--runtime-prefix` ; voir
-    [Sentinelles](guide/generated-code.md#sentinelles).
+    `opt_is_none` et `opt_is_some` testent ces deux sentinelles. Les noms se
+    configurent avec `--opt-or`, `--opt-is-none`, `--opt-is-some` et
+    `--opt-expect`, ou leurs clés `codegen.toml` ; voir
+    [Valeurs optionnelles](guide/optional-values.md).
 
 ??? question "Je veux changer le comportement des tableaux ou ajouter un accesseur d’élément."
 

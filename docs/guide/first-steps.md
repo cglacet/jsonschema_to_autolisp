@@ -106,7 +106,8 @@ C’est là que les sentinelles sont utiles :
 !!! tip "Tester sans confondre les cas"
 
     `(eq valeur 'missing)` distingue une valeur absente d’un `null`, d’un
-    booléen ou d’une liste vide.
+    booléen ou d’une liste vide. Pour traiter les deux sentinelles ensemble,
+    voir [Valeurs optionnelles](optional-values.md).
 
 ## Essayez dans le navigateur
 

@@ -85,6 +85,10 @@ préfixes et les options sont dans
 | `-o`, `--output` | fichier de sortie |
 | `--prefix schme_` | préfixe les accesseurs : `schme_person->name` |
 | `--runtime-prefix rt_` | renomme les helpers runtime : `rt_get`, `rt_nth`, etc. |
+| `--opt-is-none absent` | renomme le helper `opt_is_none` |
+| `--opt-is-some present` | renomme le helper `opt_is_some` |
+| `--opt-or valeur_ou` | renomme le helper `opt_or` |
+| `--opt-expect exiger` | renomme le helper `opt_expect` |
 | `--no-runtime` | ne pas inclure le runtime |
 | `--include-schema` | inclure le schéma JSON en commentaire |
 | `--source-date` | inclure la date de modification du schéma |

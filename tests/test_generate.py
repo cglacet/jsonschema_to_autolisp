@@ -17,6 +17,7 @@ from jsonschema_to_autolisp.emitters import (
     accessor_count,
     accessor_groups,
 )
+from jsonschema_to_autolisp.names import OptNames
 
 FIXTURE = Path(__file__).parent / "fixtures" / "person.schema.json"
 
@@ -519,3 +520,38 @@ def test_collision_paths_escape_json_pointer_tokens() -> None:
     message = str(exc_info.value)
     assert "#/properties/a~1b" in message
     assert "#/properties/a~0b" in message
+
+
+def test_custom_opt_names_replace_runtime_helpers(schema: dict[str, Any]) -> None:
+    output = generate(
+        schema,
+        opt_names=OptNames(
+            is_none="absent",
+            is_some="present",
+            or_="ou",
+            expect="exiger",
+        ),
+    )
+
+    assert "(defun absent (valeur)" in output
+    assert "(defun present (valeur)" in output
+    assert "(defun ou (valeur defaut)" in output
+    assert "(defun exiger (valeur message)" in output
+    assert "(defun opt_is_none" not in output
+    assert "(opt_is_none valeur)" not in output
+
+
+def test_invalid_opt_names_are_rejected(schema: dict[str, Any]) -> None:
+    with pytest.raises(ValueError, match="collision"):
+        generate(schema, opt_names=OptNames(or_="opt_is_none"))
+
+    with pytest.raises(ValueError, match="minuscules"):
+        generate(schema, opt_names=OptNames(is_none="ABSENT"))
+
+    with pytest.raises(ValueError, match="symbole AutoLISP réservé"):
+        generate(schema, opt_names=OptNames(expect="nil"))
+
+
+def test_opt_names_collide_with_runtime_helpers(schema: dict[str, Any]) -> None:
+    with pytest.raises(ValueError, match="collision avec un helper runtime"):
+        generate(schema, opt_names=OptNames(or_="jsc_get"))

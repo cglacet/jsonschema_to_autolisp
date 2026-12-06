@@ -80,16 +80,14 @@ La variante `person:address->city` part directement d’une adresse.
     Utilisez `(eq valeur 'missing)` pour distinguer une clé absente d’un `null`,
     d’un booléen ou d’une liste vide.
 
-Pour remplacer une valeur absente sans répéter `setq` et `if`, utilisez
-`jsc_default` (ou `<préfixe runtime>_default`) :
+Pour remplacer une valeur absente sans répéter `setq` et `if`, utilisez les
+helpers `opt_*` décrits dans
+[Valeurs optionnelles](optional-values.md) :
 
 ```lisp
-(jsc_default (person->deletedAt person) nil)
-(jsc_default (person->name person) "inconnu")
+(opt_or (person->deletedAt person) nil)
+(opt_expect (person->name person) "nom obligatoire")
 ```
-
-`jsc_absent_p` teste à la fois `'missing` et `'null`. Si la distinction entre
-les deux sentinelles compte, gardez `jsc_missing_p` et `jsc_null_p`.
 
 ## Listes et dictionnaires de données
 

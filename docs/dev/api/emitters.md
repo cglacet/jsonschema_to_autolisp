@@ -20,6 +20,13 @@ d’accesseurs.
 
 ::: jsonschema_to_autolisp.emitters.emit_runtime
 
+## Noms des helpers optionnels
+
+`OptNames` regroupe les quatre noms globaux `opt_*`, indépendants du préfixe
+runtime.
+
+::: jsonschema_to_autolisp.names.OptNames
+
 ## Accesseurs et documentation
 
 `_emit_accessor` génère un `defun` et sa docstring. `_doc_comment` construit le

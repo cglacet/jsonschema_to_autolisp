@@ -37,6 +37,8 @@ commande.
 
 - [Vue d'ensemble](presentation.md) : contrat de données et démarrage rapide.
 - [Code généré](guide/generated-code.md) : noms, sentinelles et structure.
+- [Valeurs optionnelles](guide/optional-values.md) : traiter `'missing` et
+  `'null` avec `opt_or` et `opt_expect`.
 - [Schémas avancés](guide/advanced-schemas.md) : `$defs`, objets inline et
   limites.
 - [Convertir des données JSON](guide/json-to-lisp.md) : variables et préfixes.

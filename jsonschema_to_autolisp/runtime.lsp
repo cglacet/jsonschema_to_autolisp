@@ -136,16 +136,38 @@
    @Param valeur <Any> : Toute valeur.
    @Returns <T, nil> T si la valeur est 'missing ou 'null, nil sinon.
 |;
-(defun jsc_absent_p (valeur)
-  (or (jsc_missing_p valeur) (jsc_null_p valeur))
+(defun opt_is_none (valeur)
+  (or (eq valeur 'missing) (eq valeur 'null))
 )
 
 ;| @Global
-   Remplace une valeur absente par une valeur de remplacement.
+   Retourne T quand la valeur est présente.
+   @Param valeur <Any> : Toute valeur.
+   @Returns <T, nil> T si la valeur n'est ni 'missing ni 'null, nil sinon.
+|;
+(defun opt_is_some (valeur)
+  (not (opt_is_none valeur))
+)
+
+;| @Global
+   Retourne une valeur de remplacement quand la valeur est absente.
    @Param valeur <Any> : Valeur issue d'un accesseur.
    @Param defaut <Any> : Valeur retournée si `valeur` est absente.
    @Returns <Any> `valeur` si elle est présente, sinon `defaut`.
 |;
-(defun jsc_default (valeur defaut)
-  (if (jsc_absent_p valeur) defaut valeur)
+(defun opt_or (valeur defaut)
+  (if (opt_is_none valeur) defaut valeur)
+)
+
+;| @Global
+   Retourne la valeur ou déclenche une erreur.
+   @Param valeur <Any> : Valeur issue d'un accesseur.
+   @Param message <String> : Message d'erreur si la valeur est absente.
+   @Returns <Any> La valeur présente.
+|;
+(defun opt_expect (valeur message)
+  (if (opt_is_none valeur)
+    (vl-exit-with-error message)
+    valeur
+  )
 )

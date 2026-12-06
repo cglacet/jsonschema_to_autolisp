@@ -35,6 +35,22 @@ def run_cli(
     )
 
 
+def test_schema_command_customizes_opt_names() -> None:
+    result = run_cli(
+        "-",
+        "--opt-or",
+        "ou",
+        "--opt-expect",
+        "exiger",
+        input='{"type": "object"}',
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert "(defun ou (valeur defaut)" in result.stdout
+    assert "(defun exiger (valeur message)" in result.stdout
+    assert "(defun opt_or" not in result.stdout
+
+
 def test_stdout_default_names() -> None:
     result = run_cli(str(FIXTURE), "--no-runtime")
     assert result.returncode == 0, result.stderr
@@ -402,6 +418,71 @@ def test_codegen_command_generates_project(tmp_path: Path) -> None:
     assert '(name . "Alice")' in data_text
 
 
+def test_codegen_command_customizes_opt_names(tmp_path: Path) -> None:
+    project = write_codegen_project(tmp_path / "project")
+    schema_output = tmp_path / "schema-output"
+    data_output = tmp_path / "data-output"
+    docs_output = tmp_path / "docs-output"
+    runtime = tmp_path / "runtime"
+
+    result = run_cli(
+        "codegen",
+        str(project),
+        "--schema-output",
+        str(schema_output),
+        "--data-output",
+        str(data_output),
+        "--docs-output",
+        str(docs_output),
+        "--runtime-output",
+        str(runtime),
+        "--opt-is-none",
+        "absent",
+        "--opt-is-some",
+        "present",
+        "--opt-or",
+        "ou",
+        "--opt-expect",
+        "exiger",
+        "--quiet",
+    )
+
+    assert result.returncode == 0, result.stderr
+    text = (runtime / "codegen_runtime.lsp").read_text(encoding="windows-1252")
+    assert "(defun absent (valeur)" in text
+    assert "(defun present (valeur)" in text
+    assert "(defun ou (valeur defaut)" in text
+    assert "(defun exiger (valeur message)" in text
+    assert "(defun opt_is_none" not in text
+    assert "--opt-or ou" in text
+
+
+def test_codegen_command_reads_opt_names_from_toml(tmp_path: Path) -> None:
+    write_codegen_project(tmp_path / "project")
+    write_codegen_config(
+        tmp_path,
+        source="project",
+        schema_output="out/schema",
+        data_output="out/data",
+        docs_output="out/docs",
+        runtime_output="out/runtime",
+        opt_is_none="absent",
+        opt_is_some="present",
+        opt_or="ou",
+        opt_expect="exiger",
+    )
+
+    result = run_cli("codegen", "--quiet", cwd=tmp_path)
+
+    assert result.returncode == 0, result.stderr
+    text = (tmp_path / "out" / "runtime" / "codegen_runtime.lsp").read_text(
+        encoding="windows-1252"
+    )
+    assert "(defun absent (valeur)" in text
+    assert "(defun ou (valeur defaut)" in text
+    assert "(defun exiger (valeur message)" in text
+
+
 def test_codegen_command_without_runtime(tmp_path: Path) -> None:
     project = write_codegen_project(tmp_path / "project")
     output = tmp_path / "output"
@@ -468,6 +549,10 @@ def test_codegen_command_help_lists_options() -> None:
         "--global-data",
         "--no-command",
         "--runtime-prefix",
+        "--opt-is-none",
+        "--opt-is-some",
+        "--opt-or",
+        "--opt-expect",
         "--encoding",
         "--data-prefix",
         "--data-list-prefix",

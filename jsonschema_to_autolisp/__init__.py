@@ -5,10 +5,12 @@ from __future__ import annotations
 from .compiler import SchemaCompiler
 from .emitters import DEFAULT_RUNTIME_PREFIX, emit_document
 from .json_to_lisp import convert_json_data, parse_json_data, to_lisp
+from .names import OptNames
 from .schema import Schema
 from .version import __version__
 
 __all__ = [
+    "OptNames",
     "SchemaCompiler",
     "__version__",
     "convert_json_data",
@@ -18,7 +20,7 @@ __all__ = [
 ]
 
 
-def generate(
+def generate(  # noqa: PLR0913 - options publiques
     schema: Schema,
     *,
     source_name: str = "schema.json",
@@ -29,6 +31,7 @@ def generate(
     source_modified_at: str | None = None,
     prefix: str = "",
     runtime_prefix: str = DEFAULT_RUNTIME_PREFIX,
+    opt_names: OptNames | None = None,
     runtime_at_end: bool = False,
 ) -> str:
     """Génère le code AutoLISP correspondant à un schéma JSON.
@@ -46,6 +49,7 @@ def generate(
         source_modified_at: Date de modification du schéma, ou ``None``.
         prefix: Préfixe commun des accesseurs générés.
         runtime_prefix: Préfixe des helpers du runtime.
+        opt_names: Noms des helpers optionnels, ou ``None`` pour les défauts.
         runtime_at_end: Placer le runtime après les accesseurs.
 
     Returns:
@@ -54,7 +58,7 @@ def generate(
     Raises:
         jsonschema.exceptions.SchemaError: Si le schéma est invalide.
         ValueError: Si une référence est introuvable ou circulaire, ou si un
-            préfixe n'est pas un symbole AutoLISP valide.
+            préfixe ou un nom de helper n'est pas un symbole AutoLISP valide.
 
     Example:
         ```python
@@ -73,5 +77,6 @@ def generate(
         source_modified_at=source_modified_at,
         prefix=prefix,
         runtime_prefix=runtime_prefix,
+        opt_names=opt_names,
         runtime_at_end=runtime_at_end,
     )

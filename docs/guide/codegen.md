@@ -147,6 +147,11 @@ absolu :
     Ne chargez pas les accesseurs ou les données un par un. Le chargeur s’en
     occupe et renvoie `T` si au moins un fichier a été chargé.
 
+Le runtime contient aussi les helpers `opt_is_none`, `opt_is_some`, `opt_or` et
+`opt_expect`, décrits dans [Valeurs optionnelles](optional-values.md). Leurs
+noms peuvent être changés avec `--opt-is-none`, `--opt-is-some`, `--opt-or` et
+`--opt-expect`.
+
 Le fichier `client1.lsp` définit la variable globale `*donnee:client1*`.
 Chaque projet reçoit aussi un `data/<projet>/index.lsp` qui liste les variables
 de son type :
@@ -217,6 +222,10 @@ Toutes ces options peuvent venir de la ligne de commande ou de
 | `--data-id-field uuid` | champ JSON servant d’identifiant (`id` par défaut) |
 | `--no-global-data` | retirer les étoiles et la ligne `@Global` |
 | `--runtime-prefix rt_` | préfixe des helpers runtime |
+| `--opt-is-none absent` | nom du helper `opt_is_none` |
+| `--opt-is-some present` | nom du helper `opt_is_some` |
+| `--opt-or valeur_ou` | nom du helper `opt_or` |
+| `--opt-expect exiger` | nom du helper `opt_expect` |
 | `--encoding` | encodage des fichiers `.lsp` (`windows-1252` par défaut) |
 | `--no-command` | ne pas écrire la commande dans les en-têtes AutoLISP |
 | `--include-schema` | inclure le schéma dans le fichier d’accesseurs |

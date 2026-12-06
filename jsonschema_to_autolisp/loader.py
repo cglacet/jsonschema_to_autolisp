@@ -10,6 +10,7 @@ from .version import __version__, repository_hash
 
 LOADER_NAME = "codegen_loader.lsp"
 LOADER_FUNCTION = "codegen_load"
+LOADER_DIR_FUNCTION = "codegen_load_dir"
 
 
 def loader_text(
@@ -75,7 +76,7 @@ def loader_text(
             "   @Param dossier <String> : Dossier à parcourir.",
             "   @Returns <T, nil> T si au moins un fichier a été chargé, nil sinon.",
             "|;",
-            "(defun codegen_load_dir "
+            f"(defun {LOADER_DIR_FUNCTION} "
             "(dossier / charge sous_dossier fichier index_fichier)",
             "  (setq charge nil)",
             "  (setq index_fichier nil)",

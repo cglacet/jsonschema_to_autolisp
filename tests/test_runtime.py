@@ -18,6 +18,7 @@ from jsonschema_to_autolisp.codegen import (
     generate_project,
     generate_workspace,
 )
+from jsonschema_to_autolisp.names import OptNames
 
 FIXTURES = Path(__file__).parent / "fixtures"
 SCHEMA_FIXTURE = FIXTURES / "person.schema.json"
@@ -139,6 +140,33 @@ def test_runtime_prefix_executes(velisp: str, tmp_path: Path) -> None:
         generate(schema, runtime_prefix="rt_")
         + "\n"
         + load_lisp("prefixed_runtime_assertions.lsp")
+    )
+    assert_lisp_ok(velisp, script, tmp_path)
+
+
+def test_custom_opt_names_run_in_velisp(velisp: str, tmp_path: Path) -> None:
+    schema = {
+        "title": "Person",
+        "type": "object",
+        "properties": {"name": {"type": "string"}},
+    }
+    script = (
+        generate(
+            schema,
+            opt_names=OptNames(
+                is_none="absent",
+                is_some="present",
+                or_="ou",
+                expect="exiger",
+            ),
+        )
+        + """
+(if (not (absent 'missing)) (exit 1))
+(if (not (present "Alice")) (exit 1))
+(if (not (equal (ou 'null "defaut") "defaut")) (exit 1))
+(if (not (equal (exiger "Alice" "erreur") "Alice")) (exit 1))
+(exit 0)
+"""
     )
     assert_lisp_ok(velisp, script, tmp_path)
 

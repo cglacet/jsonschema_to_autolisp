@@ -30,6 +30,22 @@ prefix = "schme_"
 # Défaut : "jsc_".
 runtime_prefix = "jsc_"
 
+# Nom du helper qui teste l'absence ('missing ou 'null).
+# Défaut : "opt_is_none".
+opt_is_none = "opt_is_none"
+
+# Nom du helper qui teste la présence.
+# Défaut : "opt_is_some".
+opt_is_some = "opt_is_some"
+
+# Nom du helper qui retourne une valeur ou un défaut.
+# Défaut : "opt_or".
+opt_or = "opt_or"
+
+# Nom du helper qui retourne une valeur ou déclenche une erreur.
+# Défaut : "opt_expect".
+opt_expect = "opt_expect"
+
 # Encodage des fichiers AutoLISP générés.
 # Défaut : "windows-1252".
 encoding = "windows-1252"

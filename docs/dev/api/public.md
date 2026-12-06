@@ -23,6 +23,12 @@ Ces fonctions sont utilisées par la commande `data` et par `codegen`.
 
 ::: jsonschema_to_autolisp.to_lisp
 
+## Personnaliser les helpers optionnels
+
+`OptNames` regroupe les noms des quatre helpers `opt_*` transmis à `generate`.
+
+::: jsonschema_to_autolisp.OptNames
+
 ## Compiler un schéma
 
 `SchemaCompiler` est le point d’entrée bas niveau : il construit le graphe de

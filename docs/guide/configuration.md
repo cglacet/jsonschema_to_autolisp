@@ -51,6 +51,18 @@ jsc2lsp codegen --config ./config/codegen.toml
 jsc2lsp codegen --prefix cli_
 ```
 
+## Noms des helpers optionnels
+
+Les quatre clés `opt_is_none`, `opt_is_some`, `opt_or` et `opt_expect`
+renomment les helpers qui traitent `'missing` et `'null`. Elles sont
+indépendantes de `runtime_prefix`. Voir
+[Valeurs optionnelles](optional-values.md).
+
+```toml
+opt_or = "valeur_ou"
+opt_expect = "exiger"
+```
+
 ## Chemins
 
 !!! warning "Les chemins sont relatifs au répertoire courant"

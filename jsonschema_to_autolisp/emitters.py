@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
@@ -12,7 +13,12 @@ from .model import Field, TypeDef
 from .names import (
     ACCESS_SEPARATOR,
     DEFAULT_DATA_PREFIX,
+    DEFAULT_OPT_EXPECT,
+    DEFAULT_OPT_IS_NONE,
+    DEFAULT_OPT_IS_SOME,
+    DEFAULT_OPT_OR,
     TYPE_SEPARATOR,
+    OptNames,
     identifier,
     reserve,
     validate_data_prefix,
@@ -37,6 +43,31 @@ RUNTIME_SUFFIXES = {
     "null_p",
     "missing_p",
 }
+
+DEFAULT_OPT_NAMES = OptNames()
+
+
+def _validate_opt_names(opt_names: OptNames, runtime_prefix: str) -> None:
+    """Valide les noms des helpers optionnels.
+
+    Args:
+        opt_names: Noms configurés.
+        runtime_prefix: Préfixe des helpers runtime.
+
+    Raises:
+        ValueError: Si un nom est invalide ou entre en collision avec le
+            runtime préfixé.
+
+    Impact : garantit que les helpers ``opt_*`` restent des symboles globaux
+    distincts des helpers runtime.
+    """
+    opt_names.validate()
+    runtime_names = {
+        f"{runtime_prefix}{suffix}".casefold() for suffix in RUNTIME_SUFFIXES
+    }
+    for key, name in opt_names.entries():
+        if name.casefold() in runtime_names:
+            raise ValueError(f"{key} : collision avec un helper runtime ({name!r})")
 
 
 def _lisp_string(value: str) -> str:
@@ -653,13 +684,14 @@ def _emit_type(
     return f"{title}\n{underline}\n" + "\n".join(chunks)
 
 
-def _runtime_text(runtime_prefix: str) -> str:
-    """Charge le runtime et applique le préfixe configuré.
+def _runtime_text(runtime_prefix: str, opt_names: OptNames) -> str:
+    """Charge le runtime et applique les préfixes configurés.
 
     Impact : fournit le même bloc runtime aux accesseurs et au fichier séparé.
 
     Args:
         runtime_prefix: Préfixe des helpers, déjà validé.
+        opt_names: Noms des helpers optionnels.
 
     Returns:
         Le contenu du runtime, sans ligne vide finale.
@@ -667,6 +699,22 @@ def _runtime_text(runtime_prefix: str) -> str:
     runtime = RUNTIME_PATH.read_text(encoding="utf-8").rstrip()
     if runtime_prefix != DEFAULT_RUNTIME_PREFIX:
         runtime = runtime.replace(DEFAULT_RUNTIME_PREFIX, runtime_prefix)
+    replacements = {
+        DEFAULT_OPT_IS_NONE: opt_names.is_none,
+        DEFAULT_OPT_IS_SOME: opt_names.is_some,
+        DEFAULT_OPT_OR: opt_names.or_,
+        DEFAULT_OPT_EXPECT: opt_names.expect,
+    }
+    changed = {
+        source: target for source, target in replacements.items() if source != target
+    }
+    if changed:
+        pattern = re.compile(
+            "|".join(
+                re.escape(source) for source in sorted(changed, key=len, reverse=True)
+            )
+        )
+        runtime = pattern.sub(lambda match: changed[match.group(0)], runtime)
     return runtime
 
 
@@ -674,6 +722,7 @@ def emit_runtime(
     *,
     source_name: str = "runtime.lsp",
     runtime_prefix: str = DEFAULT_RUNTIME_PREFIX,
+    opt_names: OptNames | None = None,
     generated_at: str | None = None,
     command_line: str | None = None,
 ) -> str:
@@ -685,6 +734,7 @@ def emit_runtime(
     Args:
         source_name: Nom affiché dans l'en-tête.
         runtime_prefix: Préfixe des helpers du runtime.
+        opt_names: Noms des helpers optionnels, ou ``None`` pour les défauts.
         generated_at: Date de génération à afficher, ou ``None``.
         command_line: Commande complète à rappeler dans l'en-tête.
 
@@ -692,7 +742,8 @@ def emit_runtime(
         Le contenu complet du fichier runtime.
 
     Raises:
-        ValueError: Si le préfixe n'est pas un symbole AutoLISP valide.
+        ValueError: Si un préfixe ou un nom de helper n'est pas un symbole
+            AutoLISP valide, ou si deux noms entrent en collision.
 
     Example:
         ```python
@@ -701,6 +752,8 @@ def emit_runtime(
         ```
     """
     runtime_prefix = validate_prefix(runtime_prefix)
+    opt_names = opt_names or DEFAULT_OPT_NAMES
+    _validate_opt_names(opt_names, runtime_prefix)
     parts = [
         ";;; Généré par jsonschema-to-autolisp. Ne pas modifier.",
         f";;; Version : {__version__}",
@@ -724,7 +777,7 @@ def emit_runtime(
     )
     if generated_at:
         parts.append(f";;; Date de génération : {_inline_text(generated_at)}")
-    parts.extend(["", _runtime_text(runtime_prefix)])
+    parts.extend(["", _runtime_text(runtime_prefix, opt_names)])
     return "\n".join(parts).rstrip() + "\n"
 
 
@@ -767,6 +820,7 @@ def emit_document(  # noqa: PLR0913 - options d'en-tete
     source_modified_at: str | None = None,
     prefix: str = "",
     runtime_prefix: str = DEFAULT_RUNTIME_PREFIX,
+    opt_names: OptNames | None = None,
     runtime_at_end: bool = False,
     command_line: str | None = None,
     data_prefix: str = DEFAULT_DATA_PREFIX,
@@ -788,6 +842,7 @@ def emit_document(  # noqa: PLR0913 - options d'en-tete
         source_modified_at: Date de modification du schéma, ou ``None``.
         prefix: Préfixe commun des accesseurs générés.
         runtime_prefix: Préfixe des helpers du runtime.
+        opt_names: Noms des helpers optionnels, ou ``None`` pour les défauts.
         runtime_at_end: Placer le runtime après les accesseurs.
         command_line: Commande complète à rappeler dans l'en-tête.
         data_prefix: Préfixe des variables de données.
@@ -797,7 +852,8 @@ def emit_document(  # noqa: PLR0913 - options d'en-tete
         Le contenu complet du fichier AutoLISP.
 
     Raises:
-        ValueError: Si un préfixe n'est pas un symbole AutoLISP valide.
+        ValueError: Si un préfixe ou un nom de helper n'est pas un symbole
+            AutoLISP valide, ou si deux noms entrent en collision.
 
     Example:
         ```python
@@ -807,6 +863,8 @@ def emit_document(  # noqa: PLR0913 - options d'en-tete
     """
     prefix = validate_prefix(prefix)
     runtime_prefix = validate_prefix(runtime_prefix)
+    opt_names = opt_names or DEFAULT_OPT_NAMES
+    _validate_opt_names(opt_names, runtime_prefix)
     data_prefix = validate_data_prefix(data_prefix)
     parts = [
         ";;; Généré par jsonschema-to-autolisp. Ne pas modifier.",
@@ -847,11 +905,13 @@ def emit_document(  # noqa: PLR0913 - options d'en-tete
 
     runtime = None
     if include_runtime:
-        runtime = _runtime_text(runtime_prefix)
+        runtime = _runtime_text(runtime_prefix, opt_names)
         if not runtime_at_end:
             parts.extend([runtime, ""])
 
     used_names = {f"{runtime_prefix}{suffix}": "runtime" for suffix in RUNTIME_SUFFIXES}
+    for key, name in opt_names.entries():
+        used_names[name] = f"helper {key}"
     chunks = []
     runtime_get = f"{runtime_prefix}get"
     for td in types:

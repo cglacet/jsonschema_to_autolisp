@@ -60,3 +60,15 @@ fichiers générés et même sortie.
 - [ ] Checklist de release et statut PyPI clarifié.
 - [ ] Tests de propriétés sur JSON → AutoLISP.
 - [ ] Test d’intégration AutoCAD réel, ou limitation documentée clairement.
+
+## Helpers optionnels — extensions
+
+Les quatre helpers principaux sont `opt_is_none`, `opt_is_some`, `opt_or` et
+`opt_expect`. Les extensions suivantes restent à étudier.
+
+- [ ] `opt_map` : appliquer une fonction à une valeur présente, propager la
+  sentinelle sinon. Équivalent de `Option.map` / `fmap`.
+- [ ] `opt_or_else` : défaut paresseux calculé par une fonction. Équivalent de
+  `unwrap_or_else` / `defaultWith`.
+- [ ] `opt_to_list` : retourner `(list valeur)` ou `nil`. Équivalent de
+  `maybeToList` / `Option.toList`.

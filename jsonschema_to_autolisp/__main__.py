@@ -55,6 +55,13 @@ from .json_to_lisp import (
     DEFAULT_ENCODING as DEFAULT_DATA_ENCODING,
 )
 from .model import TypeDef
+from .names import (
+    DEFAULT_OPT_EXPECT,
+    DEFAULT_OPT_IS_NONE,
+    DEFAULT_OPT_IS_SOME,
+    DEFAULT_OPT_OR,
+    OptNames,
+)
 from .paths import project_relative
 from .schema import Schema
 from .version import __version__
@@ -363,7 +370,7 @@ def _error(message: str) -> None:
     console.print(f"[bold red]erreur :[/] {escape(message)}")
 
 
-def _generate(
+def _generate(  # noqa: PLR0913 - options de génération
     schema_path: str,
     *,
     output: str | None,
@@ -373,7 +380,8 @@ def _generate(
     generated_at: bool,
     prefix: str,
     runtime_prefix: str,
-    runtime_at_end: bool,
+    opt_names: OptNames | None = None,
+    runtime_at_end: bool = False,
     quiet: bool,
 ) -> Generation:
     """Lit, compile, génère et écrit les accesseurs.
@@ -387,6 +395,7 @@ def _generate(
         generated_at: Inclure la date de génération.
         prefix: Préfixe commun des accesseurs générés.
         runtime_prefix: Préfixe des helpers du runtime.
+        opt_names: Noms des helpers optionnels.
         runtime_at_end: Placer le runtime après les accesseurs.
         quiet: Désactiver la progression.
 
@@ -431,6 +440,7 @@ def _generate(
             source_modified_at=source_modified_at,
             prefix=prefix,
             runtime_prefix=runtime_prefix,
+            opt_names=opt_names,
             runtime_at_end=runtime_at_end,
         )
         destination = "Écriture" if output and output != "-" else "Sortie"
@@ -446,7 +456,7 @@ def _generate(
 
 
 @app.default
-def run(
+def run(  # noqa: PLR0913 - options de la CLI
     schema: Annotated[
         str,
         Parameter(
@@ -471,6 +481,34 @@ def run(
         str,
         Parameter(help="Préfixe des helpers runtime (défaut : jsc_)."),
     ] = DEFAULT_RUNTIME_PREFIX,
+    opt_is_none: Annotated[
+        str,
+        Parameter(
+            name=["--opt-is-none"],
+            help="Nom du helper opt_is_none (défaut : opt_is_none).",
+        ),
+    ] = DEFAULT_OPT_IS_NONE,
+    opt_is_some: Annotated[
+        str,
+        Parameter(
+            name=["--opt-is-some"],
+            help="Nom du helper opt_is_some (défaut : opt_is_some).",
+        ),
+    ] = DEFAULT_OPT_IS_SOME,
+    opt_or: Annotated[
+        str,
+        Parameter(
+            name=["--opt-or"],
+            help="Nom du helper opt_or (défaut : opt_or).",
+        ),
+    ] = DEFAULT_OPT_OR,
+    opt_expect: Annotated[
+        str,
+        Parameter(
+            name=["--opt-expect"],
+            help="Nom du helper opt_expect (défaut : opt_expect).",
+        ),
+    ] = DEFAULT_OPT_EXPECT,
     no_runtime: Annotated[
         bool,
         Parameter(
@@ -521,6 +559,10 @@ def run(
         output: Fichier de sortie, ou ``None`` pour ``stdout``.
         prefix: Préfixe commun des accesseurs générés.
         runtime_prefix: Préfixe des helpers du runtime.
+        opt_is_none: Nom du helper opt_is_none.
+        opt_is_some: Nom du helper opt_is_some.
+        opt_or: Nom du helper opt_or.
+        opt_expect: Nom du helper opt_expect.
         no_runtime: Ne pas inclure le runtime.
         include_schema: Inclure le schéma JSON en commentaire.
         source_date: Inclure la date de modification du schéma.
@@ -534,6 +576,8 @@ def run(
     _banner(quiet)
 
     try:
+        opt_names = OptNames(opt_is_none, opt_is_some, opt_or, opt_expect)
+        opt_names.validate()
         generation = _generate(
             schema,
             output=output,
@@ -543,6 +587,7 @@ def run(
             generated_at=generated_at,
             prefix=prefix,
             runtime_prefix=runtime_prefix,
+            opt_names=opt_names,
             runtime_at_end=runtime_at_end,
             quiet=quiet,
         )
@@ -668,6 +713,34 @@ def codegen_project(  # noqa: PLR0913, PLR0915 - options de codegen
         str | None,
         Parameter(help="Préfixe des helpers runtime (défaut : jsc_)."),
     ] = None,
+    opt_is_none: Annotated[
+        str | None,
+        Parameter(
+            name=["--opt-is-none"],
+            help="Nom du helper opt_is_none (défaut : opt_is_none).",
+        ),
+    ] = None,
+    opt_is_some: Annotated[
+        str | None,
+        Parameter(
+            name=["--opt-is-some"],
+            help="Nom du helper opt_is_some (défaut : opt_is_some).",
+        ),
+    ] = None,
+    opt_or: Annotated[
+        str | None,
+        Parameter(
+            name=["--opt-or"],
+            help="Nom du helper opt_or (défaut : opt_or).",
+        ),
+    ] = None,
+    opt_expect: Annotated[
+        str | None,
+        Parameter(
+            name=["--opt-expect"],
+            help="Nom du helper opt_expect (défaut : opt_expect).",
+        ),
+    ] = None,
     encoding: Annotated[
         str | None,
         Parameter(help="Encodage des fichiers de sortie (windows-1252 par défaut)."),
@@ -738,6 +811,10 @@ def codegen_project(  # noqa: PLR0913, PLR0915 - options de codegen
         no_runtime_output: Forcer l'absence de runtime.
         prefix: Préfixe commun des accesseurs.
         runtime_prefix: Préfixe des helpers runtime.
+        opt_is_none: Nom du helper opt_is_none.
+        opt_is_some: Nom du helper opt_is_some.
+        opt_or: Nom du helper opt_or.
+        opt_expect: Nom du helper opt_expect.
         encoding: Encodage des fichiers de sortie.
         data_prefix: Préfixe des variables de données.
         data_list_prefix: Préfixe de la liste des données.
@@ -789,6 +866,28 @@ def codegen_project(  # noqa: PLR0913, PLR0915 - options de codegen
             config_values.runtime_prefix,
             DEFAULT_RUNTIME_PREFIX,
         )
+        opt_is_none = _choose_value(
+            opt_is_none,
+            config_values.opt_is_none,
+            DEFAULT_OPT_IS_NONE,
+        )
+        opt_is_some = _choose_value(
+            opt_is_some,
+            config_values.opt_is_some,
+            DEFAULT_OPT_IS_SOME,
+        )
+        opt_or = _choose_value(
+            opt_or,
+            config_values.opt_or,
+            DEFAULT_OPT_OR,
+        )
+        opt_expect = _choose_value(
+            opt_expect,
+            config_values.opt_expect,
+            DEFAULT_OPT_EXPECT,
+        )
+        opt_names = OptNames(opt_is_none, opt_is_some, opt_or, opt_expect)
+        opt_names.validate()
         encoding = _choose_value(
             encoding,
             config_values.encoding,
@@ -870,6 +969,7 @@ def codegen_project(  # noqa: PLR0913, PLR0915 - options de codegen
                     runtime_output=runtime_output,
                     prefix=prefix,
                     runtime_prefix=runtime_prefix,
+                    opt_names=opt_names,
                     encoding=encoding,
                     include_command=include_command,
                     include_schema=include_schema,
@@ -892,6 +992,7 @@ def codegen_project(  # noqa: PLR0913, PLR0915 - options de codegen
                     runtime_output=runtime_output,
                     prefix=prefix,
                     runtime_prefix=runtime_prefix,
+                    opt_names=opt_names,
                     encoding=encoding,
                     include_command=include_command,
                     include_schema=include_schema,
@@ -914,6 +1015,7 @@ def codegen_project(  # noqa: PLR0913, PLR0915 - options de codegen
                     runtime_output=runtime_output,
                     prefix=prefix,
                     runtime_prefix=runtime_prefix,
+                    opt_names=opt_names,
                     encoding=encoding,
                     include_command=include_command,
                     include_schema=include_schema,

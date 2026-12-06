@@ -6,7 +6,7 @@ import os
 import re
 import shlex
 from collections import Counter
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -41,7 +41,7 @@ from .json_to_lisp import (
     data_variable_name,
     to_lisp,
 )
-from .loader import LOADER_NAME, loader_text
+from .loader import LOADER_DIR_FUNCTION, LOADER_FUNCTION, LOADER_NAME, loader_text
 from .manifest import (
     ROOT_MANIFEST_NAME,
     manifest_text,
@@ -52,7 +52,14 @@ from .manifest import (
     manifest_path as default_manifest_path,
 )
 from .model import TypeDef
-from .names import identifier
+from .names import (
+    DEFAULT_OPT_EXPECT,
+    DEFAULT_OPT_IS_NONE,
+    DEFAULT_OPT_IS_SOME,
+    DEFAULT_OPT_OR,
+    OptNames,
+    identifier,
+)
 from .paths import project_relative
 from .schema import Schema
 from .version import __version__, repository_hash
@@ -76,6 +83,7 @@ class CodegenOptions:
         runtime_output: Fichier ou répertoire du runtime.
         prefix: Préfixe des accesseurs.
         runtime_prefix: Préfixe des helpers runtime.
+        opt_names: Noms des helpers optionnels.
         encoding: Encodage des fichiers AutoLISP.
         include_command: Inclure la commande dans les en-têtes.
         include_schema: Inclure le schéma dans les accesseurs.
@@ -97,6 +105,7 @@ class CodegenOptions:
     runtime_output: str | Path | None = None
     prefix: str = ""
     runtime_prefix: str = DEFAULT_RUNTIME_PREFIX
+    opt_names: OptNames = field(default_factory=OptNames)
     encoding: str = DEFAULT_CODEGEN_ENCODING
     include_command: bool = True
     include_schema: bool = False
@@ -288,7 +297,7 @@ def resolve_runtime_path(value: str | Path) -> Path:
     return path
 
 
-def build_command_line(
+def build_command_line(  # noqa: PLR0912 - options de la commande
     project_dir: str | Path,
     options: CodegenOptions,
 ) -> str:
@@ -318,6 +327,14 @@ def build_command_line(
         parts.extend(["--prefix", options.prefix])
     if options.runtime_prefix != DEFAULT_RUNTIME_PREFIX:
         parts.extend(["--runtime-prefix", options.runtime_prefix])
+    for option, default, value in (
+        ("--opt-is-none", DEFAULT_OPT_IS_NONE, options.opt_names.is_none),
+        ("--opt-is-some", DEFAULT_OPT_IS_SOME, options.opt_names.is_some),
+        ("--opt-or", DEFAULT_OPT_OR, options.opt_names.or_),
+        ("--opt-expect", DEFAULT_OPT_EXPECT, options.opt_names.expect),
+    ):
+        if value != default:
+            parts.extend([option, value])
     parts.extend(["--encoding", options.encoding, "--data-prefix", options.data_prefix])
     if options.data_list_prefix != DEFAULT_DATA_LIST_PREFIX:
         parts.extend(["--data-list-prefix", options.data_list_prefix])
@@ -397,6 +414,34 @@ def _check_collisions(outputs: list[OutputFile]) -> None:
         return
     duplicates = sorted({str(path) for path in targets if targets.count(path) > 1})
     raise ProjectError("collision de fichiers de sortie : " + ", ".join(duplicates))
+
+
+def _check_opt_name_collisions(
+    opt_names: OptNames,
+    accessor_names: frozenset[str],
+    label: str,
+) -> None:
+    """Refuse un helper optionnel qui masque une fonction générée.
+
+    Args:
+        opt_names: Noms configurés des helpers optionnels.
+        accessor_names: Noms des accesseurs du projet.
+        label: Libellé du projet pour le message d'erreur.
+
+    Raises:
+        ProjectError: Si un helper entre en collision avec un accesseur ou un
+            chargeur.
+
+    Impact : les helpers optionnels sont globaux, comme les accesseurs et les
+    fonctions du chargeur.
+    """
+    reserved = {name.casefold() for name in accessor_names}
+    reserved.update({LOADER_FUNCTION.casefold(), LOADER_DIR_FUNCTION.casefold()})
+    for key, name in opt_names.entries():
+        if name.casefold() in reserved:
+            raise ProjectError(
+                f"{label} : {key} {name!r} entre en collision avec une fonction générée"
+            )
 
 
 def _check_data_variable_collisions(
@@ -485,11 +530,13 @@ def _plan_project(
         source_modified_at=_modified_at(project.schema_path, options.source_date),
         prefix=options.prefix,
         runtime_prefix=options.runtime_prefix,
+        opt_names=options.opt_names,
         command_line=options.header_command,
         data_prefix=options.data_prefix,
         global_data=options.global_data,
     )
     accessor_names = frozenset(re.findall(r"(?m)^\(defun\s+([^\s()]+)", accessor_text))
+    _check_opt_name_collisions(options.opt_names, accessor_names, label)
     accessor_candidates = re.findall(r"(?m)^\(defun\s+([^\s()]+)", accessor_text)
     link_target = accessor_candidates[0] if accessor_candidates else None
 
@@ -1007,6 +1054,7 @@ def _write_project(
                 emit_runtime(
                     source_name=schema_source,
                     runtime_prefix=options.runtime_prefix,
+                    opt_names=options.opt_names,
                     generated_at=generated_at_value,
                     command_line=header_command,
                 ),
@@ -1084,6 +1132,7 @@ def generate_project(  # noqa: PLR0913 - options de génération
     runtime_output: str | Path | None = None,
     prefix: str = "",
     runtime_prefix: str = DEFAULT_RUNTIME_PREFIX,
+    opt_names: OptNames | None = None,
     encoding: str = DEFAULT_CODEGEN_ENCODING,
     include_command: bool = True,
     include_schema: bool = False,
@@ -1116,6 +1165,7 @@ def generate_project(  # noqa: PLR0913 - options de génération
             produire de runtime.
         prefix: Préfixe commun des accesseurs.
         runtime_prefix: Préfixe des helpers runtime.
+        opt_names: Noms des helpers optionnels.
         encoding: Encodage de tous les fichiers de sortie (windows-1252 par
             défaut).
         include_command: Inclure la commande dans les en-têtes.
@@ -1156,6 +1206,7 @@ def generate_project(  # noqa: PLR0913 - options de génération
         runtime_output=runtime_output,
         prefix=prefix,
         runtime_prefix=runtime_prefix,
+        opt_names=opt_names or OptNames(),
         encoding=encoding,
         include_command=include_command,
         include_schema=include_schema,
@@ -1225,6 +1276,7 @@ def generate_workspace(  # noqa: PLR0913 - options du workspace
     runtime_output: str | Path | None = None,
     prefix: str = "",
     runtime_prefix: str = DEFAULT_RUNTIME_PREFIX,
+    opt_names: OptNames | None = None,
     encoding: str = DEFAULT_CODEGEN_ENCODING,
     include_command: bool = True,
     include_schema: bool = False,
@@ -1251,6 +1303,7 @@ def generate_workspace(  # noqa: PLR0913 - options du workspace
         runtime_output=runtime_output,
         prefix=prefix,
         runtime_prefix=runtime_prefix,
+        opt_names=opt_names or OptNames(),
         encoding=encoding,
         include_command=include_command,
         include_schema=include_schema,
@@ -1296,6 +1349,7 @@ def generate_workspace(  # noqa: PLR0913 - options du workspace
             runtime_output=runtime_output,
             prefix=prefix,
             runtime_prefix=runtime_prefix,
+            opt_names=opt_names,
             encoding=encoding,
             include_command=include_command,
             include_schema=include_schema,
@@ -1378,6 +1432,7 @@ def generate_workspace(  # noqa: PLR0913 - options du workspace
         emit_runtime(
             source_name=project_relative(workspace.root),
             runtime_prefix=options.runtime_prefix,
+            opt_names=options.opt_names,
             generated_at=options.generated_at_value,
             command_line=options.header_command,
         ).encode(options.encoding)

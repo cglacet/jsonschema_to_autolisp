@@ -217,6 +217,8 @@ Options du projet `codegen` :
 - `--runtime-output` : fichier runtime, ou répertoire pour
   `codegen_runtime.lsp` ; optionnel ;
 - `--prefix`, `--runtime-prefix` ;
+- `--opt-is-none`, `--opt-is-some`, `--opt-or`, `--opt-expect` : noms des helpers
+  optionnels, sans préfixe runtime ;
 - `--data-prefix` : préfixe des variables de données, `donnee:` par défaut ;
 - `--data-list-prefix` : préfixe de la liste par type, `liste_donnees:` par défaut ;
 - `--data-dict-prefix` : préfixe du dictionnaire par ID, `dico_donnees:` par défaut ;
@@ -239,7 +241,9 @@ aussi `data/index.lsp`, qui liste les variables de données de son type racine,
 par exemple `*liste_donnees:person*`. Si le schéma racine définit le champ
 d'identifiant configuré, ce fichier ajoute le dictionnaire
 `*dico_donnees:person*` et une fonction `*donnee:person*` qui retourne la donnée
-associée à un ID. Sans `--runtime-output`, aucun runtime
+associée à un ID. Le runtime inclut aussi `opt_is_none`, `opt_is_some`, `opt_or`
+et `opt_expect` pour traiter `'missing` et `'null` côté client. Sans
+`--runtime-output`, aucun runtime
 n'est produit et les accesseurs ne l'incluent pas. Un chargeur
 `codegen_loader.lsp` reste à la racine des accesseurs ; il définit
 `codegen_load`, dont le paramètre `dossier_codegen` est le répertoire racine des
@@ -290,8 +294,8 @@ La navigation du haut contient deux onglets.
 - Accueil ;
 - Vue d'ensemble ;
 - Installer définitivement ;
-- Guide : premiers pas, projet complet, configuration, code généré, schémas
-  avancés, CLI, conversion JSON ;
+- Guide : premiers pas, projet complet, configuration, code généré, valeurs
+  optionnelles, schémas avancés, CLI, conversion JSON ;
 - Bac à sable : Schéma → AutoLISP ;
 - Bac à sable : JSON → AutoLISP.
 

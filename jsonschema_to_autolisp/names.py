@@ -4,11 +4,16 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from dataclasses import dataclass
 
 WORD_SEPARATOR = "_"
 TYPE_SEPARATOR = ":"
 ACCESS_SEPARATOR = "->"
 DEFAULT_DATA_PREFIX = "donnee:"
+DEFAULT_OPT_IS_NONE = "opt_is_none"
+DEFAULT_OPT_IS_SOME = "opt_is_some"
+DEFAULT_OPT_OR = "opt_or"
+DEFAULT_OPT_EXPECT = "opt_expect"
 
 _FORBIDDEN_PREFIX = re.compile(r"""[\s().'";/:<>]""")
 _DATA_PREFIX = re.compile(r"^[A-Za-z_][A-Za-z0-9_:<>+/%=!$-]*$")
@@ -173,3 +178,62 @@ def reserve(base: str, used: dict[str, str], path: str) -> str:
         )
     used[base] = path
     return base
+
+
+@dataclass(frozen=True)
+class OptNames:
+    """Noms des helpers ``opt_*`` du runtime.
+
+    Attributes:
+        is_none: Nom du test d'absence.
+        is_some: Nom du test de présence.
+        or_: Nom du helper valeur ou défaut.
+        expect: Nom du helper valeur ou erreur.
+
+    Impact : ces noms sont globaux et ne reçoivent pas le préfixe runtime ;
+    ils sont donc configurables séparément.
+    """
+
+    is_none: str = DEFAULT_OPT_IS_NONE
+    is_some: str = DEFAULT_OPT_IS_SOME
+    or_: str = DEFAULT_OPT_OR
+    expect: str = DEFAULT_OPT_EXPECT
+
+    def entries(self) -> tuple[tuple[str, str], ...]:
+        """Retourne les noms avec leur clé de configuration.
+
+        Returns:
+            Des couples ``(clé, nom)`` dans l'ordre de déclaration.
+        """
+        return (
+            ("opt_is_none", self.is_none),
+            ("opt_is_some", self.is_some),
+            ("opt_or", self.or_),
+            ("opt_expect", self.expect),
+        )
+
+    def validate(self) -> None:
+        """Vérifie la syntaxe et l'unicité des quatre noms.
+
+        Raises:
+            ValueError: Si un nom est vide, mal formé, réservé ou dupliqué.
+
+        Impact : empêche deux helpers de porter le même symbole AutoLISP et
+        réserve les noms au code généré.
+        """
+        seen: dict[str, str] = {}
+        for key, name in self.entries():
+            if not name:
+                raise ValueError(f"{key} : le nom de fonction ne peut pas être vide")
+            if name != name.lower():
+                raise ValueError(f"{key} : le nom de fonction doit être en minuscules")
+            validate_prefix(name)
+            folded = name.casefold()
+            if folded in {"nil", "t"}:
+                raise ValueError(f"{key} : {name!r} est un symbole AutoLISP réservé")
+            previous = seen.get(folded)
+            if previous is not None:
+                raise ValueError(
+                    f"collision entre les helpers optionnels : {previous} et {key}"
+                )
+            seen[folded] = key

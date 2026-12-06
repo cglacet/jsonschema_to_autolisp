@@ -17,6 +17,10 @@ _STRING_KEYS = {
     "runtime_output",
     "prefix",
     "runtime_prefix",
+    "opt_is_none",
+    "opt_is_some",
+    "opt_or",
+    "opt_expect",
     "encoding",
     "data_prefix",
     "data_list_prefix",
@@ -49,6 +53,10 @@ class CodegenConfig:
         runtime_output: Fichier ou répertoire du runtime.
         prefix: Préfixe des accesseurs.
         runtime_prefix: Préfixe des helpers runtime.
+        opt_is_none: Nom du helper qui teste l'absence.
+        opt_is_some: Nom du helper qui teste la présence.
+        opt_or: Nom du helper valeur ou défaut.
+        opt_expect: Nom du helper valeur ou erreur.
         encoding: Encodage des fichiers AutoLISP.
         data_prefix: Préfixe des variables de données.
         data_list_prefix: Préfixe de la liste des données.
@@ -69,6 +77,10 @@ class CodegenConfig:
     runtime_output: str | None = None
     prefix: str | None = None
     runtime_prefix: str | None = None
+    opt_is_none: str | None = None
+    opt_is_some: str | None = None
+    opt_or: str | None = None
+    opt_expect: str | None = None
     encoding: str | None = None
     data_prefix: str | None = None
     data_list_prefix: str | None = None
@@ -147,6 +159,10 @@ def load_codegen_config(path: Path) -> CodegenConfig:
                     "docs_output",
                     "runtime_output",
                     "data_id_field",
+                    "opt_is_none",
+                    "opt_is_some",
+                    "opt_or",
+                    "opt_expect",
                 }
                 and not value.strip()
             ):
