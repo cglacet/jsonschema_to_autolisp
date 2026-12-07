@@ -13,6 +13,7 @@ from .model import Field, TypeDef
 from .names import (
     ACCESS_SEPARATOR,
     DEFAULT_DATA_PREFIX,
+    DEFAULT_DYNAMIC_ACCESSOR_NAME,
     DEFAULT_OPT_EXPECT,
     DEFAULT_OPT_IS_NONE,
     DEFAULT_OPT_IS_SOME,
@@ -22,6 +23,7 @@ from .names import (
     identifier,
     reserve,
     validate_data_prefix,
+    validate_dynamic_accessor_name,
     validate_prefix,
 )
 from .schema import Schema, is_array_schema, is_object_schema, pointer_append
@@ -332,6 +334,55 @@ def _type_labels(
     return _declared_labels(schema, schema["type"], item_ref)
 
 
+def _sentinel_labels(
+    *,
+    missing_as_nil: bool,
+    null_as_nil: bool,
+) -> list[str]:
+    """Retourne les sentinelles encore possibles dans un type.
+
+    Args:
+        missing_as_nil: ``'missing`` est remplacé par ``nil``.
+        null_as_nil: ``'null`` est remplacé par ``nil``.
+
+    Returns:
+        Les labels à ajouter à un type de retour.
+    """
+    labels = []
+    if not null_as_nil:
+        labels.append("'null")
+    if not missing_as_nil:
+        labels.append("'missing")
+    if missing_as_nil or null_as_nil:
+        labels.append("nil")
+    return labels
+
+
+def _nil_wrap(
+    body: str,
+    *,
+    runtime_prefix: str,
+    missing_as_nil: bool,
+    null_as_nil: bool,
+) -> str:
+    """Enveloppe une lecture avec les conversions de sentinelles.
+
+    Args:
+        body: Expression AutoLISP de lecture.
+        runtime_prefix: Préfixe des helpers runtime.
+        missing_as_nil: Convertir ``'missing`` en ``nil``.
+        null_as_nil: Convertir ``'null`` en ``nil``.
+
+    Returns:
+        L'expression éventuellement enveloppée.
+    """
+    if missing_as_nil:
+        body = f"({runtime_prefix}nil_missing {body})"
+    if null_as_nil:
+        body = f"({runtime_prefix}nil_null {body})"
+    return body
+
+
 def _returns_label(
     schema: Schema,
     ref: TypeDef | None = None,
@@ -354,13 +405,10 @@ def _returns_label(
     Returns:
         Un label incluant les sentinelles encore possibles.
     """
-    sentinels = []
-    if not null_as_nil:
-        sentinels.append("'null")
-    if not missing_as_nil:
-        sentinels.append("'missing")
-    if missing_as_nil or null_as_nil:
-        sentinels.append("nil")
+    sentinels = _sentinel_labels(
+        missing_as_nil=missing_as_nil,
+        null_as_nil=null_as_nil,
+    )
     labels = _dedupe([*_type_labels(schema, ref, item_ref), *sentinels])
     return ", ".join(labels)
 
@@ -493,13 +541,13 @@ def _emit_accessor(  # noqa: PLR0913 - options de l'accesseur
         global_data=global_data,
     )
     owner = _inline_text(td.parent_display) if path and td.parent_display else display
-    param_labels = [f"{param_display} object (list of pairs)"]
-    if not null_as_nil:
-        param_labels.append("'null")
-    if not missing_as_nil:
-        param_labels.append("'missing")
-    if missing_as_nil or null_as_nil:
-        param_labels.append("nil")
+    param_labels = [
+        f"{param_display} object (list of pairs)",
+        *_sentinel_labels(
+            missing_as_nil=missing_as_nil,
+            null_as_nil=null_as_nil,
+        ),
+    ]
     doc = _doc_comment(
         description=field_description,
         param_name=argument,
@@ -520,10 +568,12 @@ def _emit_accessor(  # noqa: PLR0913 - options de l'accesseur
     for key in path:
         access = f"({runtime_get} {access} {_lisp_string(key)})"
     body = f"({runtime_get} {access} {_lisp_string(field.key)})"
-    if missing_as_nil:
-        body = f"({runtime_prefix}nil_missing {body})"
-    if null_as_nil:
-        body = f"({runtime_prefix}nil_null {body})"
+    body = _nil_wrap(
+        body,
+        runtime_prefix=runtime_prefix,
+        missing_as_nil=missing_as_nil,
+        null_as_nil=null_as_nil,
+    )
     return f"{doc}\n(defun {function_name} ({argument})\n  {body}\n)\n"
 
 
@@ -604,6 +654,154 @@ def _accessor_specs(td: TypeDef, *, prefix: str) -> list[_AccessorSpec]:
     return specs
 
 
+@dataclass(frozen=True)
+class _DynamicAccessorSpec:
+    """Description d'un accesseur dynamique avant réservation."""
+
+    name: str
+    path: tuple[str, ...]
+    param_display: str
+    param_type_name: str
+    parent_alias: bool = False
+
+
+def _dynamic_accessor_specs(
+    td: TypeDef,
+    *,
+    prefix: str,
+    dynamic_accessor_name: str,
+) -> list[_DynamicAccessorSpec]:
+    """Construit les accesseurs dynamiques d'un type.
+
+    Args:
+        td: Type objet.
+        prefix: Préfixe commun des accesseurs.
+        dynamic_accessor_name: Suffixe après ``->``.
+
+    Returns:
+        L'accesseur du type et, pour un type inline, son alias depuis le parent.
+    """
+    if not td.is_object:
+        return []
+
+    specs = [
+        _DynamicAccessorSpec(
+            name=(f"{prefix}{td.name}{ACCESS_SEPARATOR}{dynamic_accessor_name}"),
+            path=(),
+            param_display=td.display,
+            param_type_name=td.name,
+        )
+    ]
+    parent_prefix = _parent_accessor_prefix(td)
+    if parent_prefix is not None:
+        specs.append(
+            _DynamicAccessorSpec(
+                name=(
+                    f"{prefix}{parent_prefix}{ACCESS_SEPARATOR}{dynamic_accessor_name}"
+                ),
+                path=tuple(td.path),
+                param_display=td.parent_display or td.display,
+                param_type_name=_parent_type_name(td) or td.name,
+                parent_alias=True,
+            )
+        )
+    return specs
+
+
+def _key_mapping(fields: list[Field], *, variable: str = "cle") -> str:
+    """Construit la conversion clé normalisée vers clé JSON d'origine.
+
+    Args:
+        fields: Champs du type.
+        variable: Nom de la variable AutoLISP contenant la clé.
+
+    Returns:
+        Une expression AutoLISP qui préserve les clés inconnues.
+    """
+    clauses = " ".join(
+        f"((equal {variable} {_lisp_string(field.name)}) {_lisp_string(field.key)})"
+        for field in fields
+        if field.name != field.key
+    )
+    if not clauses:
+        return variable
+    return f"(cond {clauses} (T {variable}))"
+
+
+def _emit_dynamic_accessor(
+    td: TypeDef,
+    spec: _DynamicAccessorSpec,
+    runtime_get: str,
+    runtime_prefix: str,
+    *,
+    data_prefix: str,
+    global_data: bool,
+    missing_as_nil: bool,
+    null_as_nil: bool,
+) -> str:
+    """Génère un accesseur dynamique et sa documentation.
+
+    Args:
+        td: Type objet porteur des propriétés.
+        spec: Description de l'accesseur dynamique.
+        runtime_get: Helper de lecture runtime.
+        runtime_prefix: Préfixe des helpers runtime.
+        data_prefix: Préfixe des variables de données.
+        global_data: Variables de données globales.
+        missing_as_nil: Remplacer ``'missing`` par ``nil``.
+        null_as_nil: Remplacer ``'null`` par ``nil``.
+
+    Returns:
+        Le code AutoLISP du ``defun``.
+    """
+    argument = _argument_name(data_prefix, spec.param_type_name)
+    example = _example_variable(
+        data_prefix,
+        spec.param_type_name,
+        global_data=global_data,
+    )
+    display = _inline_text(spec.param_display) or _inline_text(td.display)
+    access = argument
+    for key in spec.path:
+        access = f"({runtime_get} {access} {_lisp_string(key)})"
+    body = f"({runtime_get} {access} {_key_mapping(td.fields)})"
+    body = _nil_wrap(
+        body,
+        runtime_prefix=runtime_prefix,
+        missing_as_nil=missing_as_nil,
+        null_as_nil=null_as_nil,
+    )
+    param_labels = [
+        f"{display} object (list of pairs)",
+        *_sentinel_labels(
+            missing_as_nil=missing_as_nil,
+            null_as_nil=null_as_nil,
+        ),
+    ]
+    returns = ", ".join(
+        [
+            "R",
+            *_sentinel_labels(
+                missing_as_nil=missing_as_nil,
+                null_as_nil=null_as_nil,
+            ),
+        ]
+    )
+    doc = "\n".join(
+        [
+            ";| @Global",
+            "   Lit une propriété par sa clé normalisée.",
+            "   @Param cle \\<String\\> : Clé normalisée ; la clé JSON d'origine "
+            "reste acceptée.",
+            f"   @Param {argument} \\<{_inline_text(', '.join(param_labels))}\\> : "
+            f"Objet {display} à parcourir. Exemple : `{example}`.",
+            f"   @Returns \\<{_inline_text(returns)}\\> Valeur JSON associée à la clé.",
+            "|;",
+        ]
+    )
+    return f"{doc}\n(defun {spec.name} (cle {argument})\n  {body}\n)\n"
+
+
 def accessor_count(td: TypeDef) -> int:
     """Compte les accesseurs générés pour un type objet.
 
@@ -616,13 +814,20 @@ def accessor_count(td: TypeDef) -> int:
     Returns:
         Le nombre de fonctions ``defun`` produites pour ce type.
     """
-    return len(_accessor_specs(td, prefix=""))
+    return len(_accessor_specs(td, prefix="")) + len(
+        _dynamic_accessor_specs(
+            td,
+            prefix="",
+            dynamic_accessor_name=DEFAULT_DYNAMIC_ACCESSOR_NAME,
+        )
+    )
 
 
 def accessor_groups(
     types: list[TypeDef],
     *,
     prefix: str = "",
+    dynamic_accessor_name: str = DEFAULT_DYNAMIC_ACCESSOR_NAME,
 ) -> list[tuple[TypeDef, list[str]]]:
     """Regroupe les accesseurs générés par type.
 
@@ -632,15 +837,17 @@ def accessor_groups(
     Args:
         types: Types compilés dans l'ordre d'émission.
         prefix: Préfixe commun des accesseurs.
+        dynamic_accessor_name: Nom de l'accesseur dynamique.
 
     Returns:
         Les types objet avec la liste de leurs noms d'accesseurs, alias de
         parent compris.
     """
+    dynamic_accessor_name = validate_dynamic_accessor_name(dynamic_accessor_name)
     groups: list[tuple[TypeDef, list[str]]] = []
     by_name: dict[str, list[str]] = {}
     for td in types:
-        if not td.is_object or not td.fields:
+        if not td.is_object:
             continue
         names: list[str] = []
         groups.append((td, names))
@@ -648,6 +855,17 @@ def accessor_groups(
 
     for td in types:
         for spec in _accessor_specs(td, prefix=prefix):
+            target = by_name.get(td.name)
+            if spec.parent_alias and spec.param_type_name in by_name:
+                target = by_name[spec.param_type_name]
+            if target is not None:
+                target.append(spec.name)
+    for td in types:
+        for spec in _dynamic_accessor_specs(
+            td,
+            prefix=prefix,
+            dynamic_accessor_name=dynamic_accessor_name,
+        ):
             target = by_name.get(td.name)
             if spec.parent_alias and spec.param_type_name in by_name:
                 target = by_name[spec.param_type_name]
@@ -667,6 +885,7 @@ def _emit_type(
     *,
     missing_as_nil: bool = False,
     null_as_nil: bool = False,
+    dynamic_accessor_name: str = DEFAULT_DYNAMIC_ACCESSOR_NAME,
 ) -> str:
     """Génère tous les accesseurs d'un type objet.
 
@@ -686,6 +905,7 @@ def _emit_type(
         global_data: Indiquer que les variables de données sont globales.
         missing_as_nil: Remplacer ``'missing`` par ``nil``.
         null_as_nil: Remplacer ``'null`` par ``nil``.
+        dynamic_accessor_name: Nom de l'accesseur dynamique.
 
     Returns:
         Le groupe d'accesseurs, ou une chaîne vide si le type n'est pas objet.
@@ -700,8 +920,29 @@ def _emit_type(
         if first_line:
             title += f": {first_line}"
 
+    specs = _accessor_specs(td, prefix=prefix)
+    dynamic_specs = _dynamic_accessor_specs(
+        td,
+        prefix=prefix,
+        dynamic_accessor_name=dynamic_accessor_name,
+    )
+    fields_by_function = {spec.name: spec.field for spec in specs}
+    for dynamic_spec in dynamic_specs:
+        field = fields_by_function.get(dynamic_spec.name)
+        if field is not None:
+            raise ValueError(
+                f"la propriété {field.key!r} de {display} entre en collision "
+                f"avec l'accesseur dynamique {dynamic_spec.name!r}"
+            )
+    for dynamic_spec in dynamic_specs:
+        reserve(
+            dynamic_spec.name,
+            used_names,
+            pointer_append(td.json_path, "accesseur-dynamique"),
+        )
+
     chunks = []
-    for spec in _accessor_specs(td, prefix=prefix):
+    for spec in specs:
         path = pointer_append(td.json_path, "properties", spec.field.key)
         function_name = reserve(spec.name, used_names, path)
         chunks.append(
@@ -724,6 +965,20 @@ def _emit_type(
 
     if not chunks:
         chunks = [f";;; {display} n'a aucune propriété nommée.\n"]
+
+    for dynamic_spec in dynamic_specs:
+        chunks.append(
+            _emit_dynamic_accessor(
+                td,
+                dynamic_spec,
+                runtime_get,
+                runtime_prefix,
+                data_prefix=data_prefix,
+                global_data=global_data,
+                missing_as_nil=missing_as_nil,
+                null_as_nil=null_as_nil,
+            )
+        )
 
     underline = ";;; " + "-" * max(0, 72 - len(title))
     return f"{title}\n{underline}\n" + "\n".join(chunks)
@@ -895,6 +1150,7 @@ def emit_document(  # noqa: PLR0913 - options d'en-tete
     opt_names: OptNames | None = None,
     missing_as_nil: bool = False,
     null_as_nil: bool = False,
+    dynamic_accessor_name: str = DEFAULT_DYNAMIC_ACCESSOR_NAME,
     runtime_at_end: bool = False,
     command_line: str | None = None,
     data_prefix: str = DEFAULT_DATA_PREFIX,
@@ -919,6 +1175,7 @@ def emit_document(  # noqa: PLR0913 - options d'en-tete
         opt_names: Noms des helpers optionnels, ou ``None`` pour les défauts.
         missing_as_nil: Remplacer ``'missing`` par ``nil``.
         null_as_nil: Remplacer ``'null`` par ``nil``.
+        dynamic_accessor_name: Nom de l'accesseur dynamique.
         runtime_at_end: Placer le runtime après les accesseurs.
         command_line: Commande complète à rappeler dans l'en-tête.
         data_prefix: Préfixe des variables de données.
@@ -941,6 +1198,7 @@ def emit_document(  # noqa: PLR0913 - options d'en-tete
     runtime_prefix = validate_prefix(runtime_prefix)
     opt_names = opt_names or DEFAULT_OPT_NAMES
     _validate_opt_names(opt_names, runtime_prefix)
+    dynamic_accessor_name = validate_dynamic_accessor_name(dynamic_accessor_name)
     data_prefix = validate_data_prefix(data_prefix)
     parts = [
         ";;; Généré par jsonschema-to-autolisp. Ne pas modifier.",
@@ -1006,6 +1264,7 @@ def emit_document(  # noqa: PLR0913 - options d'en-tete
             global_data,
             missing_as_nil=missing_as_nil,
             null_as_nil=null_as_nil,
+            dynamic_accessor_name=dynamic_accessor_name,
         )
         if chunk:
             chunks.append(chunk.rstrip())

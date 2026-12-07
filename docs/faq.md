@@ -79,6 +79,16 @@ la page API ou la référence complète.
 
 ## Accesseurs et docstrings
 
+??? question "Je veux renommer l’accesseur dynamique `person->get`."
+
+    Utilisez `--dynamic-accessor-name champ`, ou la clé
+    `dynamic_accessor_name` dans `codegen.toml`. Les noms sont construits par
+    `_dynamic_accessor_specs` et émis par `_emit_dynamic_accessor` dans
+    [`emitters.py`](dev/reference.md#jsonschema_to_autolisp.emitters). Une
+    propriété nommée comme l’accesseur dynamique déclenche une erreur explicite.
+    Voir
+    [Accesseur dynamique](guide/generated-code.md#accesseur-dynamique).
+
 ??? question "Je veux changer le format des docstrings générées (`@Global`, `@Param`, `@Returns`)."
 
     Le modèle est dans

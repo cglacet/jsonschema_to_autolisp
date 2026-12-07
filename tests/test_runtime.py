@@ -144,6 +144,55 @@ def test_runtime_prefix_executes(velisp: str, tmp_path: Path) -> None:
     assert_lisp_ok(velisp, script, tmp_path)
 
 
+def test_dynamic_accessors_run_in_velisp(velisp: str, tmp_path: Path) -> None:
+    schema = {
+        "title": "Person",
+        "type": "object",
+        "properties": {
+            "nom": {"type": "string"},
+            "deletedAt": {"type": "string"},
+            "address": {
+                "type": "object",
+                "properties": {"ville": {"type": "string"}},
+            },
+        },
+    }
+    script = (
+        generate(schema)
+        + """
+(setq p '((nom . "Alice") (deletedAt . "2026") (address . ((ville . "Paris")))))
+(if (not (equal (person->get "nom" p) "Alice")) (exit 1))
+(if (not (equal (person->get "deleted_at" p) "2026")) (exit 1))
+(if (not (equal (person->get "deletedAt" p) "2026")) (exit 1))
+(if (not (equal (person:address->get "ville" (person->address p)) "Paris"))
+  (exit 1))
+(if (not (equal (person->address->get "ville" p) "Paris")) (exit 1))
+(if (not (eq (person->get "inconnu" p) 'missing)) (exit 1))
+(exit 0)
+"""
+    )
+    assert_lisp_ok(velisp, script, tmp_path)
+
+
+def test_dynamic_accessor_applies_nil_options(
+    velisp: str,
+    tmp_path: Path,
+) -> None:
+    schema = {
+        "title": "Person",
+        "type": "object",
+        "properties": {"nom": {"type": "string"}},
+    }
+    script = (
+        generate(schema, missing_as_nil=True, null_as_nil=True)
+        + """
+(if (not (null (person->get "inconnu" '((nom . "Alice"))))) (exit 1))
+(exit 0)
+"""
+    )
+    assert_lisp_ok(velisp, script, tmp_path)
+
+
 def test_missing_and_null_can_be_replaced_by_nil(
     velisp: str,
     tmp_path: Path,

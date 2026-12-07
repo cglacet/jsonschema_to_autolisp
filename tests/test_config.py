@@ -146,6 +146,7 @@ def test_example_configuration_is_complete() -> None:
         runtime_output="autolisp/runtime",
         functions_output=".vscode/codegen_fonctions_autolisp.txt",
         prefix="schme_",
+        dynamic_accessor_name="get",
         runtime_prefix="jsc_",
         opt_is_none="opt_is_none",
         opt_is_some="opt_is_some",

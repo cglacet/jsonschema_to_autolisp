@@ -5,7 +5,7 @@ from __future__ import annotations
 from .compiler import SchemaCompiler
 from .emitters import DEFAULT_RUNTIME_PREFIX, emit_document
 from .json_to_lisp import convert_json_data, parse_json_data, to_lisp
-from .names import OptNames
+from .names import DEFAULT_DYNAMIC_ACCESSOR_NAME, OptNames
 from .schema import Schema
 from .version import __version__
 
@@ -34,6 +34,7 @@ def generate(  # noqa: PLR0913 - options publiques
     opt_names: OptNames | None = None,
     missing_as_nil: bool = False,
     null_as_nil: bool = False,
+    dynamic_accessor_name: str = DEFAULT_DYNAMIC_ACCESSOR_NAME,
     runtime_at_end: bool = False,
 ) -> str:
     """Génère le code AutoLISP correspondant à un schéma JSON.
@@ -54,6 +55,7 @@ def generate(  # noqa: PLR0913 - options publiques
         opt_names: Noms des helpers optionnels, ou ``None`` pour les défauts.
         missing_as_nil: Remplacer ``'missing`` par ``nil``.
         null_as_nil: Remplacer ``'null`` par ``nil``.
+        dynamic_accessor_name: Nom de l'accesseur dynamique.
         runtime_at_end: Placer le runtime après les accesseurs.
 
     Returns:
@@ -84,5 +86,6 @@ def generate(  # noqa: PLR0913 - options publiques
         opt_names=opt_names,
         missing_as_nil=missing_as_nil,
         null_as_nil=null_as_nil,
+        dynamic_accessor_name=dynamic_accessor_name,
         runtime_at_end=runtime_at_end,
     )

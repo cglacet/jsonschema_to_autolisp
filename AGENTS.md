@@ -217,6 +217,8 @@ Options du projet `codegen` :
 - `--runtime-output` : fichier runtime, ou répertoire pour
   `codegen_runtime.lsp` ; optionnel ;
 - `--prefix`, `--runtime-prefix` ;
+- `--dynamic-accessor-name` : nom de l’accesseur dynamique par type, `get` par
+  défaut ;
 - `--opt-is-none`, `--opt-is-some`, `--opt-or`, `--opt-expect` : noms des helpers
   optionnels, sans préfixe runtime ;
 - `--missing-as-nil`, `--null-as-nil` : remplacer `'missing` et `'null` par
@@ -243,7 +245,10 @@ noms sont conservés : `data1.json` devient `data1.lsp`. Les accesseurs sont
 écrits à la racine de `--schema-output` en conservant le nom du schéma ; en cas
 de collision, le libellé du projet est ajouté en préfixe. Chaque projet reçoit
 aussi `data/index.lsp`, qui liste les variables de données de son type racine,
-par exemple `*liste_donnees:person*`. Si le schéma racine définit le champ
+par exemple `*liste_donnees:person*`. Chaque type objet reçoit un accesseur
+dynamique `<type>->get`, avec un alias de chemin pour les types inline, par
+exemple `person->get`, `person:address->get` et `person->address->get`. Si le
+schéma racine définit le champ
 d'identifiant configuré, ce fichier ajoute le dictionnaire
 `*dico_donnees:person*` et une fonction `*donnee:person*` qui retourne la donnée
 associée à un ID. Le runtime inclut aussi `opt_is_none`, `opt_is_some`, `opt_or`

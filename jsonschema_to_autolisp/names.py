@@ -14,6 +14,7 @@ DEFAULT_OPT_IS_NONE = "opt_is_none"
 DEFAULT_OPT_IS_SOME = "opt_is_some"
 DEFAULT_OPT_OR = "opt_or"
 DEFAULT_OPT_EXPECT = "opt_expect"
+DEFAULT_DYNAMIC_ACCESSOR_NAME = "get"
 
 _FORBIDDEN_PREFIX = re.compile(r"""[\s().'";/:<>]""")
 _DATA_PREFIX = re.compile(r"^[A-Za-z_][A-Za-z0-9_:<>+/%=!$-]*$")
@@ -115,6 +116,27 @@ def validate_prefix(prefix: str) -> str:
             "point-virgule, slash, deux-points ni chevrons"
         )
     return prefix
+
+
+def validate_dynamic_accessor_name(name: str) -> str:
+    """Valide le nom d'un accesseur dynamique.
+
+    Args:
+        name: Nom brut, par exemple ``get``.
+
+    Returns:
+        Le nom inchangé s'il est valide.
+
+    Raises:
+        ValueError: Si le nom est vide, en majuscules ou mal formé.
+
+    Impact : garantit que ``type->nom`` reste un symbole AutoLISP valide.
+    """
+    if not name:
+        raise ValueError("le nom de l'accesseur dynamique ne peut pas être vide")
+    if name != name.lower():
+        raise ValueError("le nom de l'accesseur dynamique doit être en minuscules")
+    return validate_prefix(name)
 
 
 def validate_data_prefix(prefix: str) -> str:

@@ -85,6 +85,7 @@ préfixes et les options sont dans
 | `-o`, `--output` | fichier de sortie |
 | `--prefix schme_` | préfixe les accesseurs : `schme_person->name` |
 | `--runtime-prefix rt_` | renomme les helpers runtime : `rt_get`, `rt_nth`, etc. |
+| `--dynamic-accessor-name get` | nomme l’accesseur dynamique par type (`get` par défaut) |
 | `--missing-as-nil` | remplacer `'missing` par `nil` dans les accesseurs |
 | `--null-as-nil` | remplacer `'null` par `nil` dans les accesseurs |
 | `--opt-is-none absent` | renomme le helper `opt_is_none` |

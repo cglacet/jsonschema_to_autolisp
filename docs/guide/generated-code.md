@@ -225,6 +225,50 @@ uv run jsc2lsp person.schema.json --prefix schme_ --runtime-prefix rt_
 Le type `person:address` reste inchangé ; seul le nom public de la fonction est
 préfixé.
 
+## Accesseur dynamique
+
+Chaque type objet reçoit un accesseur dynamique qui lit une propriété à partir
+de son nom normalisé :
+
+```lisp
+(person->get "nom" *donnee:person*)
+```
+
+Il est équivalent à :
+
+```lisp
+(person->nom *donnee:person*)
+```
+
+La clé attendue est le nom normalisé en snake_case :
+
+```lisp
+(person->get "deleted_at" person)   ; lit la propriété deletedAt
+(person->get "deletedAt" person)    ; la clé d'origine reste acceptée
+```
+
+Les types synthétiques ont leur propre accesseur, ainsi qu'un alias depuis le
+parent :
+
+```lisp
+(person:address->get "ville" adresse)
+(person->address->get "ville" person)
+```
+
+Une clé inconnue retourne `'missing`, ou `nil` si les options
+`--missing-as-nil` / `--null-as-nil` sont actives.
+
+Le nom par défaut est `get`. Il est configurable avec
+`--dynamic-accessor-name` ou `dynamic_accessor_name` dans `codegen.toml` :
+
+```bash
+jsc2lsp codegen ./projet ... --dynamic-accessor-name champ
+```
+
+donne `person->champ`. Si un objet possède une propriété nommée `get`, la
+génération échoue : l’accesseur statique et l’accesseur dynamique porteraient le
+même nom. Il suffit alors de choisir un autre nom.
+
 ## Ce que le code ne fait pas
 
 !!! danger "Aucune validation dans AutoLISP"

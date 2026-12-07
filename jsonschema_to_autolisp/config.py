@@ -22,6 +22,7 @@ _STRING_KEYS = {
     "opt_or",
     "opt_expect",
     "functions_output",
+    "dynamic_accessor_name",
     "encoding",
     "data_prefix",
     "data_list_prefix",
@@ -61,6 +62,7 @@ class CodegenConfig:
         opt_or: Nom du helper valeur ou défaut.
         opt_expect: Nom du helper valeur ou erreur.
         functions_output: Fichier texte des fonctions générées.
+        dynamic_accessor_name: Nom de l'accesseur dynamique.
         encoding: Encodage des fichiers AutoLISP.
         data_prefix: Préfixe des variables de données.
         data_list_prefix: Préfixe de la liste des données.
@@ -88,6 +90,7 @@ class CodegenConfig:
     opt_or: str | None = None
     opt_expect: str | None = None
     functions_output: str | None = None
+    dynamic_accessor_name: str | None = None
     encoding: str | None = None
     data_prefix: str | None = None
     data_list_prefix: str | None = None
@@ -173,6 +176,7 @@ def load_codegen_config(path: Path) -> CodegenConfig:
                     "opt_or",
                     "opt_expect",
                     "functions_output",
+                    "dynamic_accessor_name",
                 }
                 and not value.strip()
             ):

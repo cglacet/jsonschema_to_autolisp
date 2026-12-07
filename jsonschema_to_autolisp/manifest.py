@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 from .emitters import accessor_groups
 from .model import TypeDef
-from .names import identifier
+from .names import DEFAULT_DYNAMIC_ACCESSOR_NAME, identifier
 from .paths import project_relative, repository_file_url
 
 if TYPE_CHECKING:
@@ -43,6 +43,7 @@ def manifest_text(
     codegen_root: Path,
     data_variables: list[tuple[str, Path]],
     project_label: str | None = None,
+    dynamic_accessor_name: str = DEFAULT_DYNAMIC_ACCESSOR_NAME,
 ) -> str:
     """Produit la page Zensical d'un projet à partir des accesseurs générés.
 
@@ -53,6 +54,7 @@ def manifest_text(
         codegen_root: Racine des sorties, passée à ``codegen_load``.
         data_variables: Variables générées et fichiers JSON source.
         project_label: Libellé du projet, utilisé si aucun type n'est disponible.
+        dynamic_accessor_name: Nom de l'accesseur dynamique.
 
     Returns:
         Le contenu Markdown du manifeste du projet.
@@ -112,7 +114,11 @@ def manifest_text(
             f"ou `{root_type}:` pour trouver respectivement un accesseur ou un type.",
         ]
     )
-    groups = accessor_groups(types, prefix=prefix)
+    groups = accessor_groups(
+        types,
+        prefix=prefix,
+        dynamic_accessor_name=dynamic_accessor_name,
+    )
     if not groups:
         lines.extend(["", "Aucun accesseur généré."])
     for td, names in groups:

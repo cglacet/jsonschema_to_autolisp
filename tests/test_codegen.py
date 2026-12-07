@@ -209,6 +209,7 @@ def test_generate_project_without_runtime(  # noqa: PLR0915
     assert '(codegen_load "' in manifest_text
     assert "écrivez `person->`" in manifest_text
     assert "::: person->name" in manifest_text
+    assert "::: person->get" in manifest_text
     assert "hide_heading: true" in manifest_text
     assert "show_signature: true" in manifest_text
     assert "## Variables de données générés" in manifest_text
@@ -908,6 +909,7 @@ def test_generate_project_writes_function_list(tmp_path: Path) -> None:
     names = functions.read_text(encoding="utf-8").splitlines()
     assert names == sorted(names)
     assert "person->name" in names
+    assert "person->get" in names
     assert "*donnee:person*" in names
     assert "jsc_get" in names
     assert "opt_is_none" in names

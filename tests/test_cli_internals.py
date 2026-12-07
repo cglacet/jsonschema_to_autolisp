@@ -138,7 +138,7 @@ def test_summary_reports_generated_accessors(
     rendered = output_stream.getvalue()
     assert "Résumé" in rendered
     assert "Person" in rendered
-    assert "2 accesseurs" in rendered
+    assert "3 accesseurs" in rendered
 
 
 def test_summary_is_silent_when_quiet(

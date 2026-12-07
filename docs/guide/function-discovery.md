@@ -31,7 +31,10 @@ opt_expect
 opt_is_none
 opt_is_some
 opt_or
+person->address->get
+person->get
 person->name
+person:address->get
 ```
 
 Le fichier est réécrit à chaque exécution de `codegen`.
@@ -40,7 +43,8 @@ Le fichier est réécrit à chaque exécution de `codegen`.
 
 Le fichier inclut :
 
-- tous les accesseurs générés, pour tous les projets ;
+- tous les accesseurs générés, y compris les accesseurs dynamiques
+  `<type>->get`, pour tous les projets ;
 - les fonctions de lecture par ID, comme `*donnee:person*` ;
 - les helpers runtime, si un runtime est produit, dont
   `jsc_nil_missing` et `jsc_nil_null` ;

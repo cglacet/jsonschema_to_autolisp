@@ -145,6 +145,9 @@ def test_accessor_groups_include_parent_aliases(schema: dict[str, Any]) -> None:
     assert "person->name" in groups["person"]
     assert "person->address->city" in groups["person"]
     assert "person:address->city" in groups["person:address"]
+    assert "person->get" in groups["person"]
+    assert "person->address->get" in groups["person"]
+    assert "person:address->get" in groups["person:address"]
 
 
 def test_accessor_count_matches_generated_defuns(schema: dict[str, Any]) -> None:
@@ -372,9 +375,71 @@ def test_runtime_names_do_not_collide_with_accessors() -> None:
         "type": "object",
         "properties": {"get": {"type": "string"}},
     }
-    output = generate(schema)
+    output = generate(schema, dynamic_accessor_name="champ")
     assert "(defun jsc_get (objet cle / paire)" in output
     assert "(defun jsc->get (donnee_jsc)" in output
+    assert "(defun jsc->champ (cle donnee_jsc)" in output
+
+
+def test_empty_object_gets_dynamic_accessor() -> None:
+    output = generate(
+        {"title": "Empty", "type": "object", "properties": {}},
+        include_runtime=False,
+    )
+
+    assert "(defun empty->get (cle donnee_empty)" in output
+
+
+def test_dynamic_accessor_uses_normalized_keys() -> None:
+    schema = {
+        "title": "Person",
+        "type": "object",
+        "properties": {
+            "deletedAt": {"type": "string"},
+            "address": {
+                "type": "object",
+                "properties": {"zipCode": {"type": "string"}},
+            },
+        },
+    }
+
+    output = generate(schema, include_runtime=False)
+
+    assert "(defun person->get (cle donnee_person)" in output
+    assert "@Param cle \\<String\\>" in output
+    assert "@Returns \\<R, 'null, 'missing\\>" in output
+    assert '(equal cle "deleted_at") "deletedAt"' in output
+    assert "(defun person:address->get (cle donnee_person_address)" in output
+    assert '(equal cle "zip_code") "zipCode"' in output
+    assert "(defun person->address->get (cle donnee_person)" in output
+
+
+def test_dynamic_accessor_name_collides_with_property() -> None:
+    schema = {
+        "title": "Person",
+        "type": "object",
+        "properties": {"get": {"type": "string"}},
+    }
+
+    with pytest.raises(ValueError, match="accesseur dynamique"):
+        generate(schema)
+
+
+def test_dynamic_accessor_name_can_be_changed() -> None:
+    schema = {
+        "title": "Person",
+        "type": "object",
+        "properties": {"get": {"type": "string"}},
+    }
+
+    output = generate(schema, dynamic_accessor_name="champ")
+
+    assert "(defun person->get (donnee_person)" in output
+    assert "(defun person->champ (cle donnee_person)" in output
+    assert (
+        "(defun person->champ (cle donnee_person)\n  (jsc_get donnee_person cle)"
+        in output
+    )
 
 
 def test_runtime_can_be_emitted_at_end(schema: dict[str, Any]) -> None:

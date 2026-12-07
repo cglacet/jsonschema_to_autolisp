@@ -51,6 +51,18 @@ jsc2lsp codegen --config ./config/codegen.toml
 jsc2lsp codegen --prefix cli_
 ```
 
+## Accesseur dynamique
+
+`dynamic_accessor_name` choisit le nom de l’accesseur dynamique par type. Le
+défaut `get` produit `person->get`.
+
+```toml
+dynamic_accessor_name = "get"
+```
+
+Voir
+[Accesseur dynamique](generated-code.md#accesseur-dynamique).
+
 ## Noms des helpers optionnels
 
 Les quatre clés `opt_is_none`, `opt_is_some`, `opt_or` et `opt_expect`

@@ -30,6 +30,10 @@ functions_output = ".vscode/codegen_fonctions_autolisp.txt"
 # Défaut : "" (aucun préfixe).
 prefix = "schme_"
 
+# Nom de l'accesseur dynamique par type, après `->`.
+# Défaut : "get" (person->get).
+dynamic_accessor_name = "get"
+
 # Préfixe des helpers du runtime.
 # Défaut : "jsc_".
 runtime_prefix = "jsc_"

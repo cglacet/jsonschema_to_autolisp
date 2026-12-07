@@ -41,7 +41,7 @@ codegen.py ──► accesseurs + données + fonctions + runtime
 3. **Schema** : fournit les helpers d'inspection des nœuds JSON Schema.
 4. **Names** : normalise les noms et gère les collisions.
 5. **Emitters** : transforme le graphe en code AutoLISP et en commentaires
-   AutoLispExt.
+   AutoLispExt, avec un accesseur dynamique par type objet.
 6. **Conversion JSON** : `json_to_lisp.py` transforme les données JSON en
    littéraux AutoLISP, avec des clés symboles ou chaînes selon le contrat.
 7. **Projet complet** : `discovery.py` trouve les sources, `codegen.py`

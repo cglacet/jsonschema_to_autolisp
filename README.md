@@ -148,8 +148,9 @@ Les accesseurs se lisent ensuite comme des chemins :
 ```
 
 `_` relie les mots, `:` introduit un type synthétique et `->` sépare les
-lectures de propriété. Le préfixe des variables est configurable avec
-`--data-prefix`, et `--no-global-data` retire les étoiles et `@Global`.
+lectures de propriété. Chaque type objet expose aussi un accesseur dynamique,
+par exemple `(person->get "nom" data)`. Le préfixe des variables est configurable
+avec `--data-prefix`, et `--no-global-data` retire les étoiles et `@Global`.
 
 Les sentinelles `'missing` et `'null` restent le comportement par défaut. Les
 helpers `opt_or`, `opt_expect`, `opt_is_none` et `opt_is_some` simplifient leur

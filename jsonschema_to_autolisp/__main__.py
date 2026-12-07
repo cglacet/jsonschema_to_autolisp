@@ -57,11 +57,13 @@ from .json_to_lisp import (
 )
 from .model import TypeDef
 from .names import (
+    DEFAULT_DYNAMIC_ACCESSOR_NAME,
     DEFAULT_OPT_EXPECT,
     DEFAULT_OPT_IS_NONE,
     DEFAULT_OPT_IS_SOME,
     DEFAULT_OPT_OR,
     OptNames,
+    validate_dynamic_accessor_name,
 )
 from .paths import project_relative
 from .schema import Schema
@@ -184,7 +186,7 @@ def _summary(
     table.add_column("Accesseurs", justify="right")
     table.add_column("Description", style="dim")
 
-    object_types = [td for td in generation.types if td.is_object and td.fields]
+    object_types = [td for td in generation.types if td.is_object]
     for td in object_types:
         description = td.description.splitlines()[0] if td.description else ""
         table.add_row(
@@ -384,6 +386,7 @@ def _generate(  # noqa: PLR0913 - options de génération
     opt_names: OptNames | None = None,
     missing_as_nil: bool = False,
     null_as_nil: bool = False,
+    dynamic_accessor_name: str = DEFAULT_DYNAMIC_ACCESSOR_NAME,
     runtime_at_end: bool = False,
     quiet: bool,
 ) -> Generation:
@@ -401,6 +404,7 @@ def _generate(  # noqa: PLR0913 - options de génération
         opt_names: Noms des helpers optionnels.
         missing_as_nil: Remplacer ``'missing`` par ``nil``.
         null_as_nil: Remplacer ``'null`` par ``nil``.
+        dynamic_accessor_name: Nom de l'accesseur dynamique.
         runtime_at_end: Placer le runtime après les accesseurs.
         quiet: Désactiver la progression.
 
@@ -448,6 +452,7 @@ def _generate(  # noqa: PLR0913 - options de génération
             opt_names=opt_names,
             missing_as_nil=missing_as_nil,
             null_as_nil=null_as_nil,
+            dynamic_accessor_name=dynamic_accessor_name,
             runtime_at_end=runtime_at_end,
         )
         destination = "Écriture" if output and output != "-" else "Sortie"
@@ -532,6 +537,13 @@ def run(  # noqa: PLR0913 - options de la CLI
             negative="",
         ),
     ] = False,
+    dynamic_accessor_name: Annotated[
+        str,
+        Parameter(
+            name=["--dynamic-accessor-name"],
+            help="Nom de l'accesseur dynamique (défaut : get).",
+        ),
+    ] = DEFAULT_DYNAMIC_ACCESSOR_NAME,
     no_runtime: Annotated[
         bool,
         Parameter(
@@ -588,6 +600,7 @@ def run(  # noqa: PLR0913 - options de la CLI
         opt_expect: Nom du helper opt_expect.
         missing_as_nil: Remplacer 'missing par nil.
         null_as_nil: Remplacer 'null par nil.
+        dynamic_accessor_name: Nom de l'accesseur dynamique.
         no_runtime: Ne pas inclure le runtime.
         include_schema: Inclure le schéma JSON en commentaire.
         source_date: Inclure la date de modification du schéma.
@@ -603,6 +616,7 @@ def run(  # noqa: PLR0913 - options de la CLI
     try:
         opt_names = OptNames(opt_is_none, opt_is_some, opt_or, opt_expect)
         opt_names.validate()
+        dynamic_accessor_name = validate_dynamic_accessor_name(dynamic_accessor_name)
         generation = _generate(
             schema,
             output=output,
@@ -615,6 +629,7 @@ def run(  # noqa: PLR0913 - options de la CLI
             opt_names=opt_names,
             missing_as_nil=missing_as_nil,
             null_as_nil=null_as_nil,
+            dynamic_accessor_name=dynamic_accessor_name,
             runtime_at_end=runtime_at_end,
             quiet=quiet,
         )
@@ -803,6 +818,13 @@ def codegen_project(  # noqa: PLR0912, PLR0913, PLR0915 - options de codegen
             help="Remplacer 'null par nil dans les accesseurs (défaut : non).",
         ),
     ] = None,
+    dynamic_accessor_name: Annotated[
+        str | None,
+        Parameter(
+            name=["--dynamic-accessor-name"],
+            help="Nom de l'accesseur dynamique (défaut : get).",
+        ),
+    ] = None,
     encoding: Annotated[
         str | None,
         Parameter(help="Encodage des fichiers de sortie (windows-1252 par défaut)."),
@@ -881,6 +903,7 @@ def codegen_project(  # noqa: PLR0912, PLR0913, PLR0915 - options de codegen
         no_functions_output: Ne pas générer ce fichier.
         missing_as_nil: Remplacer 'missing par nil.
         null_as_nil: Remplacer 'null par nil.
+        dynamic_accessor_name: Nom de l'accesseur dynamique.
         encoding: Encodage des fichiers de sortie.
         data_prefix: Préfixe des variables de données.
         data_list_prefix: Préfixe de la liste des données.
@@ -1003,6 +1026,12 @@ def codegen_project(  # noqa: PLR0912, PLR0913, PLR0915 - options de codegen
             config_values.null_as_nil,
             False,
         )
+        dynamic_accessor_name = _choose_value(
+            dynamic_accessor_name,
+            config_values.dynamic_accessor_name,
+            DEFAULT_DYNAMIC_ACCESSOR_NAME,
+        )
+        dynamic_accessor_name = validate_dynamic_accessor_name(dynamic_accessor_name)
         include_command = _choose_value(
             include_command,
             config_values.include_command,
@@ -1062,6 +1091,7 @@ def codegen_project(  # noqa: PLR0912, PLR0913, PLR0915 - options de codegen
                     ),
                     missing_as_nil=missing_as_nil,
                     null_as_nil=null_as_nil,
+                    dynamic_accessor_name=dynamic_accessor_name,
                     encoding=encoding,
                     include_command=include_command,
                     include_schema=include_schema,
@@ -1088,6 +1118,7 @@ def codegen_project(  # noqa: PLR0912, PLR0913, PLR0915 - options de codegen
                     functions_output=functions_output,
                     missing_as_nil=missing_as_nil,
                     null_as_nil=null_as_nil,
+                    dynamic_accessor_name=dynamic_accessor_name,
                     encoding=encoding,
                     include_command=include_command,
                     include_schema=include_schema,
@@ -1114,6 +1145,7 @@ def codegen_project(  # noqa: PLR0912, PLR0913, PLR0915 - options de codegen
                     functions_output=functions_output,
                     missing_as_nil=missing_as_nil,
                     null_as_nil=null_as_nil,
+                    dynamic_accessor_name=dynamic_accessor_name,
                     encoding=encoding,
                     include_command=include_command,
                     include_schema=include_schema,

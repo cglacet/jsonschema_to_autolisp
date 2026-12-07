@@ -54,6 +54,7 @@ from .manifest import (
 )
 from .model import TypeDef
 from .names import (
+    DEFAULT_DYNAMIC_ACCESSOR_NAME,
     DEFAULT_OPT_EXPECT,
     DEFAULT_OPT_IS_NONE,
     DEFAULT_OPT_IS_SOME,
@@ -89,6 +90,7 @@ class CodegenOptions:
         functions_output: Fichier texte des fonctions générées, ou ``None``.
         missing_as_nil: Remplacer ``'missing`` par ``nil`` dans les accesseurs.
         null_as_nil: Remplacer ``'null`` par ``nil`` dans les accesseurs.
+        dynamic_accessor_name: Nom de l'accesseur dynamique.
         encoding: Encodage des fichiers AutoLISP.
         include_command: Inclure la commande dans les en-têtes.
         include_schema: Inclure le schéma dans les accesseurs.
@@ -114,6 +116,7 @@ class CodegenOptions:
     functions_output: Path | None = None
     missing_as_nil: bool = False
     null_as_nil: bool = False
+    dynamic_accessor_name: str = DEFAULT_DYNAMIC_ACCESSOR_NAME
     encoding: str = DEFAULT_CODEGEN_ENCODING
     include_command: bool = True
     include_schema: bool = False
@@ -356,6 +359,8 @@ def build_command_line(  # noqa: PLR0912 - options de la commande
         parts.append("--missing-as-nil")
     if options.null_as_nil:
         parts.append("--null-as-nil")
+    if options.dynamic_accessor_name != DEFAULT_DYNAMIC_ACCESSOR_NAME:
+        parts.extend(["--dynamic-accessor-name", options.dynamic_accessor_name])
     if not options.include_command:
         parts.append("--no-command")
     if options.include_schema:
@@ -595,6 +600,7 @@ def _plan_project(
         opt_names=options.opt_names,
         missing_as_nil=options.missing_as_nil,
         null_as_nil=options.null_as_nil,
+        dynamic_accessor_name=options.dynamic_accessor_name,
         command_line=options.header_command,
         data_prefix=options.data_prefix,
         global_data=options.global_data,
@@ -1153,6 +1159,7 @@ def _write_project(
                 codegen_root=plan.codegen_root,
                 data_variables=data_variable_manifest,
                 project_label=plan.label,
+                dynamic_accessor_name=options.dynamic_accessor_name,
             ),
             "utf-8",
         )
@@ -1175,9 +1182,7 @@ def _write_project(
         runtime_path=runtime_path,
         loader_path=loader_path,
         manifest_path=plan.manifest_path,
-        accessors=sum(
-            accessor_count(td) for td in prepared.types if td.is_object and td.fields
-        ),
+        accessors=sum(accessor_count(td) for td in prepared.types if td.is_object),
         schema_output_dir=options.schema_output_dir,
         data_output_dir=plan.data_output_dir,
         docs_output_dir=options.docs_output_dir,
@@ -1202,6 +1207,7 @@ def generate_project(  # noqa: PLR0913 - options de génération
     functions_output: str | Path | None = None,
     missing_as_nil: bool = False,
     null_as_nil: bool = False,
+    dynamic_accessor_name: str = DEFAULT_DYNAMIC_ACCESSOR_NAME,
     encoding: str = DEFAULT_CODEGEN_ENCODING,
     include_command: bool = True,
     include_schema: bool = False,
@@ -1238,6 +1244,7 @@ def generate_project(  # noqa: PLR0913 - options de génération
         functions_output: Fichier texte des fonctions générées, ou ``None``.
         missing_as_nil: Remplacer ``'missing`` par ``nil`` dans les accesseurs.
         null_as_nil: Remplacer ``'null`` par ``nil`` dans les accesseurs.
+        dynamic_accessor_name: Nom de l'accesseur dynamique.
         encoding: Encodage de tous les fichiers de sortie (windows-1252 par
             défaut).
         include_command: Inclure la commande dans les en-têtes.
@@ -1286,6 +1293,7 @@ def generate_project(  # noqa: PLR0913 - options de génération
         ),
         missing_as_nil=missing_as_nil,
         null_as_nil=null_as_nil,
+        dynamic_accessor_name=dynamic_accessor_name,
         encoding=encoding,
         include_command=include_command,
         include_schema=include_schema,
@@ -1370,6 +1378,7 @@ def generate_workspace(  # noqa: PLR0913 - options du workspace
     functions_output: str | Path | None = None,
     missing_as_nil: bool = False,
     null_as_nil: bool = False,
+    dynamic_accessor_name: str = DEFAULT_DYNAMIC_ACCESSOR_NAME,
     encoding: str = DEFAULT_CODEGEN_ENCODING,
     include_command: bool = True,
     include_schema: bool = False,
@@ -1404,6 +1413,7 @@ def generate_workspace(  # noqa: PLR0913 - options du workspace
         ),
         missing_as_nil=missing_as_nil,
         null_as_nil=null_as_nil,
+        dynamic_accessor_name=dynamic_accessor_name,
         encoding=encoding,
         include_command=include_command,
         include_schema=include_schema,
@@ -1453,6 +1463,7 @@ def generate_workspace(  # noqa: PLR0913 - options du workspace
             functions_output=functions_output,
             missing_as_nil=missing_as_nil,
             null_as_nil=null_as_nil,
+            dynamic_accessor_name=dynamic_accessor_name,
             encoding=encoding,
             include_command=include_command,
             include_schema=include_schema,

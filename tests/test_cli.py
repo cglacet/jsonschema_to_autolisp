@@ -574,6 +574,80 @@ def test_codegen_command_reads_sentinel_options_from_toml(tmp_path: Path) -> Non
     assert "@Returns <String, nil>" in accessor
 
 
+def test_codegen_command_customizes_dynamic_accessor(tmp_path: Path) -> None:
+    project = write_codegen_project(tmp_path / "project")
+    output = tmp_path / "out"
+
+    result = run_cli(
+        "codegen",
+        str(project),
+        "--schema-output",
+        str(output / "schema"),
+        "--data-output",
+        str(output / "data"),
+        "--docs-output",
+        str(output / "docs"),
+        "--runtime-output",
+        str(output / "runtime"),
+        "--dynamic-accessor-name",
+        "champ",
+        "--quiet",
+    )
+
+    assert result.returncode == 0, result.stderr
+    accessor = (output / "schema" / "person.schema.lsp").read_text(
+        encoding="windows-1252"
+    )
+    assert "(defun person->champ (cle donnee_person)" in accessor
+    assert "(defun person->get (cle donnee_person)" not in accessor
+    assert "--dynamic-accessor-name champ" in accessor
+
+
+def test_schema_command_customizes_dynamic_accessor() -> None:
+    result = run_cli(
+        "-",
+        "--dynamic-accessor-name",
+        "champ",
+        input=json.dumps(
+            {
+                "title": "Person",
+                "type": "object",
+                "properties": {"name": {"type": "string"}},
+            }
+        ),
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert "(defun person->champ (cle donnee_person)" in result.stdout
+    assert "(defun person->get (cle donnee_person)" not in result.stdout
+
+
+def test_codegen_command_reads_dynamic_accessor_from_toml(tmp_path: Path) -> None:
+    write_codegen_project(tmp_path / "project")
+    write_codegen_config(
+        tmp_path,
+        source="project",
+        schema_output="out/schema",
+        data_output="out/data",
+        docs_output="out/docs",
+        runtime_output="out/runtime",
+        dynamic_accessor_name="champ",
+    )
+
+    result = run_cli(
+        "codegen",
+        "--quiet",
+        cwd=tmp_path,
+        disable_functions=False,
+    )
+
+    assert result.returncode == 0, result.stderr
+    accessor = (tmp_path / "out" / "schema" / "person.schema.lsp").read_text(
+        encoding="windows-1252"
+    )
+    assert "(defun person->champ (cle donnee_person)" in accessor
+
+
 def test_codegen_command_writes_default_function_list(tmp_path: Path) -> None:
     project = write_codegen_project(tmp_path / "project")
     schema_output = tmp_path / "schema"
@@ -760,6 +834,7 @@ def test_codegen_command_help_lists_options() -> None:
         "--no-functions-output",
         "--missing-as-nil",
         "--null-as-nil",
+        "--dynamic-accessor-name",
         "--encoding",
         "--data-prefix",
         "--data-list-prefix",
