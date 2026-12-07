@@ -760,3 +760,50 @@ def test_invalid_local_json_is_reported(tmp_path: Path) -> None:
             schema,
             base_uri=(tmp_path / "schema.json").as_uri(),
         )
+
+
+def test_local_file_ref_uses_target_title_for_type_name(tmp_path: Path) -> None:
+    (tmp_path / "person_schema.json").write_text(
+        json.dumps(
+            {
+                "title": "Person",
+                "type": "object",
+                "properties": {"nom": {"type": "string"}},
+            }
+        ),
+        encoding="utf-8",
+    )
+    schema = {
+        "title": "Wrapper",
+        "type": "object",
+        "properties": {"person": {"$ref": "person_schema.json"}},
+    }
+
+    output = generate(
+        schema,
+        include_runtime=False,
+        base_uri=(tmp_path / "root.json").as_uri(),
+    )
+
+    assert "(defun person->nom (donnee_person)" in output
+    assert "person_schema_json" not in output
+
+
+def test_defs_title_defines_type_name() -> None:
+    schema = {
+        "title": "Wrapper",
+        "type": "object",
+        "properties": {"person": {"$ref": "#/$defs/person_schema_json"}},
+        "$defs": {
+            "person_schema_json": {
+                "title": "Person",
+                "type": "object",
+                "properties": {"nom": {"type": "string"}},
+            }
+        },
+    }
+
+    output = generate(schema, include_runtime=False)
+
+    assert "(defun person->nom (donnee_person)" in output
+    assert "person_schema_json" not in output

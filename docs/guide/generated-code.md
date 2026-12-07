@@ -200,6 +200,9 @@ Un nom d’accesseur se lit comme un chemin :
     `person:address` est un type, pas une fonction. `person:address->city`
     attend une adresse, tandis que `person->address->city` attend une personne.
 
+Le nom d’un type référencé vient de son `title` lorsqu’il en a un, comme pour
+le type racine ; sinon il vient de la clé `$defs` ou du nom de fichier.
+
 La clé JSON d’origine est conservée telle quelle :
 
 ```lisp

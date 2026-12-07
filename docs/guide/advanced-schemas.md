@@ -35,6 +35,9 @@ réutilisables, les objets imbriqués et les références récursives.
 (address->city (person->office person))
 ```
 
+Si une entrée de `$defs` définit un `title`, ce titre est utilisé pour le nom du
+type ; sinon, la clé de `$defs` sert de nom.
+
 Le type est partagé : il n’existe pas d’alias `person->home->city` propre à
 chaque propriété.
 
@@ -87,6 +90,11 @@ chargé, validé, puis ses accesseurs sont générés :
 ```lisp
 (tag->label (person->tag person))
 ```
+
+Si le schéma cible définit un `title`, ce titre détermine le nom du type, comme
+pour le type racine. Un fichier `person_schema.json` avec
+`"title": "Person"` produit donc `person->nom`, pas
+`person_schema_json->nom`.
 
 Les erreurs sont remontées à la compilation : fichier absent, JSON invalide,
 schéma invalide, pointeur introuvable ou URL distante non supportée.

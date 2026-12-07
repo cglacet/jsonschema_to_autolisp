@@ -184,9 +184,11 @@ class SchemaCompiler:
         """
         for container, key, subschema in self._iter_defs():
             path = pointer_append("#", container, key)
+            title = schema_title(subschema)
+            name = identifier(title) if title else identifier(key)
             self._create_type(
                 subschema,
-                name=reserve(identifier(key), self.used_type_names, path),
+                name=reserve(name, self.used_type_names, path),
                 display=self._display_name(subschema, key),
                 json_path=path,
             )
@@ -554,9 +556,10 @@ class SchemaCompiler:
             ValueError: Si la référence est introuvable ou circulaire.
         """
         target = self._resolve(ref)
+        title = schema_title(target)
         return self._ensure_type(
             target,
-            name_hint=name_hint,
+            name_hint=identifier(title) if title else name_hint,
             display_hint=display_hint or self._display_name(target, ref_tail(ref)),
             json_path=ref,
         )
