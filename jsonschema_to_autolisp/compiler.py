@@ -7,6 +7,7 @@ from typing import Any
 
 from jsonschema import validators
 from referencing import Registry, Resource
+from referencing.jsonschema import DRAFT202012
 
 from .model import Field, TypeDef
 from .names import TYPE_SEPARATOR, identifier, pascal, reserve
@@ -17,7 +18,6 @@ from .schema import (
     is_object_schema,
     pointer_append,
     ref_tail,
-    specification,
 )
 from .schema import (
     title as schema_title,
@@ -60,7 +60,7 @@ class SchemaCompiler:
 
         resource = Resource.from_contents(
             schema,
-            default_specification=specification(schema),
+            default_specification=DRAFT202012,
         )
         self.resolver = Registry().with_resource(base_uri, resource).resolver(base_uri)
 

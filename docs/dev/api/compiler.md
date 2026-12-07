@@ -51,11 +51,11 @@ un type synthétique et `->` sépare les lectures de propriété.
 ## Inspection des schémas
 
 Ces helpers répondent aux questions structurelles utilisées par le compilateur.
+La détection de dialecte est déléguée à
+`referencing.Resource.from_contents`.
 
 ::: jsonschema_to_autolisp.schema.is_object_schema
 
 ::: jsonschema_to_autolisp.schema.is_array_schema
 
 ::: jsonschema_to_autolisp.schema.ref_tail
-
-::: jsonschema_to_autolisp.schema.specification

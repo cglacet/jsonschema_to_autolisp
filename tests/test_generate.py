@@ -437,6 +437,26 @@ def test_draft7_definitions() -> None:
     assert "(defun person->name (donnee_person)" in output
 
 
+@pytest.mark.parametrize(
+    "dialect",
+    [
+        "http://json-schema.org/draft-07/schema#",
+        "https://json-schema.org/draft/2020-12/schema",
+    ],
+)
+def test_canonical_dialects_are_detected(dialect: str) -> None:
+    schema = {
+        "$schema": dialect,
+        "title": "Person",
+        "type": "object",
+        "properties": {"name": {"type": "string"}},
+    }
+
+    output = generate(schema)
+
+    assert "(defun person->name (donnee_person)" in output
+
+
 def test_recursive_ref() -> None:
     schema = {
         "title": "Node",

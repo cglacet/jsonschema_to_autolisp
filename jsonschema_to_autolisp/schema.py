@@ -4,16 +4,6 @@ from __future__ import annotations
 
 from typing import Any, TypeGuard
 
-from referencing.jsonschema import (
-    DRAFT3,
-    DRAFT4,
-    DRAFT6,
-    DRAFT7,
-    DRAFT201909,
-    DRAFT202012,
-    Specification,
-)
-
 Schema = dict[str, Any] | bool
 
 
@@ -40,20 +30,6 @@ def pointer_append(base: str, *tokens: str) -> str:
         Le pointeur complet, par exemple ``#/properties/name``.
     """
     return base + "".join(f"/{escape_pointer(token)}" for token in tokens)
-
-
-_SPECIFICATIONS = (
-    ("2020-12", DRAFT202012),
-    ("2019-09", DRAFT201909),
-    ("draft-07", DRAFT7),
-    ("draft/07", DRAFT7),
-    ("draft-06", DRAFT6),
-    ("draft/06", DRAFT6),
-    ("draft-04", DRAFT4),
-    ("draft/04", DRAFT4),
-    ("draft-03", DRAFT3),
-    ("draft/03", DRAFT3),
-)
 
 
 def has_type(schema: Schema, name: str) -> bool:
@@ -164,21 +140,3 @@ def ref_tail(ref: str) -> str:
         ```
     """
     return ref.rsplit("/", 1)[-1].replace("~1", "/").replace("~0", "~")
-
-
-def specification(schema: Schema) -> Specification:
-    """Choisit la spécification ``referencing`` correspondant au brouillon.
-
-    Impact : choisit la sémantique de référence utilisée par le compilateur.
-
-    Args:
-        schema: Schéma racine, ou booléen.
-
-    Returns:
-        La spécification ``referencing`` correspondante.
-    """
-    uri = str(schema.get("$schema", "")) if isinstance(schema, dict) else ""
-    for marker, spec in _SPECIFICATIONS:
-        if marker in uri:
-            return spec
-    return DRAFT202012
