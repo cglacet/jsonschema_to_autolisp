@@ -162,7 +162,8 @@ accès imbriqués.
     par type. `codegen` écrit un `data/index.lsp` par projet, avec une liste
     `*liste_donnees:person*` et, si le schéma a un champ `id`, un dictionnaire
     `*dico_donnees:person*` ainsi qu’une fonction de lecture
-    `*donnee:person*` par identifiant.
+    `*donnee:person*` par identifiant. Les deux modèles de client sont comparés
+    dans [Variantes d’accès aux données](data-access-variants.md).
 
 ## Options
 

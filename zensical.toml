@@ -25,6 +25,7 @@ nav = [
           { "Projet complet" = "guide/codegen.md" },
           { "Configuration du projet" = "guide/configuration.md" },
           { "Code généré" = "guide/generated-code.md" },
+          { "Variantes d’accès aux données" = "guide/data-access-variants.md" },
           { "Valeurs optionnelles" = "guide/optional-values.md" },
           { "Découverte des fonctions" = "guide/function-discovery.md" },
           { "Schémas avancés" = "guide/advanced-schemas.md" },

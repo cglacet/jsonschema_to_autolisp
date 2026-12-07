@@ -254,5 +254,6 @@ Toutes ces options peuvent venir de la ligne de commande ou de
 
 - [Premiers pas](first-steps.md)
 - [Comprendre le code généré](generated-code.md)
+- [Variantes d’accès aux données](data-access-variants.md)
 - [Convertir des données JSON](json-to-lisp.md)
 - [Ligne de commande](cli.md)

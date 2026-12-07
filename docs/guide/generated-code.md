@@ -283,4 +283,5 @@ même nom. Il suffit alors de choisir un autre nom.
 ## Voir aussi
 
 - [Schémas avancés](advanced-schemas.md)
+- [Variantes d’accès aux données](data-access-variants.md)
 - [Schéma → AutoLISP](../sandbox/schema.md)
