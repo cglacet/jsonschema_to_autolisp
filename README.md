@@ -137,7 +137,8 @@ Le chargeur généré importe le runtime, les accesseurs et toutes les données 
 Le même `codegen_load` fonctionne pour un projet unique et pour un workspace :
 il charge récursivement tous les `.lsp` générés, puis les données. Chaque
 `data/index.lsp` liste les variables disponibles pour son type et, si le schéma
-définit un champ `id`, ajoute un dictionnaire indexé par cet identifiant.
+définit un champ `id`, ajoute un dictionnaire indexé par cet identifiant ainsi
+qu’une fonction `*donnee:<type>*` pour lire une donnée par ID.
 
 Les accesseurs se lisent ensuite comme des chemins :
 
@@ -150,9 +151,17 @@ Les accesseurs se lisent ensuite comme des chemins :
 lectures de propriété. Le préfixe des variables est configurable avec
 `--data-prefix`, et `--no-global-data` retire les étoiles et `@Global`.
 
+Les sentinelles `'missing` et `'null` restent le comportement par défaut. Les
+helpers `opt_or`, `opt_expect`, `opt_is_none` et `opt_is_some` simplifient leur
+traitement. `codegen` écrit aussi `.vscode/codegen_fonctions_autolisp.txt` pour
+l’autocomplétion VS Code. Voir
+[Valeurs optionnelles](https://cglacet.github.io/jsonschema_to_autolisp/guide/optional-values/)
+et
+[Découverte des fonctions](https://cglacet.github.io/jsonschema_to_autolisp/guide/function-discovery/).
+
 Pour aller plus loin :
 
 - [Générer un projet complet](https://cglacet.github.io/jsonschema_to_autolisp/guide/codegen/)
 - [Comprendre le code généré](https://cglacet.github.io/jsonschema_to_autolisp/guide/generated-code/)
-- [Schéma → AutoLISP](https://cglacet.github.io/jsonschema_to_autolisp/sandbox/)
-- [JSON → AutoLISP](https://cglacet.github.io/jsonschema_to_autolisp/data-sandbox/)
+- [Schéma → AutoLISP](https://cglacet.github.io/jsonschema_to_autolisp/sandbox/schema/)
+- [JSON → AutoLISP](https://cglacet.github.io/jsonschema_to_autolisp/sandbox/json/)

@@ -124,8 +124,9 @@ Une fois activées :
 (opt_is_some 'false)          ; T
 ```
 
-Les annotations `@Returns` sont ajustées : `nil` remplace les sentinelles
-concernées.
+Les accesseurs utilisent les helpers `jsc_nil_missing` et `jsc_nil_null` (ou
+leur équivalent avec `--runtime-prefix`). Les annotations `@Returns` sont
+ajustées : `nil` remplace les sentinelles concernées.
 
 !!! warning "nil est aussi une liste vide"
 

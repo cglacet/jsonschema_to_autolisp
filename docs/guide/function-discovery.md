@@ -24,6 +24,8 @@ address->city
 client->name
 codegen_load
 jsc_get
+jsc_nil_missing
+jsc_nil_null
 jsc_nth
 opt_expect
 opt_is_none
@@ -40,7 +42,8 @@ Le fichier inclut :
 
 - tous les accesseurs générés, pour tous les projets ;
 - les fonctions de lecture par ID, comme `*donnee:person*` ;
-- les helpers runtime, si un runtime est produit ;
+- les helpers runtime, si un runtime est produit, dont
+  `jsc_nil_missing` et `jsc_nil_null` ;
 - les helpers optionnels `opt_*` ;
 - le chargeur public `codegen_load`.
 

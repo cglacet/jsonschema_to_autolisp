@@ -30,7 +30,7 @@ json_to_lisp.py ──► data.lsp
 Projet (schéma + données)
     │
     ▼
-codegen.py ──► accesseurs + données + runtime
+codegen.py ──► accesseurs + données + fonctions + runtime
 ```
 
 ## Les composants
@@ -46,10 +46,12 @@ codegen.py ──► accesseurs + données + runtime
    littéraux AutoLISP, avec des clés symboles ou chaînes selon le contrat.
 7. **Projet complet** : `discovery.py` trouve les sources, `codegen.py`
    valide les données, prépare les plans et écrit les accesseurs, les données,
-   les manifestes Markdown et le runtime optionnel. `loader.py` produit le
-   chargeur, `manifest.py` produit les pages Zensical.
-8. **Runtime** : fournit les helpers `jsc_*` utilisés par le code généré. Leur
-   préfixe est configurable avec `--runtime-prefix`.
+   le fichier de fonctions pour l’autocomplétion, les manifestes Markdown et le
+   runtime optionnel. `loader.py` produit le chargeur, `manifest.py` produit les
+   pages Zensical.
+8. **Runtime** : fournit les helpers `jsc_*` et `opt_*` utilisés par le code
+   généré. Le préfixe `jsc_*` est configurable avec `--runtime-prefix` ; les
+   noms `opt_*` ont leurs propres options.
 9. **CLI** : lit le schéma ou les données, pilote la génération et affiche le
    résumé.
 

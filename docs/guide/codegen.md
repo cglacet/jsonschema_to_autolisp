@@ -134,6 +134,7 @@ chargeur :
 2. parcourt récursivement tous les dossiers sauf `data` ;
 3. parcourt récursivement `data`.
 
+Dans chaque dossier, `index.lsp` est chargé après les autres fichiers `.lsp`.
 Il ignore les fichiers non-`.lsp` et ne se recharge jamais lui-même. Le chemin
 passé à `codegen_load` peut être relatif au répertoire courant d’AutoCAD ou
 absolu :
