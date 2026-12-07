@@ -108,7 +108,8 @@ client1.json : #/age : 'old' is not of type 'integer'
 Le schéma est reconnu par son nom (`schema.json`, `json-schema.json`,
 `*.schema.json`). À défaut, `codegen` inspecte le contenu des fichiers JSON.
 Un projet doit contenir au moins un fichier de données. Les fichiers sont lus en
-UTF-8, avec ou sans BOM.
+UTF-8, avec ou sans BOM. Les fichiers JSON référencés par un `$ref` local sont
+considérés comme des schémas et exclus des données.
 
 !!! warning "Collisions"
 

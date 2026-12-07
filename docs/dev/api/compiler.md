@@ -6,6 +6,9 @@ icon: lucide/cpu
 
 Le compilateur transforme un JSON Schema en un graphe de `TypeDef` et `Field`.
 C’est ici que les `$ref` sont résolus et que les noms AutoLISP prennent forme.
+Les `$ref` vers un fichier JSON Schema local sont chargés et validés par
+`_retrieve_local`. Voir
+[Schémas avancés](../../guide/advanced-schemas.md#references-vers-un-fichier-local).
 
 ## Compilateur
 

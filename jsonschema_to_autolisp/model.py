@@ -48,6 +48,7 @@ class TypeDef:
         parent_display: Nom lisible de l'objet attendu par les accesseurs parent.
         fields: Propriétés du type lorsqu'il décrit un objet.
         item_ref: Type des éléments lorsqu'il décrit un tableau.
+        additional_ref: Type des valeurs de ``additionalProperties``, si connu.
     """
 
     name: str
@@ -59,6 +60,7 @@ class TypeDef:
     parent_display: str = ""
     fields: list[Field] = field(default_factory=list)
     item_ref: TypeDef | None = None
+    additional_ref: TypeDef | None = None
 
     @property
     def is_object(self) -> bool:

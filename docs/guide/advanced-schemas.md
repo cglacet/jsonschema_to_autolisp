@@ -67,6 +67,60 @@ L’objet devient `person:address`. Le générateur expose deux points de vue :
 personne et traverse l’adresse. Le détail est dans
 [Les noms](generated-code.md#les-noms).
 
+## Références vers un fichier local
+
+Un `$ref` peut pointer vers un autre fichier JSON Schema local :
+
+```json
+{
+  "title": "Person",
+  "type": "object",
+  "properties": {
+    "tag": {"$ref": "common.schema.json#/$defs/Tag"}
+  }
+}
+```
+
+Le chemin est relatif au fichier qui contient la référence. Le schéma cible est
+chargé, validé, puis ses accesseurs sont générés :
+
+```lisp
+(tag->label (person->tag person))
+```
+
+Les erreurs sont remontées à la compilation : fichier absent, JSON invalide,
+schéma invalide, pointeur introuvable ou URL distante non supportée.
+
+## `additionalProperties` avec `$ref`
+
+Un `$ref` direct dans `additionalProperties` est résolu de la même façon :
+
+```json
+{
+  "title": "Person",
+  "type": "object",
+  "properties": {
+    "name": {"type": "string"}
+  },
+  "additionalProperties": {"$ref": "common.schema.json#/$defs/Tag"}
+}
+```
+
+Le type `Tag` et ses accesseurs sont générés, mais aucun accesseur statique
+n’est créé pour les clés additionnelles. Utilisez l’accesseur dynamique :
+
+```lisp
+(person->get "metadata" person)
+(tag->label (person->get "metadata" person))
+```
+
+Pour une clé additionnelle, `person->get` reçoit la clé JSON telle quelle, car le
+générateur ne connaît pas son nom à la compilation. Par exemple, utilisez
+`"metadata"` et non une forme normalisée inventée.
+
+Les valeurs `additionalProperties` inline sans `$ref` restent lisibles avec
+`person->get`, mais ne reçoivent pas de type synthétique dédié.
+
 ## Références récursives
 
 ```json
@@ -101,7 +155,9 @@ Le message de collision indique les pointeurs JSON concernés.
 
     - `allOf`, `anyOf` et `oneOf` ne sont pas interprétés ;
     - `prefixItems` et les scopes `$id` imbriqués ne sont pas pris en charge ;
-    - les `$ref` externes ne sont pas récupérés ;
+    - les `$ref` distants (`http`, `https`, etc.) ne sont pas récupérés ; les
+      fichiers locaux sont supportés ;
+    - les `additionalProperties` inline ne reçoivent pas de type synthétique ;
     - aucune validation n’est générée dans le code AutoLISP.
 
 La liste à jour se trouve dans le [guide de contribution](../contribuer.md).

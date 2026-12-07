@@ -234,8 +234,16 @@ la page API ou la référence complète.
     dans [`schema.py`](dev/reference.md#jsonschema_to_autolisp.schema) normalise
     les références.
 
-    Les `$ref` externes ne sont pas récupérés : il faudrait ajouter un chargeur
-    et une politique de résolution avant `SchemaCompiler.build`.
+    Les `$ref` vers un fichier JSON Schema local sont supportés par
+    `_retrieve_local` : le fichier est chargé, validé et ajouté au registre
+    `referencing`. Les `$ref` distants (`http`, `https`, etc.) ne sont pas
+    récupérés.
+
+    Un `$ref` direct dans `additionalProperties` est résolu par
+    `_process_additional` ; le type cible et ses accesseurs sont générés, mais
+    aucun accesseur statique n’est créé pour les clés additionnelles. Les
+    schémas locaux référencés sont aussi exclus des fichiers de données par
+    `discovery.py`.
 
 ??? question "Je veux rendre les collisions de noms bloquantes ou modifiables."
 

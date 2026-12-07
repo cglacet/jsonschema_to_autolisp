@@ -2,11 +2,23 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Iterator
+from pathlib import Path
 from typing import Any
+from urllib.parse import unquote, urlsplit
+from urllib.request import url2pathname
 
 from jsonschema import validators
+from jsonschema.exceptions import SchemaError
 from referencing import Registry, Resource
+from referencing.exceptions import (
+    NoSuchAnchor,
+    NoSuchResource,
+    PointerToNowhere,
+    Unresolvable,
+    Unretrievable,
+)
 from referencing.jsonschema import DRAFT202012
 
 from .model import Field, TypeDef
@@ -22,6 +34,41 @@ from .schema import (
 from .schema import (
     title as schema_title,
 )
+
+
+def _retrieve_local(uri: str) -> Resource:
+    """Charge un schéma local référencé par une URI ``file:``.
+
+    Args:
+        uri: URI demandée par ``referencing``.
+
+    Returns:
+        La ressource chargée et validée.
+
+    Raises:
+        Unretrievable: Si le schéma n'est pas un fichier local.
+        NoSuchResource: Si le fichier n'existe pas.
+        ValueError: Si le JSON est invalide.
+        jsonschema.exceptions.SchemaError: Si le schéma est invalide.
+
+    Impact : permet les ``$ref`` vers un autre fichier du projet.
+    """
+    parts = urlsplit(uri)
+    if parts.scheme != "file":
+        raise Unretrievable(uri)
+    path = Path(url2pathname(unquote(parts.path)))
+    if not path.is_file():
+        raise NoSuchResource(uri)
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError as exc:
+        raise NoSuchResource(uri) from exc
+    try:
+        contents = json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"{path} : JSON invalide : {exc}") from exc
+    validators.validator_for(contents).check_schema(contents)
+    return Resource.from_contents(contents, default_specification=DRAFT202012)
 
 
 class SchemaCompiler:
@@ -62,7 +109,11 @@ class SchemaCompiler:
             schema,
             default_specification=DRAFT202012,
         )
-        self.resolver = Registry().with_resource(base_uri, resource).resolver(base_uri)
+        self.registry = Registry(retrieve=_retrieve_local).with_resource(
+            base_uri,
+            resource,
+        )
+        self.resolver = self.registry.resolver(base_uri)
 
         self.types: list[TypeDef] = []
         self.pending: list[TypeDef] = []
@@ -187,6 +238,7 @@ class SchemaCompiler:
             return
         if td.is_object:
             self._process_fields(td)
+            self._process_additional(td)
         if is_array_schema(td.schema):
             self._process_items(td)
 
@@ -283,6 +335,48 @@ class SchemaCompiler:
             display_hint=f"{td.display}Item",
             json_path=pointer_append(td.json_path, "items"),
         )
+
+    def _process_additional(self, td: TypeDef) -> None:
+        """Résout le schéma ``additionalProperties`` d'un type objet.
+
+        Impact : les ``$ref`` de ``additionalProperties`` sont chargés et
+        validés, et leur type cible est ajouté au graphe.
+
+        Args:
+            td: Type objet à compléter.
+        """
+        if not isinstance(td.schema, dict):
+            return
+        additional = td.schema.get("additionalProperties")
+        if not isinstance(additional, dict):
+            return
+        ref = additional.get("$ref")
+        if isinstance(ref, str):
+            td.additional_ref = self._type_for_ref(
+                ref,
+                name_hint=identifier(ref_tail(ref)),
+            )
+            return
+        self._validate_refs(additional)
+
+    def _validate_refs(self, schema: Any) -> None:
+        """Résout récursivement les ``$ref`` d'un sous-schéma.
+
+        Args:
+            schema: Schéma à parcourir.
+
+        Raises:
+            ValueError: Si une référence est introuvable ou circulaire.
+        """
+        if isinstance(schema, dict):
+            ref = schema.get("$ref")
+            if isinstance(ref, str):
+                self._resolve(ref)
+            for value in schema.values():
+                self._validate_refs(value)
+        elif isinstance(schema, list):
+            for value in schema:
+                self._validate_refs(value)
 
     def _item_ref_for(
         self,
@@ -487,8 +581,21 @@ class SchemaCompiler:
         while True:
             try:
                 target = self.resolver.lookup(current).contents
-            except Exception as exc:  # pragma: no cover - message de la librairie
-                raise ValueError(f"référence introuvable {current!r} : {exc}") from exc
+            except (
+                NoSuchAnchor,
+                NoSuchResource,
+                PointerToNowhere,
+                Unresolvable,
+                Unretrievable,
+            ) as exc:
+                cause = exc.__cause__
+                while cause is not None:
+                    if isinstance(cause, (SchemaError, ValueError)):
+                        raise cause from exc
+                    cause = cause.__cause__
+                detail = " ".join(str(exc).split())
+                suffix = f" : {detail}" if detail else ""
+                raise ValueError(f"référence introuvable {current!r}{suffix}") from exc
 
             key = (current, id(target))
             if key in seen:

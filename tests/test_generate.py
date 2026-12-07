@@ -640,3 +640,123 @@ def test_invalid_opt_names_are_rejected(schema: dict[str, Any]) -> None:
 def test_opt_names_collide_with_runtime_helpers(schema: dict[str, Any]) -> None:
     with pytest.raises(ValueError, match="collision avec un helper runtime"):
         generate(schema, opt_names=OptNames(or_="jsc_get"))
+
+
+def test_local_file_ref_in_additional_properties(tmp_path: Path) -> None:
+    (tmp_path / "common.json").write_text(
+        json.dumps(
+            {
+                "$defs": {
+                    "Tag": {
+                        "type": "object",
+                        "properties": {"label": {"type": "string"}},
+                    }
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+    schema = {
+        "title": "Person",
+        "type": "object",
+        "properties": {"name": {"type": "string"}},
+        "additionalProperties": {"$ref": "common.json#/$defs/Tag"},
+    }
+
+    output = generate(
+        schema,
+        include_runtime=False,
+        base_uri=(tmp_path / "schema.json").as_uri(),
+    )
+
+    assert "(defun person->get (cle donnee_person)" in output
+    assert "(defun tag->label (donnee_tag)" in output
+    assert "(defun person->foo" not in output
+
+
+def test_local_file_ref_in_property(tmp_path: Path) -> None:
+    (tmp_path / "common.json").write_text(
+        json.dumps(
+            {
+                "$defs": {
+                    "Tag": {
+                        "type": "object",
+                        "properties": {"label": {"type": "string"}},
+                    }
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+    schema = {
+        "title": "Person",
+        "type": "object",
+        "properties": {"tag": {"$ref": "common.json#/$defs/Tag"}},
+    }
+
+    output = generate(
+        schema,
+        include_runtime=False,
+        base_uri=(tmp_path / "schema.json").as_uri(),
+    )
+
+    assert "(defun person->tag (donnee_person)" in output
+    assert "(defun tag->label (donnee_tag)" in output
+
+
+def test_missing_local_ref_is_reported(tmp_path: Path) -> None:
+    schema = {
+        "title": "Person",
+        "type": "object",
+        "additionalProperties": {"$ref": "missing.json#/$defs/Tag"},
+    }
+
+    with pytest.raises(ValueError, match="référence introuvable"):
+        generate(
+            schema,
+            base_uri=(tmp_path / "schema.json").as_uri(),
+        )
+
+
+def test_remote_ref_is_rejected(tmp_path: Path) -> None:
+    schema = {
+        "title": "Person",
+        "type": "object",
+        "additionalProperties": {"$ref": "https://example.com/tag.json"},
+    }
+
+    with pytest.raises(ValueError, match="référence introuvable"):
+        generate(
+            schema,
+            base_uri=(tmp_path / "schema.json").as_uri(),
+        )
+
+
+def test_invalid_local_schema_is_reported(tmp_path: Path) -> None:
+    (tmp_path / "bad.json").write_text('{"type": 42}', encoding="utf-8")
+    schema = {
+        "title": "Person",
+        "type": "object",
+        "additionalProperties": {"$ref": "bad.json"},
+    }
+
+    with pytest.raises(SchemaError):
+        generate(
+            schema,
+            base_uri=(tmp_path / "schema.json").as_uri(),
+        )
+
+
+def test_invalid_local_json_is_reported(tmp_path: Path) -> None:
+    (tmp_path / "bad.json").write_text("{", encoding="utf-8")
+    schema = {
+        "title": "Person",
+        "type": "object",
+        "additionalProperties": {"$ref": "bad.json"},
+    }
+
+    with pytest.raises(ValueError, match="JSON invalide"):
+        generate(
+            schema,
+            base_uri=(tmp_path / "schema.json").as_uri(),
+        )

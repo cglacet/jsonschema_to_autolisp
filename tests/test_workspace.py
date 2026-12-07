@@ -370,3 +370,56 @@ def test_workspace_writes_single_function_list(tmp_path: Path) -> None:
     assert "opt_or" in names
     assert "codegen_load" in names
     assert names.count("codegen_load") == 1
+
+
+def test_workspace_ignores_shared_local_schemas(tmp_path: Path) -> None:
+    workspace = tmp_path / "workspace"
+    shared = workspace / "shared"
+    shared.mkdir(parents=True)
+    (shared / "common.json").write_text(
+        json.dumps(
+            {
+                "$defs": {
+                    "Tag": {
+                        "type": "object",
+                        "properties": {"label": {"type": "string"}},
+                    }
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+    project = workspace / "clients"
+    project.mkdir()
+    (project / "schema.json").write_text(
+        json.dumps(
+            {
+                "title": "Client",
+                "type": "object",
+                "properties": {"name": {"type": "string"}},
+                "additionalProperties": {"$ref": "../shared/common.json#/$defs/Tag"},
+            }
+        ),
+        encoding="utf-8",
+    )
+    (project / "data1.json").write_text(
+        json.dumps({"name": "Alice", "metadata": {"label": "x"}}),
+        encoding="utf-8",
+    )
+
+    discovered = discover_workspace(workspace)
+
+    assert len(discovered.projects) == 1
+    assert discovered.projects[0].directory == project.resolve()
+    assert [path.name for path in discovered.projects[0].data_paths] == ["data1.json"]
+
+    result = generate_workspace(
+        discovered,
+        schema_output_dir=tmp_path / "out" / "schema",
+        data_output_dir=tmp_path / "out" / "data",
+        docs_output_dir=tmp_path / "out" / "docs",
+    )
+
+    assert result.projects[0].data_outputs == (
+        tmp_path / "out" / "data" / "clients" / "data1.lsp",
+    )

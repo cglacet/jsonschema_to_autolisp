@@ -300,7 +300,8 @@ uv tool install jsonschema-to-autolisp
 - pas de prédicats de validation générés ;
 - `allOf` / `anyOf` / `oneOf` non pris en charge ;
 - `prefixItems` et les scopes `$id` imbriqués ne sont pas pris en charge ;
-- les `$ref` externes ne sont pas récupérés ;
+- les `$ref` distants ne sont pas récupérés ; les fichiers locaux sont
+  supportés ;
 - les objets et tableaux vides valent tous deux `nil` en AutoLISP ;
 - l'interpréteur navigateur ne fournit ni DCL, ni système de fichiers réel,
   ni commandes shell ; il exécute uniquement le cœur AutoLISP et les helpers du

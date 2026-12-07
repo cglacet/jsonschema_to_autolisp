@@ -122,7 +122,8 @@ web et les scripts de build vivent dans `docs/` et `scripts/`.
 Contraintes :
 
 - `$id` imbriqués non pris en charge ;
-- `$ref` externes non pris en charge ;
+- `$ref` distants non pris en charge ; les fichiers JSON Schema locaux sont
+  supportés ;
 - `allOf`, `anyOf`, `oneOf` non interprétés ;
 - `prefixItems` non pris en charge.
 

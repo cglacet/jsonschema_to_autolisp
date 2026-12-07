@@ -934,3 +934,101 @@ def test_generate_project_function_list_without_runtime(tmp_path: Path) -> None:
     assert "jsc_get" not in names
     assert "opt_or" not in names
     assert "codegen_load" in names
+
+
+def test_generate_project_uses_local_ref_schema_as_schema(tmp_path: Path) -> None:
+    project_dir = tmp_path / "project"
+    project_dir.mkdir()
+    (project_dir / "common.json").write_text(
+        json.dumps(
+            {
+                "$defs": {
+                    "Tag": {
+                        "type": "object",
+                        "properties": {"label": {"type": "string"}},
+                    }
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+    (project_dir / "schema.json").write_text(
+        json.dumps(
+            {
+                "title": "Person",
+                "type": "object",
+                "properties": {"name": {"type": "string"}},
+                "additionalProperties": {"$ref": "common.json#/$defs/Tag"},
+            }
+        ),
+        encoding="utf-8",
+    )
+    (project_dir / "data1.json").write_text(
+        json.dumps({"name": "Alice", "metadata": {"label": "x"}}),
+        encoding="utf-8",
+    )
+
+    result = generate_project(
+        discover_project(project_dir),
+        schema_output_dir=tmp_path / "schema",
+        data_output_dir=tmp_path / "data",
+        docs_output_dir=tmp_path / "docs",
+    )
+
+    assert not (tmp_path / "data" / "common.lsp").exists()
+    assert {path.name for path in result.data_outputs} == {"data1.lsp"}
+    accessor = result.accessor_path.read_text(encoding="windows-1252")
+    assert "(defun tag->label (donnee_tag)" in accessor
+    assert "(defun person->metadata" not in accessor
+
+
+def test_generate_project_validates_local_ref_data(tmp_path: Path) -> None:
+    project_dir = tmp_path / "project"
+    project_dir.mkdir()
+    (project_dir / "common.json").write_text(
+        json.dumps(
+            {
+                "$defs": {
+                    "Tag": {
+                        "type": "object",
+                        "properties": {"label": {"type": "string"}},
+                    }
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+    (project_dir / "schema.json").write_text(
+        json.dumps(
+            {
+                "title": "Person",
+                "type": "object",
+                "additionalProperties": {"$ref": "common.json#/$defs/Tag"},
+            }
+        ),
+        encoding="utf-8",
+    )
+    (project_dir / "data1.json").write_text(
+        json.dumps({"metadata": {"label": "x"}}),
+        encoding="utf-8",
+    )
+    project = discover_project(project_dir)
+
+    generate_project(
+        project,
+        schema_output_dir=tmp_path / "schema",
+        data_output_dir=tmp_path / "data",
+        docs_output_dir=tmp_path / "docs",
+    )
+    (project_dir / "data1.json").write_text(
+        json.dumps({"metadata": 1}),
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ProjectError, match="données invalides"):
+        generate_project(
+            discover_project(project_dir),
+            schema_output_dir=tmp_path / "schema",
+            data_output_dir=tmp_path / "data",
+            docs_output_dir=tmp_path / "docs",
+        )

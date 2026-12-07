@@ -13,6 +13,7 @@ from typing import Any
 
 from jsonschema import validators
 from jsonschema.exceptions import best_match
+from referencing.jsonschema import SchemaRegistry
 
 from .compiler import SchemaCompiler
 from .discovery import (
@@ -399,6 +400,9 @@ def _validate_data(
     schema: Schema,
     data_paths: tuple[Path, ...],
     values: dict[Path, object],
+    *,
+    registry: SchemaRegistry,
+    resolver: Any,
 ) -> None:
     """Valide toutes les données avant d'écrire quoi que ce soit.
 
@@ -406,11 +410,16 @@ def _validate_data(
         schema: Schéma de référence.
         data_paths: Fichiers de données.
         values: Valeurs déjà analysées, indexées par chemin.
+        registry: Registre ``referencing`` utilisé pour les ``$ref`` locaux.
+        resolver: Résolveur initialisé avec l'URI du schéma source.
 
     Raises:
         ProjectError: Si au moins un fichier ne respecte pas le schéma.
     """
-    validator = validators.validator_for(schema)(schema)
+    validator = validators.validator_for(schema)(schema, registry=registry)
+    # ``jsonschema`` ne permet pas de fournir le résolveur initial via l'API
+    # publique ; on réutilise celui du compilateur pour les $ref locaux.
+    validator._resolver = resolver  # ty: ignore[missing-attribute]
     errors = []
     for path in data_paths:
         error = best_match(validator.iter_errors(values[path]))
@@ -556,7 +565,13 @@ def _prepare_project(project: Project) -> PreparedProject:
         base_uri=project.schema_path.resolve().as_uri(),
     )
     types = compiler.build()
-    _validate_data(schema, project.data_paths, values)
+    _validate_data(
+        schema,
+        project.data_paths,
+        values,
+        registry=compiler.registry,
+        resolver=compiler.resolver,
+    )
     return PreparedProject(
         project=project,
         schema=schema,
