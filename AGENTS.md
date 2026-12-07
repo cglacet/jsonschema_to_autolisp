@@ -308,9 +308,9 @@ La navigation du haut contient deux onglets.
 - Accueil ;
 - Vue d'ensemble ;
 - Installer définitivement ;
-- Guide : premiers pas, projet complet, configuration, code généré, valeurs
-  optionnelles, découverte des fonctions, schémas avancés, CLI, conversion
-  JSON ;
+- Guide : premiers pas, projet complet, configuration, code généré, variantes
+  d’accès aux données, approches client, valeurs optionnelles, découverte des
+  fonctions, schémas avancés, CLI, conversion JSON ;
 - Bac à sable : Schéma → AutoLISP ;
 - Bac à sable : JSON → AutoLISP.
 

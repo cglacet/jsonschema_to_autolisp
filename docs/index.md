@@ -39,6 +39,8 @@ commande.
 - [Code généré](guide/generated-code.md) : noms, sentinelles et structure.
 - [Variantes d’accès aux données](guide/data-access-variants.md) : carte JSON,
   fichiers et dictionnaire.
+- [Approches client](guide/client-approaches.md) : notes sur le code Lisp, JSON
+  et schéma.
 - [Valeurs optionnelles](guide/optional-values.md) : traiter `'missing` et
   `'null` avec `opt_or` et `opt_expect`.
 - [Découverte des fonctions](guide/function-discovery.md) : fichier texte pour

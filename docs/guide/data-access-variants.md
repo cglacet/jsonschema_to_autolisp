@@ -238,3 +238,8 @@ champ `id`.
 
 Si `--runtime-output` est absent, les accesseurs ne sont pas autonomes. Le
 runtime doit déjà être chargé dans l’environnement AutoLISP.
+
+## Pour aller plus loin
+
+- [Approches client](client-approaches.md) : billets sur le chargement, les
+  accesseurs dynamiques, les sentinelles et les helpers client.
